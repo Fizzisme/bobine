@@ -1,0 +1,368 @@
+import { Children, useEffect, useRef, useState } from "react";
+import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
+import { ChevronLeft, Volume2 } from "lucide-react-native";
+import { C, F, IMG, RATIO } from "../theme";
+import { speak } from "../lib/speech";
+import { useStore } from "../lib/store";
+import { useBack, useGo } from "../lib/nav";
+import { t } from "../lib/i18n";
+
+/* ---------------- text ---------------- */
+/** Text with the app defaults (Be Vietnam Pro 15, plum). `f` picks a font key from theme.F. */
+export function T({ f = "sans", style, ...p }) {
+  // iOS clips the tone marks of Vietnamese capitals when line-height is tight (the web's ~1.1 works in browsers,
+  // but not in native Text), so never go below a safe ratio. Oswald is tall: its natural line height is ~1.48.
+  const flat = StyleSheet.flatten(style) || {};
+  const min = flat.fontSize ? flat.fontSize * (f.startsWith("disp") ? 1.4 : f.startsWith("quote") ? 1.3 : 1.25) : 0;
+  const safe = flat.lineHeight && flat.lineHeight < min ? { lineHeight: min } : null;
+  return <Text {...p} style={[s.t, { fontFamily: F[f] }, style, safe]} />;
+}
+
+/** Wrap bare strings in <T> so containers can take text or icons as children. */
+const kids = (children, textStyle, f) =>
+  Children.map(children, (c) =>
+    typeof c === "string" || typeof c === "number" ? (
+      <T f={f} style={textStyle}>
+        {c}
+      </T>
+    ) : (
+      c
+    ),
+  );
+
+/* ---------------- press feedback (scale .95 / opacity .85, like the web) ---------------- */
+export function Press({ style, noFeedback, disabled, ...p }) {
+  return (
+    <Pressable
+      {...p}
+      disabled={disabled}
+      style={({ pressed }) => [typeof style === "function" ? style({ pressed }) : style, pressed && !noFeedback && !disabled && s.pressed]}
+    />
+  );
+}
+
+/* ---------------- sizing ---------------- */
+/** CSS clamp(min, v, max). */
+export const clamp = (min, v, max) => Math.min(max, Math.max(min, v));
+/** { vw, vh } of the app frame (430px max width on web), for porting clamp(…vw…) / dvh values. */
+export function useVW() {
+  const { width, height } = useWindowDimensions();
+  const w = Math.min(width, 430);
+  return { vw: (n) => (n * w) / 100, vh: (n) => (n * height) / 100, width: w, height };
+}
+
+/** `.pop`: fade + rise in (0.16s), replayed whenever `k` changes. */
+export function Pop({ k, style, children, ...p }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    a.setValue(0);
+    Animated.timing(a, { toValue: 1, duration: 160, useNativeDriver: true }).start();
+  }, [k, a]);
+  return (
+    <Animated.View {...p} style={[style, { opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1] }) }] }]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/* ---------------- brand ---------------- */
+export const Logo = ({ h = 36 }) => <Image source={IMG.logo} style={{ height: h, width: h * RATIO.logo }} resizeMode="contain" accessibilityLabel="Bobine" />;
+
+export function Header({ left, children, logoH = 36, tag = true }) {
+  const go = useGo();
+  return (
+    <View style={s.header}>
+      {left}
+      <Press onPress={() => go("/home")} accessibilityLabel={t("Bobine – Trang chủ")}>
+        <Logo h={logoH} />
+      </Press>
+      {tag && (
+        <View style={s.tag}>
+          <T f="dispSB" style={s.tagText}>
+            {t("HỌC TIẾNG ANH\nQUA PHIM")}
+          </T>
+        </View>
+      )}
+      <View style={{ flex: 1 }} />
+      {children}
+    </View>
+  );
+}
+
+export function IconBtn({ out, style, children, ...p }) {
+  return (
+    <Press {...p} style={[s.iconBtn, out && { borderWidth: 1.5, borderColor: C.plum }, style]}>
+      {children}
+    </Press>
+  );
+}
+
+export function SubBar({ title, count, onBack }) {
+  const back = useBack();
+  return (
+    <View style={s.subBar}>
+      <IconBtn accessibilityLabel={t("Quay lại")} onPress={onBack ?? back}>
+        <ChevronLeft size={24} color={C.plum} />
+      </IconBtn>
+      <T f="dispSB" style={{ flex: 1, textAlign: "center", fontSize: 24 }}>
+        {title}
+      </T>
+      <T f="sansSB" style={{ width: 48, textAlign: "right" }}>
+        {count}
+      </T>
+    </View>
+  );
+}
+
+/** Notification bell; the orange dot only shows when there is something to review. Guests get a login shortcut instead. */
+export function NotifBell({ count }) {
+  const { user } = useStore();
+  const go = useGo();
+  if (!user)
+    return (
+      <Press onPress={() => go("/login")} style={s.loginChip}>
+        <T f="dispSB" style={{ fontSize: 16 }}>
+          {t("Đăng nhập")}
+        </T>
+      </Press>
+    );
+  return (
+    <Press onPress={() => go("/flashcards")} accessibilityLabel={count ? t("Thông báo: {n} thẻ cần ôn", { n: count }) : t("Thông báo")} style={s.iconBtn}>
+      <Svg width={32} height={32} viewBox="0 0 32 32">
+        <Path d="M12.5 25a3.6 3.6 0 0 0 7 0" fill="#ff900c" stroke="#390c21" strokeWidth={2.2} />
+        <Path d="M15.6 5V3.7" stroke="#390c21" strokeWidth={2.6} strokeLinecap="round" />
+        <Path
+          d="M16 5.5c-5.8 0-9.1 4.1-9.1 10.1 0 3.6-1.1 5-2.6 6.7-.9 1-.3 2.4 1.1 2.4h21.2c1.4 0 2-1.4 1.1-2.4-1.5-1.7-2.6-3.1-2.6-6.7C25.1 9.6 21.8 5.5 16 5.5Z"
+          fill="#ffebd3"
+          stroke="#390c21"
+          strokeWidth={2.3}
+          strokeLinejoin="round"
+        />
+        {count > 0 && <Circle cx={25.2} cy={7.1} r={4.2} fill="#ff900c" stroke="#390c21" strokeWidth={1.8} />}
+      </Svg>
+    </Press>
+  );
+}
+
+/* ---------------- film strip perforations ---------------- */
+/**
+ * A row (or column) of cream holes, clipped to its box. Replaces the CSS repeating-linear-gradient
+ * (--perf-h: 9px hole / 8px gap, --perf-v: 10px hole / 9px gap).
+ */
+export function Holes({ vertical, hole = vertical ? 10 : 9, gap = vertical ? 9 : 8, color = C.cream, style, count = 48 }) {
+  return (
+    <View pointerEvents="none" style={[{ position: "absolute", overflow: "hidden", flexDirection: vertical ? "column" : "row" }, style]}>
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} style={vertical ? { height: hole, marginBottom: gap, width: "100%", backgroundColor: color } : { width: hole, marginRight: gap, height: "100%", backgroundColor: color, borderRadius: 1 }} />
+      ))}
+    </View>
+  );
+}
+
+export const Perf = ({ terra }) => (
+  <View style={{ height: 16, backgroundColor: terra ? C.terra : C.plum }}>
+    <Holes style={{ top: 5, bottom: 5, left: 6, right: 6 }} />
+  </View>
+);
+
+/** Film frames around a thumbnail: "h" = holes top & bottom (.film), "v" = left & right (.film-v), "l" = left only (.film-l). */
+export function Film({ variant = "h", source, imgH, style, pad, children }) {
+  const padding = pad ?? (variant === "h" ? { paddingVertical: 17, paddingHorizontal: 7 } : variant === "v" ? { paddingVertical: 6, paddingHorizontal: 20 } : { paddingTop: 6, paddingBottom: 6, paddingRight: 6, paddingLeft: 22 });
+  return (
+    <View style={[{ backgroundColor: C.plum, borderRadius: 6 }, padding, style]}>
+      {variant === "h" && (
+        <>
+          <Holes style={{ left: 8, right: 8, top: 5, height: 6 }} />
+          <Holes style={{ left: 8, right: 8, bottom: 5, height: 6 }} />
+        </>
+      )}
+      {variant === "v" && (
+        <>
+          <Holes vertical style={{ top: 8, bottom: 8, left: 6, width: 8 }} />
+          <Holes vertical style={{ top: 8, bottom: 8, right: 6, width: 8 }} />
+        </>
+      )}
+      {variant === "l" && <Holes vertical style={{ top: 8, bottom: 8, left: 7, width: 8 }} />}
+      <Image source={typeof source === "string" ? { uri: source } : source} style={{ width: "100%", height: imgH, borderRadius: 3 }} resizeMode="cover" />
+      {children}
+    </View>
+  );
+}
+
+/** Duration badge on a thumbnail. */
+export const Dur = ({ children, style }) => (
+  <View style={[s.dur, style]}>
+    <T f="disp" style={{ color: C.cream, fontSize: 13.5 }}>
+      {children}
+    </T>
+  </View>
+);
+
+/* ---------------- ticket shapes ---------------- */
+/** Ticket with a round notch cut in the middle of each side (.ticket). `notch` = colour behind the ticket. */
+export function Ticket({ style, notch = C.cream, r = 12, children }) {
+  return (
+    <View style={[{ overflow: "hidden" }, style]}>
+      {children}
+      <View pointerEvents="none" style={[s.notch, { width: r * 2, height: r * 2, borderRadius: r, left: -r, marginTop: -r, backgroundColor: notch }]} />
+      <View pointerEvents="none" style={[s.notch, { width: r * 2, height: r * 2, borderRadius: r, right: -r, marginTop: -r, backgroundColor: notch }]} />
+    </View>
+  );
+}
+
+/** Card with scalloped left/right edges (.scallop: a 7px notch every 22px). */
+export function Scallop({ style, notch = C.peach2, children, ...p }) {
+  const [h, setH] = useState(0);
+  const n = Math.ceil(h / 22);
+  return (
+    <View {...p} style={[{ overflow: "hidden" }, style]} onLayout={(e) => setH(e.nativeEvent.layout.height)}>
+      {children}
+      {Array.from({ length: n }, (_, i) => [
+        <View key={`l${i}`} pointerEvents="none" style={[s.scal, { top: i * 22 + 4, left: -7, backgroundColor: notch }]} />,
+        <View key={`r${i}`} pointerEvents="none" style={[s.scal, { top: i * 22 + 4, right: -7, backgroundColor: notch }]} />,
+      ])}
+    </View>
+  );
+}
+
+/* ---------------- layout ---------------- */
+/** Scrollable page body with the 16px gutter used across the app. */
+export function Body({ children, style, contentStyle, ...p }) {
+  return (
+    <ScrollView {...p} style={[{ flex: 1 }, style]} contentContainerStyle={[s.body, contentStyle]} keyboardShouldPersistTaps="handled">
+      {children}
+    </ScrollView>
+  );
+}
+
+export const TChip = ({ children, style, textStyle }) => (
+  <View style={[s.chip, style]}>
+    <T f="sansSB" style={[{ fontSize: 12.5 }, textStyle]} numberOfLines={1}>
+      {children}
+    </T>
+  </View>
+);
+
+/* ---------------- buttons ---------------- */
+const BTN = {
+  pri: { bg: C.terra, fg: C.cream },
+  plum: { bg: C.plum, fg: C.cream },
+  apri: { bg: C.apricot, fg: C.plum },
+  out: { bg: C.paper, fg: C.plum, border: true },
+};
+
+export function Btn({ v = "pri", block, style, textStyle, disabled, children, ...p }) {
+  const c = BTN[v];
+  return (
+    <Press
+      {...p}
+      disabled={disabled}
+      style={[s.btn, { backgroundColor: c.bg }, c.border && { borderWidth: 1.5, borderColor: C.plum }, block && { alignSelf: "stretch" }, disabled && { opacity: 0.5 }, style]}
+    >
+      {kids(children, [{ color: c.fg, fontSize: 20 }, textStyle], "dispSB")}
+    </Press>
+  );
+}
+
+/* Ribbon artwork: [image, width %, height %] = the CSS background-size of .ribbon-video / -analysis / -replay */
+const RIBBON = {
+  video: [IMG.ticketTerra, 105, 263, C.cream],
+  analysis: [IMG.ticketApricot, 104, 169, C.plum],
+  replay: [IMG.ticketReplay, 105, 215, C.cream],
+};
+
+export function Ribbon({ variant = "video", onPress, disabled, style, textStyle, children }) {
+  const [src, w, h, fg] = RIBBON[variant];
+  const body = (
+    <>
+      <Image source={src} resizeMode="stretch" style={{ position: "absolute", width: `${w}%`, height: `${h}%`, left: `${(100 - w) / 2}%`, top: `${(100 - h) / 2}%` }} />
+      {kids(children, [{ color: fg, fontSize: 22, textTransform: "uppercase" }, textStyle], "dispSB")}
+    </>
+  );
+  const box = [s.ribbon, disabled && { opacity: 0.5 }, style];
+  if (!onPress) return <View style={box}>{body}</View>;
+  return (
+    <Press onPress={onPress} disabled={disabled} style={box}>
+      {body}
+    </Press>
+  );
+}
+
+/** Colour for icons placed inside a Ribbon. */
+export const ribbonFg = (variant) => RIBBON[variant][3];
+
+export function Switch({ on, onChange, label }) {
+  return (
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => onChange(!on)} style={[s.switch, { backgroundColor: on ? C.terra : "#cdb8a6" }]}>
+      <View style={[s.knob, { right: on ? 3 : 27 }]} />
+    </Pressable>
+  );
+}
+
+export function Radio({ on }) {
+  return (
+    <View style={[s.radio, { borderColor: on ? C.terra : C.plumMute }]}>
+      {on && <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: C.terra }} />}
+    </View>
+  );
+}
+
+export function Speak({ text, size = 44, style }) {
+  return (
+    <Press accessibilityLabel={t("Nghe phát âm: {text}", { text })} onPress={() => speak(text)} style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.terra, alignItems: "center", justifyContent: "center" }, style]}>
+      <Volume2 size={size > 48 ? 24 : 20} color={C.cream} />
+    </Press>
+  );
+}
+
+export const Brush = ({ w = 150, style }) => (
+  <Svg viewBox="0 0 200 16" preserveAspectRatio="none" width={w} height={12} style={style}>
+    <Path d="M3 11C40 5 92 3 140 4.5c22 .7 40 2 56 4" stroke={C.terra} strokeWidth={5} fill="none" strokeLinecap="round" />
+    <Path d="M30 14c40-3 80-4 120-2" stroke={C.terra} strokeWidth={2.5} fill="none" strokeLinecap="round" opacity={0.7} />
+  </Svg>
+);
+
+export function SearchField({ value, onChange, placeholder, icon, style }) {
+  return (
+    <View style={[s.search, style]}>
+      {icon}
+      <TextInput
+        value={value}
+        onChangeText={onChange}
+        placeholder={placeholder}
+        placeholderTextColor={C.plumMute}
+        accessibilityLabel={placeholder}
+        autoCapitalize="none"
+        autoCorrect={false}
+        style={s.input}
+      />
+    </View>
+  );
+}
+
+/** Horizontal rule in the line colour. */
+export const Hr = ({ style }) => <View style={[{ height: StyleSheet.hairlineWidth * 2, backgroundColor: C.line }, style]} />;
+
+const s = StyleSheet.create({
+  t: { color: C.plum, fontSize: 15 },
+  pressed: { transform: [{ scale: 0.95 }], opacity: 0.85 },
+  header: { marginHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 10, paddingBottom: 8, paddingTop: 4 },
+  tag: { borderLeftWidth: 1.5, borderLeftColor: C.plum, paddingLeft: 10 },
+  tagText: { fontSize: 12.5, lineHeight: 14.5 },
+  iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  subBar: { flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingLeft: 8, paddingRight: 16 },
+  loginChip: { height: 36, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12, justifyContent: "center" },
+  dur: { position: "absolute", right: 10, bottom: 10, height: 22, paddingHorizontal: 7, borderRadius: 5, backgroundColor: "rgba(30,15,21,0.82)", alignItems: "center", justifyContent: "center" },
+  notch: { position: "absolute", top: "50%" },
+  scal: { position: "absolute", width: 14, height: 14, borderRadius: 7 },
+  body: { flexGrow: 1, gap: 12, paddingHorizontal: 16, paddingBottom: 16, paddingTop: 10 },
+  chip: { height: 24, borderRadius: 7, backgroundColor: C.peach, paddingHorizontal: 9, justifyContent: "center", alignSelf: "flex-start" },
+  btn: { height: 50, borderRadius: 12, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  ribbon: { height: 54, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 30, overflow: "hidden", alignSelf: "stretch" },
+  switch: { width: 54, height: 30, borderRadius: 15 },
+  knob: { position: "absolute", top: 3, width: 24, height: 24, borderRadius: 12, backgroundColor: C.paper },
+  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
+  search: { height: 46, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14 },
+  input: { flex: 1, minWidth: 0, fontSize: 15, color: C.plum, fontFamily: F.sans, paddingVertical: 0, outlineStyle: "none" },
+});

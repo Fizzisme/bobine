@@ -1,0 +1,146 @@
+import { useEffect, useRef } from "react";
+import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
+import { createNativeStackNavigator } from "@react-navigation/native-stack";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { SvgXml } from "react-native-svg";
+import { C } from "./theme";
+import { T } from "./components/ui";
+import { NAV_ICON } from "./components/icons";
+import { useStore } from "./lib/store";
+import { t } from "./lib/i18n";
+
+import AuthScreen from "./screens/AuthScreen";
+import StartScreen from "./screens/StartScreen";
+import HomeScreen from "./screens/HomeScreen";
+import ExploreScreen from "./screens/ExploreScreen";
+import WatchScreen from "./screens/WatchScreen";
+import FlashcardsScreen from "./screens/FlashcardsScreen";
+import ReviewScreen from "./screens/ReviewScreen";
+import ResultScreen from "./screens/ResultScreen";
+import NotebookScreen from "./screens/NotebookScreen";
+import WordDetailScreen from "./screens/WordDetailScreen";
+import ProfileScreen from "./screens/ProfileScreen";
+import SettingsScreen from "./screens/SettingsScreen";
+
+const Root = createNativeStackNavigator();
+const Tabs = createBottomTabNavigator();
+const VideoStack = createNativeStackNavigator();
+const FlashStack = createNativeStackNavigator();
+
+const stackOpts = { headerShown: false, contentStyle: { backgroundColor: C.cream } };
+const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: C.cream, card: C.cream } };
+
+function VideoTab() {
+  return (
+    <VideoStack.Navigator screenOptions={stackOpts}>
+      <VideoStack.Screen name="Explore" component={ExploreScreen} />
+      <VideoStack.Screen name="Watch" component={WatchScreen} />
+    </VideoStack.Navigator>
+  );
+}
+
+function FlashTab() {
+  return (
+    <FlashStack.Navigator screenOptions={stackOpts}>
+      <FlashStack.Screen name="Flashcards" component={FlashcardsScreen} />
+      <FlashStack.Screen name="Review" component={ReviewScreen} />
+      <FlashStack.Screen name="Notebook" component={NotebookScreen} />
+    </FlashStack.Navigator>
+  );
+}
+
+function TabsScreen() {
+  return (
+    <Tabs.Navigator screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.cream } }} tabBar={(p) => <Nav {...p} />}>
+      <Tabs.Screen name="HomeTab" component={HomeScreen} />
+      <Tabs.Screen name="VideoTab" component={VideoTab} />
+      <Tabs.Screen name="FlashTab" component={FlashTab} />
+      <Tabs.Screen name="ProfileTab" component={ProfileScreen} />
+    </Tabs.Navigator>
+  );
+}
+
+export default function Navigation() {
+  const { started, onboarded } = useStore();
+  // Entry: welcome (account / guest) → survey → Trang chủ
+  const initial = !started ? "Auth" : !onboarded ? "Start" : "Tabs";
+  return (
+    <NavigationContainer theme={theme}>
+      <Root.Navigator initialRouteName={initial} screenOptions={stackOpts}>
+        <Root.Screen name="Auth" component={AuthScreen} initialParams={{ mode: "welcome" }} options={{ animation: "fade" }} />
+        <Root.Screen name="Start" component={StartScreen} />
+        <Root.Screen name="Tabs" component={TabsScreen} />
+        <Root.Screen name="WordDetail" component={WordDetailScreen} />
+        <Root.Screen name="Result" component={ResultScreen} />
+        <Root.Screen name="Settings" component={SettingsScreen} />
+      </Root.Navigator>
+    </NavigationContainer>
+  );
+}
+
+/* ---------------- bottom nav ---------------- */
+const NAV = [
+  { name: "HomeTab", label: "Trang chủ", icon: "home" },
+  { name: "VideoTab", label: "Video", icon: "video", root: "Explore" },
+  { name: "FlashTab", label: "Flashcard", icon: "flashcard", root: "Flashcards" },
+  { name: "ProfileTab", label: "Cá nhân", icon: "profile" },
+];
+
+function Nav({ state, navigation }) {
+  const insets = useSafeAreaInsets();
+  useStore(); // re-render the tab labels when the app language changes
+  return (
+    <View accessibilityRole="tablist" style={[s.nav, { height: 70 + insets.bottom, paddingBottom: insets.bottom }]}>
+      {NAV.map((item, i) => (
+        <NavItem
+          key={item.name}
+          {...item}
+          label={t(item.label)}
+          on={state.index === i}
+          // like the web links, a tab always opens its first screen
+          onPress={() => navigation.navigate(item.name, item.root ? { screen: item.root } : undefined)}
+        />
+      ))}
+    </View>
+  );
+}
+
+function NavItem({ label, icon, on, onPress }) {
+  const pop = useRef(new Animated.Value(1)).current;
+  const press = useRef(new Animated.Value(1)).current;
+  const was = useRef(on);
+  // the icon pops out with a little overshoot when it becomes active (.nav-pop)
+  useEffect(() => {
+    if (on && !was.current) {
+      pop.setValue(0.82);
+      Animated.sequence([
+        Animated.timing(pop, { toValue: 1.04, duration: 176, useNativeDriver: true }),
+        Animated.timing(pop, { toValue: 0.98, duration: 80, useNativeDriver: true }),
+        Animated.timing(pop, { toValue: 1, duration: 64, useNativeDriver: true }),
+      ]).start();
+    }
+    was.current = on;
+  }, [on, pop]);
+  const squeeze = (v) => Animated.timing(press, { toValue: v, duration: 100, useNativeDriver: true }).start();
+
+  return (
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} onPressIn={() => squeeze(0.72)} onPressOut={() => squeeze(1)} style={s.item}>
+      <Animated.View style={[s.iconWrap, { transform: [{ scale: press }] }]}>
+        <Animated.View style={{ opacity: on ? 1 : 0.6, transform: [{ scale: Animated.multiply(pop, on ? 1.1 : 1) }] }}>
+          <SvgXml xml={on ? NAV_ICON[icon].on : NAV_ICON[icon].off} width={28} height={28} />
+        </Animated.View>
+      </Animated.View>
+      <T f={on ? "sansB" : "sansM"} style={{ fontSize: 13, color: on ? C.terra : C.plum }}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
+const s = StyleSheet.create({
+  nav: { flexDirection: "row", borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.cream },
+  item: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2 },
+  iconWrap: { height: 32, width: 56, alignItems: "center", justifyContent: "center" },
+});

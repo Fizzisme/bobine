@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Bobine",
+    "slug": "bobine-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#fef2e2",
+    "ios": { "supportsTablet": true },
+    "android": { "adaptiveIcon": { "backgroundColor": "#fef2e2" } },
+    "web": { "bundler": "metro" }
+  }
+}

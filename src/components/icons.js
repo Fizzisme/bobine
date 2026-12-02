@@ -1,0 +1,200 @@
+/** Hand-drawn form / goal / topic icons from the Bobine design (ported from bobine-web components/icons.tsx). */
+import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
+
+const base = { fill: "#390c21", stroke: "#390c21", strokeWidth: 2, strokeLinejoin: "round", strokeLinecap: "round" };
+const goal = { fill: "#ff990e", stroke: "#390c21", strokeWidth: 3.4, strokeLinecap: "round", strokeLinejoin: "round" };
+
+export const UserIcon = ({ size = 20 }) => (
+  <Svg width={size} height={size} viewBox="0 0 32 32">
+    <G {...base}>
+      <Path d="M4.5 29.5Q5 25 8 23H24Q27 25 27.5 29.5Z" fill="#ffebd3" />
+      <Path d="M6.5 9H25.5V22Q25.5 26 16 26T6.5 22Z" fill="#ff990e" />
+      <Ellipse cx="16" cy="9" rx="9.5" ry="2.6" fill="#ff990e" />
+      <Path d="M11 4.6Q16 2 21 4.6V8.5Q16 10.4 11 8.5Z" fill="#ffebd3" />
+      <Ellipse cx="16" cy="4.4" rx="5" ry="1.7" fill="#ffebd3" strokeWidth={1.2} />
+      <Path d="M7 13l2.8.8M7 16l2.8.8" fill="none" strokeWidth={1.25} />
+      <G stroke="none">
+        <Ellipse cx="15" cy="16.5" rx="2.3" ry="2.9" fill="#fff1dd" />
+        <Ellipse cx="20.7" cy="16.5" rx="2.3" ry="2.9" fill="#fff1dd" />
+        <Ellipse cx="15.2" cy="16.5" rx="1.5" ry="2.1" fill="#390c21" />
+        <Ellipse cx="20.9" cy="16.5" rx="1.5" ry="2.1" fill="#390c21" />
+        <Circle cx="15.6" cy="15.8" r=".5" fill="#fff1dd" />
+        <Circle cx="21.3" cy="15.8" r=".5" fill="#fff1dd" />
+      </G>
+      <Path d="M16 21q2.2 1.2 4.6-.3-1.8 3.1-4.6.3Z" strokeWidth={0.6} />
+    </G>
+  </Svg>
+);
+
+export const MailIcon = ({ size = 20 }) => (
+  <Svg width={size} height={size} viewBox="0 0 32 32">
+    <G {...base}>
+      <Rect x="2.6" y="6.4" width="26.8" height="19.2" rx="3" fill="#ff990e" />
+      <Path d="M2.7 9.7Q2.7 6.4 6 6.4H26Q29.3 6.4 29.3 9.7L17.8 18.6Q16 20 14.2 18.6Z" fill="#ffebd3" />
+    </G>
+  </Svg>
+);
+
+export const LockIcon = ({ size = 20 }) => (
+  <Svg width={size} height={size} viewBox="0 0 32 32">
+    <G {...base}>
+      <Path d="M9 14V9a7 7 0 0 1 14 0v5" fill="none" />
+      <Rect x="4.5" y="12.6" width="23" height="17" rx="3.6" fill="#ff990e" />
+      <Path d="M14.8 21.7a2.5 2.5 0 1 1 2.4 0l.7 4h-3.8Z" stroke="none" fill="#390c21" />
+    </G>
+  </Svg>
+);
+
+/** `off` draws a slash across the eye (the "hide password" state). */
+export const EyeIcon = ({ size = 20, off }) => (
+  <Svg width={size} height={size} viewBox="0 0 32 32">
+    <G {...base}>
+      <Path d="M1.9 16Q7.9 6.9 16 6.9T30.1 16Q24.1 25.1 16 25.1T1.9 16Z" fill="#fff1dd" />
+      <Circle cx="16" cy="16" r="6.1" fill="#ff990e" stroke="none" />
+      <Circle cx="16" cy="16" r="3" stroke="none" fill="#390c21" />
+      {off && <Path d="M5 28L27 4" fill="none" strokeWidth={2.6} />}
+    </G>
+  </Svg>
+);
+
+export const GoogleIcon = ({ size = 20 }) => (
+  <Svg width={size} height={size} viewBox="0 0 48 48">
+    <Path fill="#4285F4" d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z" />
+    <Path fill="#34A853" d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z" />
+    <Path fill="#FBBC05" d="M11.69 28.18C11.25 26.86 11 25.45 11 24s.25-2.86.69-4.18v-5.7H4.34A21.99 21.99 0 0 0 2 24c0 3.55.85 6.91 2.34 9.88l7.35-5.7z" />
+    <Path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z" />
+  </Svg>
+);
+
+export const FacebookIcon = ({ size = 20 }) => (
+  <Svg width={size} height={size} viewBox="0 0 24 24">
+    <Path fill="#1877F2" d="M13.5 21v-8h2.7l.4-3.2h-3.1V7.8c0-.9.3-1.5 1.6-1.5h1.7V3.4c-.3 0-1.3-.1-2.4-.1-2.4 0-4.1 1.5-4.1 4.2v2.3H7.5V13h2.8v8h3.2z" />
+  </Svg>
+);
+
+export const GoalWorkIcon = ({ size = 28 }) => (
+  <Svg width={size} height={size} viewBox="0 0 64 64">
+    <G {...goal}>
+      <Path fill="#ffebd3" d="M19 17v-3q0-9 9-9h8q9 0 9 9v3h-7v-3q0-2-2-2h-8q-2 0-2 2v3z" />
+      <Rect x="4" y="17" width="56" height="42" rx="8" />
+      <Path fill="none" d="M5 34q8 6 27 6t27-6" />
+      <Rect x="26" y="33" width="12" height="12" rx="3" fill="#ffebd3" />
+    </G>
+  </Svg>
+);
+
+export const GoalTravelIcon = ({ size = 28 }) => (
+  <Svg width={size} height={size} viewBox="0 0 64 64">
+    <G {...goal}>
+      <Path d="M34 23 17 11q-3-3 2-4 4-1 8 1l18 7z" />
+      <Path fill="#ffebd3" d="m19 30 27-16q9-6 14 0 6 8-4 14L25 44l-13 5q-3 1-2-3l2-7-8-7q-3-3 2-4 3-1 6 0z" />
+      <Path d="m30 37 12-5q3-1 2 2L33 53q-4 6-8 5-2 0-1-4z" />
+      <G fill="#390c21" stroke="none">
+        <Circle cx="33" cy="30" r="2.5" />
+        <Circle cx="41" cy="25.5" r="2.5" />
+        <Circle cx="49" cy="21" r="2.5" />
+      </G>
+    </G>
+  </Svg>
+);
+
+export const GoalStudyIcon = ({ size = 28 }) => (
+  <Svg width={size} height={size} viewBox="0 0 64 64">
+    <G {...goal}>
+      <Path d="M12 29v16c0 12 38 12 38 0V29Z" />
+      <Path fill="#ffebd3" d="M3 26q-1-2 2-3L29 11q3-1 6 0l24 12q3 2 0 4L34 39q-3 1-5 0L5 29q-2-1-2-3z" />
+      <Path fill="none" d="m42 25 14 7v11" />
+      <Rect x="53" y="46" width="7" height="10" rx="2" />
+      <Circle cx="56.5" cy="44" r="3.6" />
+    </G>
+  </Svg>
+);
+
+export const GoalChatIcon = ({ size = 28 }) => (
+  <Svg width={size} height={size} viewBox="0 0 64 64">
+    <G {...goal}>
+      <Path fill="#ffebd3" d="M22 25C22 13 31 7 42 7c12 0 19 8 19 18 0 6-2 11-6 15l4 10-13-6c-13 2-24-6-24-19Z" />
+      <Path d="M4 35c0-12 9-20 21-20 12 0 21 8 21 20S35 55 22 54l-4-1-13 6 4-12q-5-5-5-12Z" />
+      <G fill="#390c21" stroke="none">
+        <Circle cx="19" cy="35" r="2.8" />
+        <Circle cx="28" cy="35" r="2.8" />
+      </G>
+    </G>
+  </Svg>
+);
+
+export const GoalMoviesIcon = ({ size = 28 }) => (
+  <Svg width={size} height={size} viewBox="0 0 64 64">
+    <G {...goal}>
+      <Rect x="5" y="27" width="54" height="32" rx="5" />
+      <Path fill="#390c21" d="M5 27h54v10H5z" />
+      <Path fill="#390c21" d="m6 26-2-6q-1-3 3-4L54 4q3-1 4 2l1 5q1 3-2 4z" />
+      <Path stroke="none" fill="#ffebd3" d="m8 19 8-2-3 7-5 1z m16-4 9-2-3 7-9 2z m18-5 9-2-3 7-9 2z M9 29h9l-4 5H6z m17 0h9l-4 5h-9z m17 0h9l-4 5h-9z" />
+      <Path fill="#ffebd3" d="M27 41q0-2 2-1l10 6q2 1 0 2l-10 6q-2 1-2-1z" />
+    </G>
+  </Svg>
+);
+
+export const TopicRestaurantIcon = ({ size = 28 }) => (
+  <Svg width={size} height={size} viewBox="0 0 64 64">
+    <G {...goal}>
+      <Path d="M10 6v16q0 7 7 9l-2 23q0 5 5 5t5-5l-2-23q7-2 7-9V6h-6v13h-1V6h-6v13h-1V6Z" />
+      <Path d="m42 31-2 23q0 5 5 5t5-5l-2-23Z" />
+      <Ellipse cx="45" cy="19" rx="11" ry="14" fill="#ffebd3" />
+    </G>
+  </Svg>
+);
+
+export const TopicShoppingIcon = ({ size = 28 }) => (
+  <Svg width={size} height={size} viewBox="0 0 64 64">
+    <G stroke="#450d30" strokeWidth={3.3} strokeLinejoin="round">
+      <Path d="M8 22Q8.6 18 13 18H51Q55.4 18 56 22L61 55Q62 60 56 60H8Q2 60 3 55Z" fill="#ff8015" />
+      <Path d="M20 24C19 10 24 4 32 4S45 10 44 24" fill="none" strokeWidth={8} strokeLinecap="round" />
+      <Path d="M20 24C19 10 24 4 32 4S45 10 44 24" fill="none" stroke="#ffe9ba" strokeWidth={4.5} strokeLinecap="round" />
+      <Path d="M32 49C29 47 21 41 21 36.5 21 31 27 29 32 33.5 37 29 43 31 43 36.5 43 41 35 47 32 49Z" fill="#ffe9ba" strokeWidth={2.5} />
+    </G>
+  </Svg>
+);
+
+export const TopicHealthIcon = ({ size = 28 }) => (
+  <Svg width={size} height={size} viewBox="0 0 64 64">
+    <G stroke="#450d30" strokeWidth={3.3} strokeLinejoin="round">
+      <Path d="M32 58C28 57 3 40 3 23 3 11 11 5 20 6 25 6.5 29 10 32 14 35 10 39 6.5 44 6 53 5 61 11 61 23 61 40 36 57 32 58Z" fill="#ff8015" />
+      <Path d="M29 19h6q2 0 2 2v6h6q2 0 2 2v6q0 2-2 2h-6v6q0 2-2 2h-6q-2 0-2-2v-6h-6q-2 0-2-2v-6q0-2 2-2h6v-6q0-2 2-2Z" fill="#ffe9ba" strokeWidth={2.6} />
+    </G>
+  </Svg>
+);
+
+export const TOPIC_ICON = {
+  "Nhà hàng": TopicRestaurantIcon,
+  "Mua sắm": TopicShoppingIcon,
+  "Sức khỏe": TopicHealthIcon,
+  "Giao tiếp": GoalChatIcon,
+};
+
+/** Little sparkle beside the result title (glyphs.tsx > Spark). */
+export const Spark = ({ flip }) => (
+  <Svg width={26} height={22} viewBox="0 0 30 24" style={flip ? { transform: [{ scaleX: -1 }] } : undefined}>
+    <Path d="M3 20 9 9M14 17 18 3M20 20 28 11" stroke="#9F3D21" strokeWidth={3.2} strokeLinecap="round" fill="none" />
+  </Svg>
+);
+
+/* ---------------- bottom-nav + close artwork (public/*.svg) ---------------- */
+const NAV_XML = {
+  home: `<svg viewBox="0 0 32 32"><path d="M3 12 Q2 11 3.5 10 L14.5 2 Q16 1 17.5 2 L29 10 Q30 11 29 13 L27 14 V28 Q27 30 25 30 H7 Q5 30 5 28 V14Z" fill="#390c21" stroke="#390c21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M3.5 12 L16 3.5 L28.5 12" fill="none" stroke="#ffebd3" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 19 Q10 19 13 17.8 Q16 16.6 20 18 Q24 19.5 26 19 V28 H6Z" fill="#ff900c" stroke="none"/><path d="M12 29 V24 Q12 21 16 21 Q20 21 20 24 V29" fill="#ffebd3" stroke="#390c21" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="8" y="12" width="3" height="3" rx="0.6" fill="#ffebd3"/><rect x="14.5" y="9.8" width="3" height="3" rx="0.6" fill="#ffebd3"/><rect x="21" y="12" width="3" height="3" rx="0.6" fill="#ffebd3"/></svg>`,
+  video: `<svg viewBox="0 0 32 32"><rect x="2" y="12" width="28" height="18" rx="3" fill="#390c21"/><rect x="4.3" y="14.2" width="23.4" height="13.5" rx="1.4" fill="#ff900c"/><path d="M3 13 L2 9 Q1.7 7.5 4 7 L25 1.8 Q27 1.2 27.6 3.4 L28.2 6.6 Q28.6 8 26.5 8.7Z" fill="#390c21" stroke="#390c21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 7.6 L10 6.6 L8.7 10 L4.8 11Z M14 5.6 L18 4.6 L16.7 8 L12.8 9Z M22 3.6 L26 2.6 L24.7 6 L20.8 7Z" fill="#ffebd3" stroke="none"/><path d="M12 17 L20 21 L12 25Z" fill="#ffebd3" stroke="#390c21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  flashcard: `<svg viewBox="0 0 32 32"><path d="M17 2 L28 5 Q30.8 5.7 30 9 L25 27 Q24.5 30 21.5 29 L10 26Z" fill="#ff900c" stroke="#390c21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 6 L15.5 2.7 Q18.5 2 19.3 5.3 L23 22.5 Q23.7 25.5 20.5 26.3 L8 29.5 Q5 30.3 4.4 27 L1.5 10 Q1 7 3 6Z" fill="#ffebd3" stroke="#390c21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 22 L10.4 11 L17 20 M8.8 18.5 L14.9 17" fill="none" stroke="#390c21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  profile: `<svg viewBox="0 0 32 32"><path d="M4 30 Q5 21 16 21 Q27 21 28 30Z" fill="#ffebd3" stroke="#390c21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 8 Q16 4 26 8 V21 Q26 26 16 26 Q6 26 6 21Z" fill="#ff900c" stroke="#390c21" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="16" cy="8.8" rx="10.8" ry="3.4" fill="#390c21"/><ellipse cx="16" cy="8.7" rx="8.4" ry="1.6" fill="#ff900c"/><path d="M11 4 Q16 1 21 4 V8 Q16 10 11 8Z" fill="#ffebd3" stroke="#390c21" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="16" cy="3.9" rx="5.7" ry="2.2" fill="#390c21"/><ellipse cx="16" cy="3.9" rx="3.7" ry="0.9" fill="#ffebd3"/><path d="M7 13 L9.2 13.7 M7 16.5 L9.2 17" fill="none" stroke="#390c21" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="15" cy="16" rx="2.3" ry="3" fill="#ffebd3"/><ellipse cx="15" cy="16" rx="1.55" ry="2.15" fill="#390c21"/><ellipse cx="14.6" cy="15.3" rx="0.55" ry="0.6" fill="#ffebd3"/><ellipse cx="21" cy="16" rx="2.3" ry="3" fill="#ffebd3"/><ellipse cx="21" cy="16" rx="1.55" ry="2.15" fill="#390c21"/><ellipse cx="20.6" cy="15.3" rx="0.55" ry="0.6" fill="#ffebd3"/><path d="M15 21 Q17.8 22 21 20 Q19.2 26 15 21Z" fill="#390c21" stroke="none"/></svg>`,
+  close: `<svg viewBox="0 0 32 32"><g fill="none" stroke-linecap="round"><path d="M8 9.5L24 25.5M24 9.5L8 25.5" stroke="#DB782C" stroke-width="3.6"/><path d="M8 8L24 24M24 8L8 24" stroke="#FFEBD3" stroke-width="3.6"/></g></svg>`,
+};
+
+/** CSS `grayscale(1)` equivalent: every #rrggbb colour becomes its luminance grey. */
+const grayscale = (xml) =>
+  xml.replace(/#([0-9a-f]{6})/gi, (_, hex) => {
+    const n = parseInt(hex, 16);
+    const y = Math.round(0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255));
+    const g = y.toString(16).padStart(2, "0");
+    return `#${g}${g}${g}`;
+  });
+
+export const NAV_ICON = Object.fromEntries(Object.entries(NAV_XML).map(([k, x]) => [k, { on: x, off: grayscale(x) }]));

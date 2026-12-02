@@ -1,0 +1,215 @@
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { authenticate, registerAccount } from "./auth";
+import { BASE_SAVED, WEEK_SEED, seedSaved } from "./data";
+import { initStorage, profileRepository, progressRepository, savedWordRepository, settingsRepository, storage, userRepository } from "./db";
+import { setLang, t } from "./i18n";
+
+const KEY = "bobine:v2";
+/** App language is a device preference (not per account), so it lives under its own key. */
+const LANG_KEY = "bobine:lang";
+
+const defaults = () => ({
+  user: null,
+  /** the visitor picked a path on the welcome screen (account or guest) */
+  started: false,
+  /** the level / interests survey is done */
+  onboarded: false,
+  level: "B1",
+  interests: [],
+  goal: "",
+  dailyMin: 10,
+  settings: { showEn: true, showVi: true, autoPause: true, remind: true, remindAt: "19:30" },
+  saved: [],
+  progress: { ki2m6Sr3UAU: 19 },
+  lastVideo: "ki2m6Sr3UAU",
+  week: WEEK_SEED,
+  session: null,
+  result: null,
+  reviewMode: "mix",
+});
+
+/** State of a signed-in account, read from the mock tables. */
+function accountState(user) {
+  const base = { ...defaults(), user, started: true };
+  const id = userRepository.findByEmail(user.email)?.id;
+  if (!id) return base;
+  const { level, interests, goal, dailyMin, onboarded, lastVideo, week } = profileRepository.findByUserId(id);
+  const { showEn, showVi, autoPause, remind, remindAt } = settingsRepository.findByUserId(id);
+  return {
+    ...base,
+    level,
+    interests,
+    goal,
+    dailyMin,
+    onboarded,
+    lastVideo,
+    week,
+    settings: { showEn, showVi, autoPause, remind, remindAt },
+    saved: savedWordRepository.findByUserId(id),
+    progress: Object.fromEntries(progressRepository.findByUserId(id).map((p) => [p.videoId, p.seconds])),
+  };
+}
+
+/** Write the signed-in account's state back to the mock tables. */
+function saveAccount(s) {
+  const userId = s.user && userRepository.findByEmail(s.user.email)?.id;
+  if (!userId) return;
+  const { level, interests, goal, dailyMin, onboarded, lastVideo, week } = s;
+  profileRepository.update(userId, { level, interests, goal, dailyMin, onboarded, lastVideo, week });
+  settingsRepository.update(userId, s.settings);
+  savedWordRepository.replaceByUserId(userId, s.saved.map((w) => ({ ...w, userId })));
+  Object.entries(s.progress).forEach(([videoId, seconds]) => progressRepository.upsert({ userId, videoId, seconds }));
+}
+
+/** State of a visitor without an account. */
+const guestState = () => ({ ...defaults(), saved: seedSaved() });
+
+const Ctx = createContext(null);
+
+export function useStore() {
+  const s = useContext(Ctx);
+  if (!s) throw new Error("useStore must be used inside <StoreProvider>");
+  return s;
+}
+
+export function StoreProvider({ children }) {
+  const [state, setState] = useState(defaults);
+  const [ready, setReady] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [lang, setLangState] = useState("vi");
+  setLang(lang); // set during render so every child rendered below already reads the new language
+  const toastTimer = useRef(undefined);
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  // hydrate once from AsyncStorage
+  useEffect(() => {
+    initStorage().then(() => {
+      let next = defaults();
+      try {
+        const raw = storage.getItem(KEY);
+        if (raw) next = { ...next, ...JSON.parse(raw) };
+        else next.saved = seedSaved();
+      } catch {
+        next.saved = seedSaved();
+      }
+      setState(next);
+      const savedLang = storage.getItem(LANG_KEY);
+      if (savedLang === "vi" || savedLang === "en") setLangState(savedLang);
+      setReady(true);
+    });
+  }, []);
+
+  const changeLang = useCallback((l) => {
+    setLangState(l);
+    storage.setItem(LANG_KEY, l);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    try {
+      storage.setItem(KEY, JSON.stringify(state));
+      saveAccount(state);
+    } catch {
+      /* ignore */
+    }
+  }, [state, ready]);
+
+  const showToast = useCallback((msg, undo, label) => {
+    clearTimeout(toastTimer.current);
+    setToast({ id: Date.now(), msg, undo, label });
+    toastTimer.current = setTimeout(() => setToast(null), 3200);
+  }, []);
+  const hideToast = useCallback(() => {
+    clearTimeout(toastTimer.current);
+    setToast(null);
+  }, []);
+
+  const save = useCallback((item) => {
+    const stamped = { ...item, savedAt: item.savedAt || Date.now() };
+    setState((s) => (s.saved.some((x) => x.id === stamped.id) ? s : { ...s, saved: [stamped, ...s.saved] }));
+  }, []);
+
+  const unsave = useCallback(
+    (id, withUndo = true) => {
+      const item = stateRef.current.saved.find((x) => x.id === id);
+      setState((s) => ({ ...s, saved: s.saved.filter((x) => x.id !== id) }));
+      if (withUndo) showToast(t("Đã bỏ lưu khỏi Sổ từ"), item ? () => save(item) : undefined);
+    },
+    [save, showToast],
+  );
+
+  const value = useMemo(
+    () => ({
+      ...state,
+      ready,
+      lang,
+      setLanguage: changeLang,
+      toast,
+      hideToast,
+      baseSaved: BASE_SAVED,
+      dueCards: state.saved.filter((x) => x.due),
+      isSaved: (id) => state.saved.some((x) => x.id === id),
+      save,
+      unsave,
+      showToast,
+      login: (email, password) => {
+        const user = authenticate(email, password);
+        if (!user) return null;
+        const next = accountState(user);
+        setState(next);
+        return { onboarded: next.onboarded };
+      },
+      register: (name, email, password) => {
+        const { user, error } = registerAccount(name, email, password);
+        if (user) setState(accountState(user));
+        return error ?? null;
+      },
+      continueAsGuest: () => setState((s) => ({ ...(s.user ? guestState() : s), started: true })),
+      logout: () => setState(guestState()),
+      setProfile: (p) => setState((s) => ({ ...s, ...p })),
+      setSettings: (p) => setState((s) => ({ ...s, settings: { ...s.settings, ...p } })),
+      setProgress: (videoId, t) => setState((s) => ({ ...s, progress: { ...s.progress, [videoId]: t }, lastVideo: videoId })),
+      setReviewMode: (m) => setState((s) => ({ ...s, reviewMode: m })),
+      startSession: (mode, ids) => setState((s) => ({ ...s, session: { mode, ids } })),
+      finishSession: (answers) =>
+        setState((s) => {
+          const ids = s.session?.ids ?? Object.keys(answers);
+          const wrongIds = ids.filter((id) => !answers[id]);
+          const week = [...s.week];
+          const today = (new Date().getDay() + 6) % 7; // Monday = 0
+          week[today] = Math.min(100, week[today] + 12);
+          return {
+            ...s,
+            week,
+            saved: s.saved.map((x) => (answers[x.id] ? { ...x, due: false } : x)),
+            result: { total: ids.length, correct: ids.length - wrongIds.length, wrongIds, mode: s.session?.mode ?? "mix" },
+          };
+        }),
+      resetDue: () => setState((s) => ({ ...s, saved: s.saved.map((x) => ({ ...x, due: true })) })),
+    }),
+    [state, ready, lang, changeLang, toast, hideToast, save, unsave, showToast],
+  );
+
+  return createElement(Ctx.Provider, { value }, children);
+}
+
+/* ---------- helpers ---------- */
+export const fmtTime = (sec) => {
+  const s = Math.max(0, Math.floor(sec));
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+};
+
+export function fmtSaved(ts) {
+  const d = new Date(ts);
+  const now = new Date();
+  const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  const sameDay = (a, b) => a.toDateString() === b.toDateString();
+  if (sameDay(d, now)) return t("Hôm nay {hm}", { hm });
+  const y = new Date(now);
+  y.setDate(now.getDate() - 1);
+  if (sameDay(d, y)) return t("Hôm qua {hm}", { hm });
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")} ${hm}`;
+}

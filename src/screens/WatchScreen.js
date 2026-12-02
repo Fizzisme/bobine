@@ -1,0 +1,585 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Animated, Image, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Bookmark, ChevronRight, Clapperboard, Maximize, Pause, Play, Search, Volume2, X } from "lucide-react-native";
+import { C, F, shadowFloat, shadowSheet } from "../theme";
+import { Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
+import YTPlayer from "../components/YTPlayer";
+import { getVideo, lookup, normalize, stripWord } from "../lib/data";
+import { lookupRemote } from "../lib/lookup";
+import { speak } from "../lib/speech";
+import { fmtTime, useStore } from "../lib/store";
+import { useGo } from "../lib/nav";
+import { t } from "../lib/i18n";
+
+const SPEEDS = [1, 1.25, 1.5, 0.75];
+const SUB_MODES = ["EN + VI", "EN", "VI", "Tắt"]; // translated via t() when rendered
+const POP_W = 184;
+const VID_H = 176;
+
+export default function WatchScreen({ route }) {
+  const { id, t: startAt, k } = route.params ?? {};
+  const video = getVideo(id);
+  if (!video)
+    return (
+      <View style={{ flex: 1 }}>
+        <Header />
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
+          <T f="dispSB" style={{ fontSize: 20 }}>
+            {t("Không tìm thấy video")}
+          </T>
+        </View>
+      </View>
+    );
+  return <Watch key={`${id}-${k ?? ""}`} video={video} startParam={startAt} />;
+}
+
+function Watch({ video, startParam }) {
+  const go = useGo();
+  const { width: frameW, vw } = useVW();
+  const { user, settings, progress, setProgress, save, unsave, isSaved, showToast } = useStore();
+
+  const [startT] = useState(() => {
+    if (startParam !== undefined && Number.isFinite(startParam)) return Math.min(Math.max(0, startParam), video.duration - 1);
+    const p = progress[video.id] ?? 0;
+    return p >= video.duration - 1 ? 0 : p;
+  });
+  const [time, setTime] = useState(startT);
+  const [playing, setPlaying] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [speedIdx, setSpeedIdx] = useState(0);
+  const [subIdx, setSubIdx] = useState(settings.showEn && settings.showVi ? 0 : settings.showEn ? 1 : settings.showVi ? 2 : 3);
+  const [look, setLook] = useState(null);
+  const [remote, setRemote] = useState(null);
+  const [sheet, setSheet] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const areaRef = useRef(null);
+  const areaH = useRef(0);
+  const listRef = useRef(null);
+  const listH = useRef(0);
+  const lineY = useRef({});
+  const playerRef = useRef(null);
+  const resumeAfter = useRef(false);
+  const timeRef = useRef(time);
+  const skipPolls = useRef(0);
+  const setProgressRef = useRef(setProgress);
+  useEffect(() => {
+    timeRef.current = time;
+    setProgressRef.current = setProgress;
+  });
+
+  // mirror the player's clock into React state
+  useEffect(() => {
+    if (!ready) return;
+    const poll = setInterval(() => {
+      if (skipPolls.current > 0) {
+        skipPolls.current -= 1;
+        return;
+      }
+      playerRef.current
+        ?.getCurrentTime()
+        .then((x) => typeof x === "number" && Number.isFinite(x) && setTime(x))
+        .catch(() => {});
+    }, 200);
+    return () => clearInterval(poll);
+  }, [ready]);
+
+  // remember where the learner stopped
+  useEffect(() => {
+    const flush = () => setProgressRef.current(video.id, timeRef.current >= video.duration - 1 ? 0 : timeRef.current);
+    const h = setInterval(flush, 4000);
+    return () => {
+      clearInterval(h);
+      flush();
+    };
+  }, [video.id, video.duration]);
+
+  const cur = useMemo(() => {
+    let c = -1;
+    video.lines.forEach((l, i) => {
+      if (l.t <= time) c = i;
+    });
+    return c;
+  }, [time, video.lines]);
+  const line = video.lines[Math.max(cur, 0)];
+
+  // keep the playing line in view (skip while a lookup card is anchored to the list)
+  useEffect(() => {
+    if (look || cur < 0) return;
+    const y = lineY.current[cur];
+    if (!y || !listRef.current) return;
+    listRef.current.scrollTo({ y: Math.max(0, y.y - listH.current / 2 + y.h / 2), animated: true });
+  }, [cur, look]);
+
+  const play = () => {
+    playerRef.current?.play();
+    setPlaying(true);
+  };
+  const pause = () => {
+    playerRef.current?.pause();
+    setPlaying(false);
+  };
+  const seek = (x0) => {
+    const x = Math.min(Math.max(0, x0), video.duration);
+    skipPolls.current = 4; // ignore the next few clock readings so the slider doesn't jump back
+    playerRef.current?.seekTo(x);
+    setTime(x);
+  };
+  const togglePlay = () => {
+    resumeAfter.current = false;
+    if (playing) pause();
+    else {
+      if (time >= video.duration - 0.5) seek(0);
+      play();
+    }
+  };
+
+  const closeLook = () => {
+    setLook(null);
+    if (resumeAfter.current) {
+      resumeAfter.current = false;
+      play();
+    }
+  };
+  const openSheet = () => {
+    closeLook();
+    resumeAfter.current = playing;
+    pause();
+    setSheet(true);
+  };
+  const closeSheet = () => {
+    setSheet(false);
+    if (resumeAfter.current) {
+      resumeAfter.current = false;
+      play();
+    }
+  };
+
+  /** Anchor the lookup card under (or above) the tapped word. */
+  const onWord = (e, li, wi, text) => {
+    const { pageX, pageY } = e.nativeEvent;
+    areaRef.current?.measureInWindow((ax, ay, aw, ah) => {
+      const cx = pageX - ax;
+      const top = pageY - ay - 12;
+      const bottom = pageY - ay + 12;
+      const left = Math.min(Math.max(8, cx - POP_W / 2), aw - POP_W - 8);
+      const above = bottom + 8 + 236 > ah;
+      if (settings.autoPause && playing) {
+        resumeAfter.current = true;
+        pause();
+      }
+      setLook({ li, wi, text, left, arrowX: Math.min(Math.max(16, cx - left), POP_W - 16), pos: above ? { bottom: ah - top + 8 } : { top: bottom + 8 } });
+    });
+  };
+
+  // words missing from the built-in dictionary are looked up online
+  const lookKey = look ? normalize(look.text) : "";
+  const local = look ? lookup(look.text) : null;
+  useEffect(() => {
+    if (!lookKey || lookup(lookKey)) return;
+    let alive = true;
+    lookupRemote(lookKey).then((entry) => alive && setRemote({ key: lookKey, entry }));
+    return () => {
+      alive = false;
+    };
+  }, [lookKey]);
+  // undefined = still loading, null = not found
+  const entry = local ?? (remote?.key === lookKey ? remote.entry : undefined);
+
+  const mkSaved = (kind, text, vi, extra = {}) => ({
+    id: `${kind}:${text.toLowerCase()}`,
+    text,
+    kind,
+    vi,
+    sentence: line.en,
+    sentenceVi: line.vi,
+    videoId: video.id,
+    time: line.t,
+    thumb: video.img,
+    savedAt: 0, // stamped when actually saved
+    due: true,
+    ...extra,
+  });
+
+  const toggleSaved = (item) => {
+    if (!user) {
+      showToast(t("Đăng nhập để lưu vào Sổ từ"), () => go("/login"), t("Đăng nhập"));
+      return;
+    }
+    if (isSaved(item.id)) unsave(item.id);
+    else save(item);
+  };
+
+  const sentenceItem = mkSaved("sentence", line.en, line.vi);
+  const wordItem = entry && look ? mkSaved("word", lookKey, entry.vi, { id: `word:${lookKey}`, ipa: entry.ipa, pos: entry.pos }) : null;
+
+  const term = normalize(query.replace(/\s+/g, ""));
+  const visible = video.lines.map((l, i) => ({ l, i })).filter(({ l }) => !term || normalize(`${l.en}${l.vi}`.replace(/\s+/g, "")).includes(term));
+  const showEn = subIdx === 0 || subIdx === 1;
+  const showVi = subIdx === 0 || subIdx === 2;
+  const pct = Math.min(100, (time / video.duration) * 100);
+  const vidW = Math.min((VID_H * 16) / 9, frameW - 20);
+  const sentenceSaved = isSaved(sentenceItem.id);
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Header>
+        <Press onPress={() => go("/notebook")} accessibilityLabel={t("Mở Sổ từ")} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
+          <Bookmark size={24} color={C.plum} />
+        </Press>
+        <IconBtn
+          accessibilityLabel={t("Tìm trong phụ đề")}
+          accessibilityState={{ selected: searchOpen }}
+          onPress={() => {
+            setSearchOpen((o) => !o);
+            setQuery("");
+          }}
+        >
+          <Search size={24} color={C.plum} />
+        </IconBtn>
+      </Header>
+
+      {/* video band: controls live in the film band, never over the picture */}
+      <View style={s.band}>
+        <Holes style={{ left: 10, right: 10, top: 5, height: 7 }} />
+        <Holes style={{ left: 10, right: 10, bottom: 5, height: 7 }} />
+        <View style={[s.vid, { width: vidW }]}>
+          <Image source={{ uri: video.img }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          <YTPlayer
+            ref={playerRef}
+            videoId={video.id}
+            start={startT}
+            width={vidW}
+            height={VID_H}
+            onReady={() => setReady(true)}
+            onPlaying={setPlaying}
+          />
+          <Pressable onPress={togglePlay} disabled={!ready} accessibilityLabel={playing ? t("Tạm dừng") : t("Phát")} style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", zIndex: 10 }, !playing && { backgroundColor: "rgba(30,15,21,0.35)" }]}>
+            {!playing && (
+              <View style={s.bigPlay}>
+                <Play size={26} color={C.cream} fill={C.cream} />
+              </View>
+            )}
+          </Pressable>
+          {look && !playing && (
+            <View style={s.pausedBadge}>
+              <Pause size={14} color={C.cream} />
+              <T f="sansSB" style={{ fontSize: 12, color: C.cream }}>
+                {t("Đã tạm dừng để tra từ")}
+              </T>
+            </View>
+          )}
+        </View>
+        <View style={s.controls}>
+          <Press onPress={togglePlay} disabled={!ready} accessibilityLabel={playing ? t("Tạm dừng") : t("Phát")} style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center" }}>
+            {playing ? <Pause size={18} color={C.cream} fill={C.cream} /> : <Play size={18} color={C.cream} fill={C.cream} />}
+          </Press>
+          <T f="sansM" style={s.ctrlText}>
+            {fmtTime(time)}
+          </T>
+          <Scrubber pct={pct} disabled={!ready} onSeek={(f) => seek(Math.round(f * video.duration))} />
+          <T f="sansM" style={s.ctrlText}>
+            {fmtTime(video.duration)}
+          </T>
+          <Press
+            onPress={() => {
+              const next = (speedIdx + 1) % SPEEDS.length;
+              setSpeedIdx(next);
+              playerRef.current?.setRate(SPEEDS[next]);
+            }}
+            accessibilityLabel={t("Tốc độ {speed}×", { speed: SPEEDS[speedIdx] })}
+            style={s.ctrlChip}
+          >
+            <T f="sansSB" style={{ fontSize: 12, color: C.cream }}>
+              {SPEEDS[speedIdx]}×
+            </T>
+          </Press>
+          <Press onPress={() => setSubIdx((i) => (i + 1) % SUB_MODES.length)} accessibilityLabel={t("Phụ đề: {mode}", { mode: t(SUB_MODES[subIdx]) })} style={s.ctrlChip}>
+            <T f="sansSB" numberOfLines={1} style={{ fontSize: 12, color: C.cream }}>
+              {t(SUB_MODES[subIdx])}
+            </T>
+          </Press>
+          {Platform.OS === "web" && (
+            <Press accessibilityLabel={t("Toàn màn hình")} onPress={() => playerRef.current?.fullscreen?.()} style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center" }}>
+              <Maximize size={16} color={C.cream} />
+            </Press>
+          )}
+        </View>
+      </View>
+
+      {/* transcript area */}
+      <View ref={areaRef} onLayout={(e) => (areaH.current = e.nativeEvent.layout.height)} style={{ flex: 1 }}>
+        <View style={{ flex: 1, gap: 8, paddingHorizontal: 16, paddingBottom: 14, paddingTop: 12 }}>
+          <Ribbon variant="video" style={{ height: 54, paddingHorizontal: 26 }}>
+            <T f="dispSB" numberOfLines={1} style={{ fontSize: 22, color: C.cream, textTransform: "uppercase" }}>
+              {video.title}
+            </T>
+          </Ribbon>
+
+          {searchOpen && (
+            <View style={s.searchBox}>
+              <Search size={16} color={C.plumMute} />
+              <TextInput
+                autoFocus
+                value={query}
+                onChangeText={setQuery}
+                placeholder={t("Tìm trong phụ đề…")}
+                placeholderTextColor={C.plumMute}
+                accessibilityLabel={t("Tìm trong phụ đề")}
+                style={{ flex: 1, minWidth: 0, fontSize: 14, fontFamily: F.sans, color: C.plum, paddingVertical: 0, ...(Platform.OS === "web" ? { outlineStyle: "none" } : null) }}
+              />
+            </View>
+          )}
+
+          <ScrollView ref={listRef} onLayout={(e) => (listH.current = e.nativeEvent.layout.height)} style={{ flex: 1, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 2 }} accessibilityLabel={t("Phụ đề")}>
+            {visible.length === 0 && <T style={{ paddingVertical: 24, textAlign: "center", fontSize: 14, color: C.plumMute }}>{t("Không có câu nào khớp.")}</T>}
+            {visible.map(({ l, i }) => {
+              const on = i === cur;
+              return (
+                <Pressable key={l.t} onPress={() => seek(l.t)} onLayout={(e) => (lineY.current[i] = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })} style={[s.line, on && { backgroundColor: C.peach2 }]}>
+                  <View style={{ width: 16, paddingTop: 4 }}>{on && <Play size={14} color={C.terra} fill={C.terra} />}</View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    {subIdx === 3 && <T style={{ color: C.plumMute }}>• • •</T>}
+                    {showEn && (
+                      <T f={on ? "sansSB" : "sans"} style={{ fontSize: 16, lineHeight: 22, color: on ? C.plum : C.plumMute }}>
+                        {l.en.split(/(\s+)/).map((tok, wi) =>
+                          /^\s+$/.test(tok) ? (
+                            tok
+                          ) : (
+                            <T key={wi} f={on ? "sansSB" : "sans"} onPress={(e) => onWord(e, i, wi, tok)} style={[{ fontSize: 16, color: on ? C.plum : C.plumMute }, look?.li === i && look.wi === wi && { backgroundColor: C.apricot, color: C.plum }]}>
+                              {tok}
+                            </T>
+                          ),
+                        )}
+                      </T>
+                    )}
+                    {showVi && <T style={{ fontSize: showEn ? 13 : 16, lineHeight: showEn ? 18 : 22, color: on ? C.plum2 : C.plumMute }}>{l.vi}</T>}
+                  </View>
+                  <T accessibilityLabel={t("Tua đến {time}", { time: fmtTime(l.t) })} style={{ paddingTop: 3, fontSize: 12.5, color: C.plumMute }}>
+                    {fmtTime(l.t)}
+                  </T>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          <T numberOfLines={1} style={{ fontSize: 11, color: C.plumMute }}>
+            {t("Nguồn:")}{" "}
+            <T style={{ fontSize: 11, color: C.plumMute, textDecorationLine: "underline" }} onPress={() => Linking.openURL(`https://www.youtube.com/watch?v=${video.id}`)}>
+              {video.source}
+            </T>{" "}
+            · YouTube
+          </T>
+
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Ribbon variant="analysis" style={{ height: 50, flex: 1 }} textStyle={{ fontSize: 20 }} onPress={openSheet}>
+              <Clapperboard size={20} color={C.plum} />
+              {t("Phân tích câu")}
+              <ChevronRight size={18} color={C.plum} />
+            </Ribbon>
+            <Press accessibilityLabel={sentenceSaved ? t("Bỏ lưu câu này") : t("Lưu câu này")} accessibilityState={{ selected: sentenceSaved }} onPress={() => toggleSaved(sentenceItem)} style={s.saveBtn}>
+              <Bookmark size={20} color={sentenceSaved ? C.terra : C.plum} fill={sentenceSaved ? C.terra : "none"} />
+            </Press>
+          </View>
+        </View>
+
+        {/* word lookup card (MH-05) */}
+        {look && (
+          <>
+            <Pressable accessibilityLabel={t("Đóng tra từ")} onPress={closeLook} style={[StyleSheet.absoluteFill, { zIndex: 7 }]} />
+            <Pop k={`${look.li}-${look.wi}`} accessibilityLabel={t("Nghĩa của {text}", { text: look.text })} style={[s.pop, { width: POP_W, left: look.left, ...look.pos }]}>
+              <View style={[s.arrow, "top" in look.pos ? { top: -9, borderLeftWidth: 1.5, borderTopWidth: 1.5 } : { bottom: -9, borderRightWidth: 1.5, borderBottomWidth: 1.5 }, { left: look.arrowX - 7 }]} />
+              {entry ? (
+                <>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <T f="dispB" style={{ flexShrink: 1, fontSize: 30, lineHeight: 34 }}>
+                      {entry.word}
+                    </T>
+                    <Press accessibilityLabel={t("Nghe phát âm")} onPress={() => speak(entry.word)} style={s.speakSm}>
+                      <Volume2 size={18} color={C.cream} />
+                    </Press>
+                  </View>
+                  {entry.ipa && <T style={{ marginTop: 2 }}>/{entry.ipa}/</T>}
+                  <View style={s.pos}>
+                    <T f="sansSB" style={{ fontSize: 12.5 }}>
+                      {t(entry.pos)}
+                    </T>
+                  </View>
+                  <T f="sansSB" style={{ marginTop: 4, fontSize: 19, lineHeight: 23 }}>
+                    {entry.vi}
+                  </T>
+                  {entry.ex && (
+                    <T style={{ marginTop: 6, fontSize: 12.5 }}>
+                      <T style={{ fontSize: 12.5, color: C.plumMute }}>{t("Ví dụ:")}</T> <T f="sansB" style={{ fontSize: 12.5 }}>{entry.ex}</T>
+                    </T>
+                  )}
+                  {wordItem && (
+                    <Press onPress={() => toggleSaved(wordItem)} style={[s.saveWord, isSaved(wordItem.id) ? { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper } : { backgroundColor: C.terra }]}>
+                      <T f="dispSB" style={{ fontSize: 17, textTransform: "uppercase", color: isSaved(wordItem.id) ? C.plum : C.cream }}>
+                        {isSaved(wordItem.id) ? t("Đã lưu ✓") : t("Lưu từ")}
+                      </T>
+                    </Press>
+                  )}
+                </>
+              ) : (
+                <View style={{ paddingVertical: 4 }}>
+                  <T f="dispB" style={{ fontSize: 30, lineHeight: 34 }}>
+                    {stripWord(look.text)}
+                  </T>
+                  <T style={{ marginTop: 8, fontSize: 14, color: C.plumMute }}>{entry === undefined ? t("Đang tra từ…") : t("Chưa tìm thấy nghĩa của từ này.")}</T>
+                </View>
+              )}
+            </Pop>
+          </>
+        )}
+
+        {/* sentence analysis sheet (MH-06) */}
+        {sheet && <AnalysisSheet line={line} areaH={areaH.current} vw={vw} onClose={closeSheet} mkSaved={mkSaved} sentenceItem={sentenceItem} isSaved={isSaved} toggleSaved={toggleSaved} />}
+      </View>
+    </View>
+  );
+}
+
+/** Seek bar: tap or drag anywhere on it. */
+function Scrubber({ pct, disabled, onSeek }) {
+  const w = useRef(1);
+  const live = useRef({ disabled, onSeek });
+  live.current = { disabled, onSeek };
+  const pan = useMemo(() => {
+    const at = (x) => live.current.onSeek(Math.min(1, Math.max(0, x / w.current)));
+    return PanResponder.create({
+      onStartShouldSetPanResponder: () => !live.current.disabled,
+      onMoveShouldSetPanResponder: () => !live.current.disabled,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (e) => at(e.nativeEvent.locationX),
+      onPanResponderMove: (e) => at(e.nativeEvent.locationX),
+    });
+  }, []);
+  return (
+    <View {...pan.panHandlers} accessibilityLabel={t("Tua video")} onLayout={(e) => (w.current = e.nativeEvent.layout.width || 1)} style={{ flex: 1, height: 24, justifyContent: "center" }}>
+      <View pointerEvents="none" style={{ height: 4, borderRadius: 2, backgroundColor: "#896f73" }}>
+        <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${pct}%`, borderRadius: 2, backgroundColor: C.cream }} />
+        <View style={{ position: "absolute", top: -5, marginLeft: -7, left: `${pct}%`, width: 14, height: 14, borderRadius: 7, backgroundColor: C.cream }} />
+      </View>
+    </View>
+  );
+}
+
+function AnalysisSheet({ line, areaH, vw, onClose, mkSaved, sentenceItem, isSaved, toggleSaved }) {
+  const y = useRef(new Animated.Value(areaH || 600)).current;
+  useEffect(() => {
+    Animated.timing(y, { toValue: 0, duration: 220, useNativeDriver: true }).start();
+  }, [y]);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderMove: (_, g) => y.setValue(Math.max(0, g.dy)),
+        onPanResponderRelease: (_, g) => {
+          if (g.dy > 80) close.current();
+          else Animated.timing(y, { toValue: 0, duration: 200, useNativeDriver: true }).start();
+        },
+      }),
+    [y],
+  );
+
+  const item = line.grammar ? mkSaved("phrase", line.grammar.save.text, line.grammar.save.vi) : sentenceItem;
+  const done = isSaved(item.id);
+  const big = clamp(21, vw(6.8), 27);
+
+  return (
+    <Animated.View accessibilityLabel={t("Phân tích câu")} style={[s.sheet, { transform: [{ translateY: y }] }]}>
+      <View {...pan.panHandlers} style={{ marginHorizontal: -16, paddingHorizontal: 16, paddingVertical: 4 }}>
+        <View style={{ alignSelf: "center", height: 5, width: 44, borderRadius: 3, backgroundColor: C.plumMute }} />
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Clapperboard size={24} color={C.plum} />
+        <T f="dispB" style={{ flex: 1, fontSize: 28, lineHeight: 31 }}>
+          {t("PHÂN TÍCH CÂU")}
+        </T>
+        <IconBtn accessibilityLabel={t("Đóng")} onPress={onClose} style={{ width: 34, height: 34 }}>
+          <X size={24} color={C.plum} />
+        </IconBtn>
+      </View>
+      <ScrollView style={{ flex: 1 }}>
+        <View style={{ borderRadius: 14, backgroundColor: C.peach2, paddingHorizontal: 10, paddingBottom: 12, paddingTop: 14, alignItems: "center" }}>
+          <Highlight text={line.en} hl={line.grammar?.hl} size={big} />
+          {line.grammar && (
+            <View style={{ marginTop: 8, minHeight: 24, justifyContent: "center", borderRadius: 7, backgroundColor: C.terra, paddingHorizontal: 12, paddingVertical: 2 }}>
+              <T f="sansSB" style={{ fontSize: 13, color: C.cream }}>
+                {line.grammar.label}
+              </T>
+            </View>
+          )}
+        </View>
+        <View style={{ marginTop: 4 }}>
+          {line.grammar && <Row k={t("Cách dùng:")} v={line.grammar.usage} />}
+          <Row k={t("Dịch nghĩa:")} v={line.vi} />
+          {line.grammar ? <Row k={t("Ví dụ:")} v={line.grammar.example} last /> : <Row k={t("Ghi chú:")} v={t("Câu dùng cấu trúc đơn giản, chưa có điểm ngữ pháp đặc biệt cần lưu.")} last />}
+        </View>
+      </ScrollView>
+      <Ribbon variant="video" style={{ height: 52 }} onPress={() => toggleSaved(item)}>
+        <Bookmark size={20} color={C.cream} fill={done ? C.cream : "none"} />
+        {done ? t("Đã lưu") : line.grammar ? t("Lưu cấu trúc") : t("Lưu câu")}
+      </Ribbon>
+    </Animated.View>
+  );
+}
+
+function Highlight({ text, hl, size }) {
+  const st = { textAlign: "center", fontSize: size, lineHeight: size * 1.25 };
+  const at = hl ? text.toLowerCase().indexOf(hl.toLowerCase()) : -1;
+  if (!hl || at < 0)
+    return (
+      <T f="sansB" style={st}>
+        {text}
+      </T>
+    );
+  return (
+    <T f="sansB" style={st}>
+      {text.slice(0, at)}
+      <T f="sansB" style={{ fontSize: size, color: C.terra, textDecorationLine: "underline" }}>
+        {text.slice(at, at + hl.length)}
+      </T>
+      {text.slice(at + hl.length)}
+    </T>
+  );
+}
+
+function Row({ k, v, last }) {
+  return (
+    <View style={[{ flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 9 }, !last && { borderBottomWidth: 1, borderBottomColor: C.line }]}>
+      <View style={{ marginTop: 3, height: 18, width: 4 }}>
+        <Holes vertical hole={4} gap={3} color={C.terra} style={{ top: 0, bottom: 0, left: 0, right: 0 }} />
+      </View>
+      <T f="sansB" style={{ width: 92 }}>
+        {k}
+      </T>
+      <T style={{ flex: 1 }}>{v}</T>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  band: { backgroundColor: C.plum, paddingVertical: 16 },
+  vid: { alignSelf: "center", height: VID_H, overflow: "hidden", borderRadius: 4, backgroundColor: "#000" },
+  bigPlay: { width: 56, height: 56, borderRadius: 28, borderWidth: 2.5, borderColor: C.cream, backgroundColor: "rgba(30,15,21,0.35)", alignItems: "center", justifyContent: "center" },
+  pausedBadge: { position: "absolute", left: 8, top: 8, zIndex: 20, height: 26, flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 13, backgroundColor: "rgba(30,15,21,0.8)", paddingHorizontal: 10 },
+  controls: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingBottom: 4, paddingTop: 10 },
+  ctrlText: { fontSize: 12.5, color: C.cream },
+  ctrlChip: { height: 24, justifyContent: "center", borderRadius: 5, borderWidth: 1.2, borderColor: C.cream, paddingHorizontal: 6 },
+  searchBox: { height: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12 },
+  line: { flexDirection: "row", gap: 8, borderRadius: 10, paddingVertical: 9, paddingLeft: 8, paddingRight: 12 },
+  saveBtn: { height: 50, width: 52, alignItems: "center", justifyContent: "center", borderRadius: 10, borderWidth: 1.5, borderColor: C.plum },
+  pop: { position: "absolute", zIndex: 8, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, padding: 12, ...shadowFloat },
+  arrow: { position: "absolute", width: 15, height: 15, transform: [{ rotate: "45deg" }], borderColor: C.plum, backgroundColor: C.paper },
+  speakSm: { height: 30, width: 34, alignItems: "center", justifyContent: "center", borderRadius: 7, backgroundColor: C.terra },
+  pos: { marginTop: 6, alignSelf: "flex-start", height: 24, justifyContent: "center", borderRadius: 7, backgroundColor: C.peach, paddingHorizontal: 9 },
+  saveWord: { marginTop: 8, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 9 },
+  sheet: { position: "absolute", left: 0, right: 0, top: -18, bottom: 0, zIndex: 9, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: C.cream, paddingHorizontal: 16, paddingBottom: 12, paddingTop: 8, ...shadowSheet },
+});

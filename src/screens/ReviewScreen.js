@@ -1,0 +1,342 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Animated, Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import { Check, CircleX, RotateCcw, Volume2, X } from "lucide-react-native";
+import { C, F, IMG, RATIO } from "../theme";
+import { Btn, Dur, Film, Header, Holes, Perf, Pop, Press, Scallop, Speak, SubBar, T, TChip, clamp, useVW } from "../components/ui";
+import { speak } from "../lib/speech";
+import { fmtTime, useStore } from "../lib/store";
+import { useGo } from "../lib/nav";
+import { t } from "../lib/i18n";
+
+const TITLE = { flip: "Lật thẻ", quiz: "Trắc nghiệm", fill: "Điền từ" };
+const KIND_TAG = { word: "Từ vựng", phrase: "Cụm từ", sentence: "Câu" };
+const FILLER = ["chờ đợi", "quay lại", "học thuộc", "đi bộ", "ngạc nhiên", "nhanh chóng"];
+
+const canFill = (c) => c.kind !== "sentence" && c.sentence.toLowerCase().includes(c.text.toLowerCase());
+
+export default function ReviewScreen({ route }) {
+  // a new session (?k) starts from the first card again
+  return <Review key={route.params?.k ?? "review"} />;
+}
+
+function Review() {
+  const go = useGo();
+  const navigation = useNavigation();
+  const { session, saved, finishSession } = useStore();
+  const [idx, setIdx] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const started = useRef(false);
+
+  const cards = useMemo(() => (session ? session.ids.map((id) => saved.find((x) => x.id === id)).filter(Boolean) : []), [session, saved]);
+
+  useEffect(() => {
+    if (!started.current && (!session || cards.length === 0)) navigation.navigate("Flashcards");
+    else started.current = true;
+  }, [session, cards.length, navigation]);
+
+  const card = cards[idx];
+  if (!session || !card) return null;
+
+  const step = (() => {
+    const st = session.mode === "mix" ? ["flip", "quiz", "fill"][idx % 3] : session.mode;
+    return st === "fill" && !canFill(card) ? "quiz" : st;
+  })();
+
+  const answer = (ok) => {
+    const next = { ...answers, [card.id]: ok };
+    setAnswers(next);
+    if (idx + 1 < cards.length) setIdx(idx + 1);
+    else {
+      finishSession(next);
+      go("/flashcards/result");
+    }
+  };
+
+  const common = { card, onAnswer: answer, onPrev: idx > 0 ? () => setIdx(idx - 1) : undefined };
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Header tag>{null}</Header>
+      <SubBar title={t(TITLE[step])} count={`${idx + 1}/${cards.length}`} onBack={() => go("/flashcards")} />
+      <Perf terra />
+      <View style={[{ flex: 1, gap: 12, paddingHorizontal: 16, paddingBottom: 14, paddingTop: 16 }, step === "flip" && { backgroundColor: C.peach2 }]}>
+        {step === "flip" && <FlipStep key={`${idx}-${card.id}`} {...common} />}
+        {step === "quiz" && <QuizStep key={`${idx}-${card.id}`} {...common} all={saved} />}
+        {step === "fill" && <FillStep key={`${idx}-${card.id}`} {...common} />}
+      </View>
+    </View>
+  );
+}
+
+const Mascot = ({ w = 46 }) => <Image source={IMG.mascotPeek} style={{ width: w, height: w / RATIO.mascotPeek }} resizeMode="contain" />;
+
+/** `.flip-in`: the card turns in from 70° around the Y axis. */
+function FlipIn({ k, style, children }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    a.setValue(0);
+    Animated.timing(a, { toValue: 1, duration: 220, useNativeDriver: true }).start();
+  }, [k, a]);
+  return <Animated.View style={[style, { opacity: a, transform: [{ perspective: 800 }, { rotateY: a.interpolate({ inputRange: [0, 1], outputRange: ["70deg", "0deg"] }) }] }]}>{children}</Animated.View>;
+}
+
+/** Highlight `word` inside `sentence` (case-insensitive) with the given style. */
+function Marked({ sentence, word, markStyle, style, f }) {
+  const at = sentence.toLowerCase().indexOf(word.toLowerCase());
+  if (at < 0) return <T f={f} style={style}>{sentence}</T>;
+  return (
+    <T f={f} style={style}>
+      {sentence.slice(0, at)}
+      <T f={f} style={[style, markStyle]}>
+        {sentence.slice(at, at + word.length)}
+      </T>
+      {sentence.slice(at + word.length)}
+    </T>
+  );
+}
+
+/* ---------- MH-10a / MH-10b ---------- */
+function FlipStep({ card, onAnswer, onPrev }) {
+  const { vw } = useVW();
+  const [back, setBack] = useState(false);
+  const big = card.text.length > 12;
+  const frontSize = big ? clamp(30, vw(9), 44) : clamp(64, vw(23), 88);
+  const backSize = big ? clamp(28, vw(8), 38) : clamp(52, vw(17), 66);
+
+  return (
+    <>
+      <View style={[{ flex: 1, minHeight: 0 }, s.cardShadow]}>
+        {!back ? (
+          <FlipIn k="front" style={{ flex: 1 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={t("Chạm để lật thẻ")} onPress={() => setBack(true)} style={{ flex: 1 }}>
+              <Scallop style={[s.card, { alignItems: "center", justifyContent: "center", gap: 12, padding: 20 }]}>
+                <View style={{ position: "absolute", left: 24, top: 18 }}>
+                  <TChip>{t(KIND_TAG[card.kind])}</TChip>
+                </View>
+                <T f="dispB" style={{ textAlign: "center", fontSize: frontSize, lineHeight: frontSize * (big ? 1.1 : 1.05) }}>
+                  {card.text}
+                </T>
+                <Speak text={card.text} size={54} />
+                <View style={{ position: "absolute", bottom: 20, flexDirection: "row", alignItems: "center", gap: 6 }}>
+                  <RotateCcw size={16} color={C.plumMute} />
+                  <T style={{ fontSize: 13.5, color: C.plumMute }}>{t("Chạm để lật thẻ")}</T>
+                </View>
+              </Scallop>
+            </Pressable>
+          </FlipIn>
+        ) : (
+          <FlipIn k="back" style={{ flex: 1 }}>
+            <Scallop style={s.card}>
+              <ScrollView contentContainerStyle={{ alignItems: "center", gap: 6, paddingHorizontal: 28, paddingVertical: 16 }}>
+                <T f="dispB" style={{ textAlign: "center", fontSize: backSize, lineHeight: backSize * (big ? 1.1 : 1.05) }}>
+                  {card.text}
+                </T>
+                {card.ipa && <T style={{ fontSize: 22 }}>/{card.ipa}/</T>}
+                <Speak text={card.text} size={42} />
+                <View style={{ marginTop: 2, transform: [{ rotate: "-1deg" }], borderRadius: 4, backgroundColor: C.apricot, paddingHorizontal: 18 }}>
+                  <T f="dispB" style={{ textAlign: "center", fontSize: clamp(22, vw(7), 30), lineHeight: clamp(22, vw(7), 30) * 1.25 }}>
+                    {card.vi}
+                  </T>
+                </View>
+                <View style={{ marginVertical: 6, height: 1, alignSelf: "stretch", backgroundColor: C.terra, opacity: 0.5 }} />
+                {card.kind !== "sentence" ? (
+                  <Marked f="quote" sentence={card.sentence} word={card.text} style={{ textAlign: "center", fontSize: clamp(17, vw(5.4), 21), lineHeight: clamp(17, vw(5.4), 21) * 1.375 }} markStyle={{ fontFamily: F.quoteSB, color: C.terra }} />
+                ) : (
+                  <T f="quote" style={{ textAlign: "center", fontSize: clamp(17, vw(5.4), 21), lineHeight: clamp(17, vw(5.4), 21) * 1.375 }}>
+                    {card.sentence}
+                  </T>
+                )}
+                <Film variant="h" source={card.thumb} imgH={88} pad={{ paddingVertical: 15, paddingHorizontal: 6 }} style={{ alignSelf: "stretch" }}>
+                  <Dur style={{ bottom: 20, right: 12 }}>{fmtTime(card.time)}</Dur>
+                </Film>
+              </ScrollView>
+            </Scallop>
+          </FlipIn>
+        )}
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Mascot />
+        {!back ? (
+          <>
+            <Btn v="out" style={{ flex: 1 }} disabled={!onPrev} onPress={onPrev}>
+              {t("Thẻ trước")}
+            </Btn>
+            <Btn v="out" style={{ flex: 1 }} onPress={() => onAnswer(false)}>
+              {t("Bỏ qua")}
+            </Btn>
+          </>
+        ) : (
+          <>
+            <Btn v="out" style={{ flex: 1 }} textStyle={{ fontSize: 22 }} onPress={() => onAnswer(false)}>
+              {t("Ôn lại")}
+            </Btn>
+            <Btn style={{ flex: 1 }} textStyle={{ fontSize: 22 }} onPress={() => onAnswer(true)}>
+              {t("Đã nhớ")}
+            </Btn>
+          </>
+        )}
+      </View>
+    </>
+  );
+}
+
+/* ---------- MH-11 ---------- */
+function QuizStep({ card, onAnswer, all }) {
+  const { vw } = useVW();
+  const [options] = useState(() => {
+    const others = [...new Set(all.filter((x) => x.id !== card.id && x.vi !== card.vi).map((x) => x.vi))];
+    const pool = [...others.sort(() => Math.random() - 0.5), ...FILLER.filter((f) => !others.includes(f) && f !== card.vi)];
+    return [card.vi, ...pool.slice(0, 3)].sort(() => Math.random() - 0.5);
+  });
+  const [sel, setSel] = useState(null);
+  const [checked, setChecked] = useState(false);
+  const right = options.indexOf(card.vi);
+  const ok = sel === right;
+  const long = card.text.length > 10;
+
+  return (
+    <Pop k={card.id} style={{ flex: 1 }}>
+     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, gap: 12 }}>
+      <View style={{ marginTop: 12, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+        <View style={s.quizWord}>
+          <Holes style={{ left: 6, right: 6, top: 5, height: 5 }} />
+          <Holes style={{ left: 6, right: 6, bottom: 5, height: 5 }} />
+          <T f="dispB" style={{ color: C.cream, fontSize: long ? 26 : clamp(34, vw(11), 46), lineHeight: (long ? 26 : clamp(34, vw(11), 46)) * 1.2 }}>
+            {card.text}
+          </T>
+        </View>
+        <T f="dispB" style={{ fontSize: clamp(30, vw(9.6), 40), lineHeight: clamp(30, vw(9.6), 40) * 1.2 }}>
+          {t("nghĩa là gì?")}
+        </T>
+      </View>
+
+      <View style={{ marginTop: 8, gap: 10 }} accessibilityRole="radiogroup" accessibilityLabel={t("Các đáp án")}>
+        {options.map((o, i) => {
+          const picked = sel === i;
+          const state = !checked ? (picked ? "pick" : "idle") : i === right ? "right" : picked ? "wrong" : "idle";
+          const box = {
+            idle: { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper },
+            pick: { borderWidth: 2.5, borderColor: C.plum, backgroundColor: "#f7e1df" },
+            right: { borderWidth: 2.5, borderColor: C.ok, backgroundColor: C.ok100 },
+            wrong: { borderWidth: 2.5, borderColor: C.bad, backgroundColor: C.bad100 },
+          }[state];
+          return (
+            <Pressable key={o} accessibilityRole="radio" accessibilityState={{ checked: picked }} disabled={checked} onPress={() => setSel(i)} style={[s.option, box]}>
+              {state === "idle" && <View style={s.dot} />}
+              {state === "pick" && (
+                <View style={[s.mark, { backgroundColor: C.plum }]}>
+                  <Check size={16} color={C.cream} />
+                </View>
+              )}
+              {state === "right" && (
+                <View style={[s.mark, { backgroundColor: C.ok }]}>
+                  <Check size={16} color="#fff" />
+                </View>
+              )}
+              {state === "wrong" && (
+                <View style={[s.mark, { backgroundColor: C.bad }]}>
+                  <X size={16} color="#fff" />
+                </View>
+              )}
+              <T f={picked || state === "right" ? "sansSB" : "sansM"} style={{ flex: 1, fontSize: 20 }}>
+                {o}
+              </T>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <View style={{ flex: 1, minHeight: 8 }} />
+      <T f="sansSB" accessibilityRole="text" style={{ marginBottom: -4, textAlign: "center", fontSize: 14, color: ok ? C.ok : C.bad, opacity: checked ? 1 : 0 }}>
+        {checked ? (ok ? t("Chính xác!") : t("Chưa đúng — đáp án: {answer}", { answer: card.vi })) : "."}
+      </T>
+      <Btn block style={{ height: 56 }} textStyle={{ fontSize: 26 }} disabled={sel === null} onPress={() => (checked ? onAnswer(ok) : setChecked(true))}>
+        {checked ? t("Tiếp tục") : t("Kiểm tra")}
+      </Btn>
+     </ScrollView>
+    </Pop>
+  );
+}
+
+/* ---------- MH-12 ---------- */
+function FillStep({ card, onAnswer }) {
+  const { vw, vh } = useVW();
+  const [val, setVal] = useState("");
+  const [checked, setChecked] = useState(false);
+  const at = card.sentence.toLowerCase().indexOf(card.text.toLowerCase());
+  const ok = val.trim().toLowerCase() === card.text.toLowerCase();
+  const submit = () => (checked ? onAnswer(ok) : val.trim() && setChecked(true));
+  const fs = clamp(24, vw(7.4), 34);
+  const blank = "_".repeat(Math.max(3, card.text.length));
+
+  return (
+    <Pop k={card.id} style={{ flex: 1, gap: 12 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">
+        <View>
+          <Film variant="v" source={card.thumb} imgH={clamp(96, vh(17), 128)} />
+          <Press accessibilityLabel={t("Nghe cả câu")} onPress={() => speak(card.sentence)} style={s.listen}>
+            <Volume2 size={20} color={C.cream} />
+          </Press>
+        </View>
+        <T f="dispB" style={{ marginTop: 18, textAlign: "center", fontSize: fs, lineHeight: fs * 1.2 }}>
+          “ {card.sentence.slice(0, at)}
+          <T f="dispB" style={{ fontSize: fs, color: checked ? (ok ? C.ok : C.bad) : C.plum, textDecorationLine: checked ? "underline" : "none" }}>
+            {checked ? (ok ? card.text : val.trim() || blank) : blank}
+          </T>
+          {card.sentence.slice(at + card.text.length)} ”
+        </T>
+        <T f="quote" style={{ marginTop: -4, textAlign: "center", fontSize: 17, color: C.plum2 }}>
+          {card.sentenceVi}
+        </T>
+
+        <View style={[s.fill, !checked ? { borderWidth: 1.5, borderColor: C.plum } : { borderWidth: 2, borderColor: ok ? C.ok : C.bad }]}>
+          <TextInput
+            autoFocus
+            value={val}
+            onChangeText={setVal}
+            onSubmitEditing={submit}
+            editable={!checked}
+            autoCapitalize="none"
+            autoCorrect={false}
+            spellCheck={false}
+            placeholder={t("Nhập từ còn thiếu")}
+            placeholderTextColor={C.plumMute}
+            accessibilityLabel={t("Từ còn thiếu")}
+            returnKeyType="done"
+            blurOnSubmit={false}
+            style={{ flex: 1, minWidth: 0, fontSize: val ? 24 : 16, fontFamily: F.sansM, color: C.plum, paddingVertical: 0, ...(Platform.OS === "web" ? { outlineStyle: "none" } : null) }}
+          />
+          {!!val && !checked && (
+            <Press accessibilityLabel={t("Xoá")} onPress={() => setVal("")}>
+              <CircleX size={22} color={C.plumMute} />
+            </Press>
+          )}
+        </View>
+        {checked && (
+          <T f="sansSB" style={{ textAlign: "center", fontSize: 14, color: ok ? C.ok : C.bad }}>
+            {ok ? t("Chính xác!") : t("Chưa đúng — đáp án: {answer}", { answer: card.text })}
+          </T>
+        )}
+      </ScrollView>
+
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <Mascot w={66} />
+        <Btn style={{ flex: 1, height: 52 }} textStyle={{ fontSize: 26 }} disabled={!val.trim()} onPress={submit}>
+          {checked ? t("Tiếp tục") : t("Kiểm tra")}
+        </Btn>
+      </View>
+    </Pop>
+  );
+}
+
+const s = StyleSheet.create({
+  cardShadow: { shadowColor: "#3a1b28", shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  card: { flex: 1, borderRadius: 6, backgroundColor: C.paper },
+  quizWord: { maxWidth: "100%", transform: [{ rotate: "-3deg" }], borderRadius: 4, backgroundColor: C.terra, paddingHorizontal: 14, paddingVertical: 16 },
+  option: { height: 58, flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 14, paddingHorizontal: 16 },
+  dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: C.plumMute, backgroundColor: C.paper },
+  mark: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  listen: { position: "absolute", bottom: -23, left: "50%", marginLeft: -25, width: 50, height: 50, borderRadius: 25, backgroundColor: C.terra, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: C.cream },
+  fill: { height: 54, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, backgroundColor: C.paper, paddingHorizontal: 14 },
+});
