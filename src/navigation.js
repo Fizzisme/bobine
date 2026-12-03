@@ -23,6 +23,7 @@ import NotebookScreen from "./screens/NotebookScreen";
 import WordDetailScreen from "./screens/WordDetailScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import SettingsScreen from "./screens/SettingsScreen";
+import NotificationsScreen from "./screens/NotificationsScreen";
 
 const Root = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
@@ -75,6 +76,7 @@ export default function Navigation() {
         <Root.Screen name="WordDetail" component={WordDetailScreen} />
         <Root.Screen name="Result" component={ResultScreen} />
         <Root.Screen name="Settings" component={SettingsScreen} />
+        <Root.Screen name="Notifications" component={NotificationsScreen} options={{ animation: "fade" }} />
       </Root.Navigator>
     </NavigationContainer>
   );

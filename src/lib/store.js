@@ -8,6 +8,16 @@ const KEY = "bobine:v2";
 /** App language is a device preference (not per account), so it lives under its own key. */
 const LANG_KEY = "bobine:lang";
 
+/** Local calendar day, `ago` days back, e.g. "2026-12-3". */
+export const dayKey = (ago = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() - ago);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+};
+/** Demo account starts on a 6-day streak that ended yesterday, so its first visit today makes it 7. */
+const DEMO_USER_ID = "u1";
+const demoStreak = () => ({ count: 6, last: dayKey(1) });
+
 const defaults = () => ({
   user: null,
   /** the visitor picked a path on the welcome screen (account or guest) */
@@ -26,6 +36,12 @@ const defaults = () => ({
   session: null,
   result: null,
   reviewMode: "mix",
+  /** ids of the notifications the user has opened */
+  readNotifs: [],
+  /** consecutive days the user opened the app; `last` = dayKey of the latest visit */
+  streak: { count: 0, last: null },
+  /** streak number to celebrate on screen (set by the daily check-in), null when nothing to show */
+  streakCelebrate: null,
 });
 
 /** State of a signed-in account, read from the mock tables. */
@@ -33,7 +49,7 @@ function accountState(user) {
   const base = { ...defaults(), user, started: true };
   const id = userRepository.findByEmail(user.email)?.id;
   if (!id) return base;
-  const { level, interests, goal, dailyMin, onboarded, lastVideo, week } = profileRepository.findByUserId(id);
+  const { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs = [], streak } = profileRepository.findByUserId(id);
   const { showEn, showVi, autoPause, remind, remindAt } = settingsRepository.findByUserId(id);
   return {
     ...base,
@@ -44,6 +60,8 @@ function accountState(user) {
     onboarded,
     lastVideo,
     week,
+    readNotifs,
+    streak: streak ?? (id === DEMO_USER_ID ? demoStreak() : { count: 0, last: null }),
     settings: { showEn, showVi, autoPause, remind, remindAt },
     saved: savedWordRepository.findByUserId(id),
     progress: Object.fromEntries(progressRepository.findByUserId(id).map((p) => [p.videoId, p.seconds])),
@@ -54,8 +72,8 @@ function accountState(user) {
 function saveAccount(s) {
   const userId = s.user && userRepository.findByEmail(s.user.email)?.id;
   if (!userId) return;
-  const { level, interests, goal, dailyMin, onboarded, lastVideo, week } = s;
-  profileRepository.update(userId, { level, interests, goal, dailyMin, onboarded, lastVideo, week });
+  const { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs, streak } = s;
+  profileRepository.update(userId, { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs, streak });
   settingsRepository.update(userId, s.settings);
   savedWordRepository.replaceByUserId(userId, s.saved.map((w) => ({ ...w, userId })));
   Object.entries(s.progress).forEach(([videoId, seconds]) => progressRepository.upsert({ userId, videoId, seconds }));
@@ -90,7 +108,12 @@ export function StoreProvider({ children }) {
       let next = defaults();
       try {
         const raw = storage.getItem(KEY);
-        if (raw) next = { ...next, ...JSON.parse(raw) };
+        if (raw) {
+          const stored = JSON.parse(raw);
+          next = { ...next, ...stored };
+          // states saved before streaks existed: take the account's streak from its profile
+          if (next.user && !stored.streak) next.streak = accountState(next.user).streak;
+        }
         else next.saved = seedSaved();
       } catch {
         next.saved = seedSaved();
@@ -106,6 +129,15 @@ export function StoreProvider({ children }) {
     setLangState(l);
     storage.setItem(LANG_KEY, l);
   }, []);
+
+  // daily check-in: the first visit of a day extends the streak (or restarts it after a missed day) and queues the celebration
+  useEffect(() => {
+    if (!ready || !state.user || !state.onboarded || state.streak.last === dayKey(0)) return;
+    setState((s) => {
+      const count = s.streak.last === dayKey(1) ? s.streak.count + 1 : 1;
+      return { ...s, streak: { count, last: dayKey(0) }, streakCelebrate: count };
+    });
+  }, [ready, state.user, state.onboarded, state.streak.last]);
 
   useEffect(() => {
     if (!ready) return;
@@ -172,6 +204,10 @@ export function StoreProvider({ children }) {
       setProfile: (p) => setState((s) => ({ ...s, ...p })),
       setSettings: (p) => setState((s) => ({ ...s, settings: { ...s.settings, ...p } })),
       setProgress: (videoId, t) => setState((s) => ({ ...s, progress: { ...s.progress, [videoId]: t }, lastVideo: videoId })),
+      showStreak: () => setState((s) => ({ ...s, streakCelebrate: s.streak.count || null })),
+      closeStreak: () => setState((s) => ({ ...s, streakCelebrate: null })),
+      markRead: (id) => setState((s) => (s.readNotifs.includes(id) ? s : { ...s, readNotifs: [...s.readNotifs, id] })),
+      markAllRead: (ids) => setState((s) => ({ ...s, readNotifs: [...new Set([...s.readNotifs, ...ids])] })),
       setReviewMode: (m) => setState((s) => ({ ...s, reviewMode: m })),
       startSession: (mode, ids) => setState((s) => ({ ...s, session: { mode, ids } })),
       finishSession: (answers) =>

@@ -9,6 +9,18 @@ import YoutubePlayer from "react-native-youtube-iframe";
  */
 const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, onReady, onPlaying }, ref) {
   const inner = useRef(null);
+  // The library answers getCurrentTime() by adding a one-shot listener per call; polling every 200ms while the
+  // WebView is slow (loading, backgrounded) piles them up (MaxListenersExceededWarning). Keep at most one request
+  // to the library in flight, and let callers stop waiting after 1s (the request stays shared until it answers).
+  const inFlight = useRef(null);
+  const currentTime = () => {
+    if (!inner.current?.getCurrentTime) return Promise.resolve(NaN);
+    if (!inFlight.current)
+      inFlight.current = inner.current.getCurrentTime().finally(() => {
+        inFlight.current = null;
+      });
+    return Promise.race([inFlight.current, new Promise((resolve) => setTimeout(() => resolve(NaN), 1000))]);
+  };
   const [play, setPlay] = useState(false);
   const [rate, setRate] = useState(1);
 
@@ -17,7 +29,7 @@ const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, o
     pause: () => setPlay(false),
     seekTo: (t) => inner.current?.seekTo(t, true),
     setRate: (r) => setRate(r),
-    getCurrentTime: () => inner.current?.getCurrentTime?.() ?? Promise.resolve(NaN),
+    getCurrentTime: currentTime,
   }));
 
   return (

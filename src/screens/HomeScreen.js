@@ -11,7 +11,7 @@ import { t } from "../lib/i18n";
 export default function HomeScreen() {
   const go = useGo();
   const { width } = useWindowDimensions();
-  const { user, lastVideo, progress, level, interests, dueCards } = useStore();
+  const { user, lastVideo, progress, level, interests, dueCards, streak, showStreak } = useStore();
   const hero = getVideo(lastVideo) ?? VIDEOS[0];
   const tm = progress[hero.id] ?? 0;
   const pct = Math.min(100, (tm / hero.duration) * 100);
@@ -24,7 +24,7 @@ export default function HomeScreen() {
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 40 }}>
       <Header logoH={44} tag={false}>
-        <NotifBell count={due} />
+        <NotifBell />
       </Header>
 
       <View style={{ gap: 36, paddingHorizontal: 16, paddingTop: 16 }}>
@@ -38,12 +38,12 @@ export default function HomeScreen() {
                   {t("xem gì hôm nay?")}
                 </T>
               </T>
-              <View style={s.streak}>
+              <Press onPress={showStreak} accessibilityLabel={t("Chuỗi {n} ngày liên tiếp", { n: streak.count })} style={s.streak}>
                 <Flame size={16} color={C.terra} fill={C.terra} />
                 <T f="dispSB" style={{ fontSize: 16 }}>
-                  {t("7 ngày")}
+                  {t("{n} ngày", { n: streak.count })}
                 </T>
-              </View>
+              </Press>
             </View>
 
             {/* today: continue watching + daily review */}

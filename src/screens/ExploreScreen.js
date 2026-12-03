@@ -4,7 +4,7 @@ import { CirclePlay, Search } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Dur, Film, Header, NotifBell, Press, SearchField, T, TChip } from "../components/ui";
 import { TOPICS, VIDEOS, normalize } from "../lib/data";
-import { fmtTime, useStore } from "../lib/store";
+import { fmtTime } from "../lib/store";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 
@@ -12,7 +12,6 @@ const FILTERS = ["Tất cả", ...TOPICS];
 
 export default function ExploreScreen({ route }) {
   const go = useGo();
-  const { dueCards } = useStore();
   const [q, setQ] = useState("");
   // Trang chủ links here with ?topic=… to pre-select a topic
   const param = route.params?.topic;
@@ -33,7 +32,7 @@ export default function ExploreScreen({ route }) {
   return (
     <View style={{ flex: 1 }}>
       <Header logoH={36}>
-        <NotifBell count={dueCards.length} />
+        <NotifBell />
       </Header>
       <Body contentStyle={{ paddingTop: 2 }}>
         <T f="dispB" style={{ fontSize: 40, lineHeight: 42 }}>

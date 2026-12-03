@@ -222,6 +222,8 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 | `Speak` | Nút tròn terra có loa, đọc từ bằng `expo-speech`. |
 | `SearchField` | Ô tìm h46 viền plum nền paper. |
 | `Hr` | Đường kẻ màu line. |
+| `PulseDot` | Chấm chưa đọc có gợn sóng lan ra định kỳ. |
+| `Dur small` | Badge thời lượng nhỏ cho thumbnail < ~110px, cách mép ảnh ~6px. |
 | `ChunkyBtn` (AuthScreen) | Nút 3D có cạnh dưới (`edge` = terra2), lún xuống khi nhấn — chỉ dùng ở luồng chào mừng/đăng nhập. |
 
 ---
@@ -239,6 +241,10 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 - **Trạng thái rỗng:** `mascotPeek` 64 → tiêu đề dispSB 20 → gợi ý sans 14 plumMute, căn giữa.
 - **Chặn khách:** dùng `LoginPrompt` (mascotTicket, tiêu đề UPPERCASE dispB 34, nút terra 54 "Đăng nhập", link "Xem video trước").
 - **Toast:** nền plum radius 12, chữ kem 14, nút hành động dispSB apricot UPPERCASE; gọi `showToast(msg, undo?, label?)` — tự ẩn sau 3.2s.
+- **Thông báo (đọc / chưa đọc)** ([NotificationsScreen](src/screens/NotificationsScreen.js)): chưa đọc = nền `peach2` + viền terra 2 + `PulseDot` (chấm terra lan tỏa) góc phải, nhãn loại màu terra; đã đọc = card chuẩn (paper + viền plum 1.5), chữ mờ hơn (plum2/plumMute), không chấm. Bên trái: vé mini terra có số thẻ (ôn từ vựng) hoặc `Film variant="l"` + `Dur small` (gợi ý video). Lọc bằng tab dải phim (Tất cả / Từ vựng / Video, kèm số chưa đọc), mỗi tab vẫn chia Hôm nay / Trước đó.
+- **Tab dải phim:** khung plum có `Holes` trên-dưới, tab tắt nền cream chữ plum, tab bật nền terra chữ kem (Sổ từ, Thông báo). Badge số: pill h18 — terra/kem khi tắt, kem/terra khi bật.
+- **Chuông `NotifBell`:** chấm cam khi còn thông báo chưa đọc. `active` (trên trang Thông báo) = không nền, thân chuông tô cam + nét mực dày hơn, nảy như icon tab rồi lắc chuông ±16°.
+- **Chúc mừng chuỗi ngày** ([StreakCelebration](src/components/StreakCelebration.js)): màn phủ toàn màn hình nền cream, `Perf` ở trên. Lần mở app đầu tiên mỗi ngày (đã đăng nhập + xong khảo sát) tự hiện; chạm chip "🔥 n ngày" ở Trang chủ để xem lại. Thứ tự: nhãn "ĐIỂM DANH HÔM NAY" → `mascotCheer` + `Spark` → số chuỗi dispB rất lớn (terra) + "NGÀY / LIÊN TIẾP" → dải phim 7 ô (7 ngày gần nhất, ngày đã giữ chuỗi = nền peach2 + dấu ✓ tròn terra, ngày chưa = vòng đứt nét màu line) → con dấu "+1 HÔM NAY" đóng lên ô hôm nay → lời chúc + `Ribbon` "TIẾP TỤC HỌC".
 - **Popover tra từ:** card viền plum radius 14 + `shadowFloat` + mũi tên xoay 45°.
 - **Bottom sheet:** nền cream, góc trên 24–28, `shadowSheet`. **Modal:** backdrop `rgba(30,15,21,.45)`, hộp cream radius 20 max 360, `shadowFloat`.
 - **Vùng video:** dải nền plum (band), video radius 4 nền đen, điều khiển chữ kem 12.5, chip viền kem 1.2.
@@ -251,7 +257,10 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 - **Xuất hiện:** `Pop` — 160ms, opacity 0→1, translateY 6→0, scale 0.97→1.
 - **Tab bar:** icon nảy khi active (0.82 → 1.04 → 0.98 → 1, ~320ms), bóp 0.72 khi nhấn; icon active phóng 1.1.
 - **ChunkyBtn:** cạnh dưới 3–4px, lún xuống 1px khi nhấn.
-- Luôn `useNativeDriver: true`. Thời lượng ngắn (100–300ms); không dùng animation dài/lặp vô hạn trừ loading.
+- **Lắc chuông:** sau cú nảy, xoay quanh đỉnh chuông −16° → 14° → −10° → 6° → −2° → 0 (~520ms).
+- **Đóng dấu streak:** dải phim trượt lên (260ms) → con dấu tròn terra xoay −14° rơi xuống, scale 2.6 → 1 (230ms, ease-in) → lúc chạm: dải phim giật xuống ~5px, ô hôm nay chuyển peach2, số chuỗi lăn từ n−1 lên n (320ms, ease-out back), confetti 22 mảnh (terra/apricot/peach/plum) bắn ra từ con dấu rồi rơi theo trọng lực (1.1s), lời chúc mờ dần vào.
+- **Gợn chưa đọc (`PulseDot`):** vòng terra phóng 1 → 3.2×, mờ 0.7 → 0 trong 1.1s, nghỉ 1.3s rồi lặp; chấm giữa nhún nhẹ.
+- Luôn `useNativeDriver: true`. Thời lượng ngắn (100–300ms); không dùng animation lặp vô hạn, trừ loading và `PulseDot` (có nhịp nghỉ, chỉ trên mục chưa đọc).
 
 ---
 

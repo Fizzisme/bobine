@@ -1,5 +1,5 @@
 import { Children, useEffect, useRef, useState } from "react";
-import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { ChevronLeft, Volume2 } from "lucide-react-native";
 import { C, F, IMG, RATIO } from "../theme";
@@ -7,6 +7,7 @@ import { speak } from "../lib/speech";
 import { useStore } from "../lib/store";
 import { useBack, useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
+import { useNotifications } from "../lib/notifications";
 
 /* ---------------- text ---------------- */
 /** Text with the app defaults (Be Vietnam Pro 15, plum). `f` picks a font key from theme.F. */
@@ -115,10 +116,37 @@ export function SubBar({ title, count, onBack }) {
   );
 }
 
-/** Notification bell; the orange dot only shows when there is something to review. Guests get a login shortcut instead. */
-export function NotifBell({ count }) {
+/**
+ * Notification bell; the orange dot shows while there are unread notifications. Guests get a login shortcut instead.
+ * Same feel as the bottom-nav icons: squeezes while pressed. On the Thông báo page (`active`) it is drawn "on"
+ * (filled orange, heavier ink), pops in with a little overshoot, then rings with a short shake.
+ */
+export function NotifBell({ active }) {
   const { user } = useStore();
+  const { unread } = useNotifications();
   const go = useGo();
+  const pop = useRef(new Animated.Value(active ? 0.82 : 1)).current;
+  const press = useRef(new Animated.Value(1)).current;
+  const ring = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!active) return;
+    const swing = (v, d) => Animated.timing(ring, { toValue: v, duration: d, useNativeDriver: true });
+    Animated.sequence([
+      Animated.timing(pop, { toValue: 1.04, duration: 176, useNativeDriver: true }),
+      Animated.timing(pop, { toValue: 0.98, duration: 80, useNativeDriver: true }),
+      Animated.timing(pop, { toValue: 1, duration: 64, useNativeDriver: true }),
+      swing(-1, 70),
+      swing(0.85, 110),
+      swing(-0.6, 100),
+      swing(0.35, 90),
+      swing(-0.15, 80),
+      swing(0, 70),
+    ]).start();
+  }, [active, pop, ring]);
+  const rotate = ring.interpolate({ inputRange: [-1, 1], outputRange: ["-16deg", "16deg"] });
+  const ink = active ? 2.8 : 2.3;
+  const squeeze = (v) => Animated.timing(press, { toValue: v, duration: 100, useNativeDriver: true }).start();
+
   if (!user)
     return (
       <Press onPress={() => go("/login")} style={s.loginChip}>
@@ -128,20 +156,55 @@ export function NotifBell({ count }) {
       </Press>
     );
   return (
-    <Press onPress={() => go("/flashcards")} accessibilityLabel={count ? t("Thông báo: {n} thẻ cần ôn", { n: count }) : t("Thông báo")} style={s.iconBtn}>
-      <Svg width={32} height={32} viewBox="0 0 32 32">
-        <Path d="M12.5 25a3.6 3.6 0 0 0 7 0" fill="#ff900c" stroke="#390c21" strokeWidth={2.2} />
-        <Path d="M15.6 5V3.7" stroke="#390c21" strokeWidth={2.6} strokeLinecap="round" />
-        <Path
-          d="M16 5.5c-5.8 0-9.1 4.1-9.1 10.1 0 3.6-1.1 5-2.6 6.7-.9 1-.3 2.4 1.1 2.4h21.2c1.4 0 2-1.4 1.1-2.4-1.5-1.7-2.6-3.1-2.6-6.7C25.1 9.6 21.8 5.5 16 5.5Z"
-          fill="#ffebd3"
-          stroke="#390c21"
-          strokeWidth={2.3}
-          strokeLinejoin="round"
-        />
-        {count > 0 && <Circle cx={25.2} cy={7.1} r={4.2} fill="#ff900c" stroke="#390c21" strokeWidth={1.8} />}
-      </Svg>
-    </Press>
+    <Pressable
+      onPress={active ? undefined : () => go("/notifications")}
+      onPressIn={() => squeeze(0.72)}
+      onPressOut={() => squeeze(1)}
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!active }}
+      accessibilityLabel={unread ? t("Thông báo: {n} chưa đọc", { n: unread }) : t("Thông báo")}
+      style={s.iconBtn}
+    >
+      <Animated.View style={{ transform: [{ scale: press }] }}>
+        <Animated.View style={{ transformOrigin: "50% 12%", transform: [{ scale: Animated.multiply(pop, active ? 1.1 : 1) }, { rotate }] }}>
+          <Svg width={32} height={32} viewBox="0 0 32 32">
+            <Path d="M12.5 25a3.6 3.6 0 0 0 7 0" fill={active ? "#390c21" : "#ff900c"} stroke="#390c21" strokeWidth={ink - 0.1} />
+            <Path d="M15.6 5V3.7" stroke="#390c21" strokeWidth={ink + 0.3} strokeLinecap="round" />
+            <Path
+              d="M16 5.5c-5.8 0-9.1 4.1-9.1 10.1 0 3.6-1.1 5-2.6 6.7-.9 1-.3 2.4 1.1 2.4h21.2c1.4 0 2-1.4 1.1-2.4-1.5-1.7-2.6-3.1-2.6-6.7C25.1 9.6 21.8 5.5 16 5.5Z"
+              fill={active ? "#ff900c" : "#ffebd3"}
+              stroke="#390c21"
+              strokeWidth={ink}
+              strokeLinejoin="round"
+            />
+            {active && <Path d="M10.4 15.4c0-3.4 1.7-5.8 4.6-6.4" fill="none" stroke="#ffebd3" strokeWidth={1.8} strokeLinecap="round" />}
+            {unread > 0 && <Circle cx={25.2} cy={7.1} r={4.2} fill="#ff900c" stroke="#390c21" strokeWidth={1.8} />}
+          </Svg>
+        </Animated.View>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** Unread marker: a terra dot that sends out a ripple every couple of seconds (a drop on water). */
+export function PulseDot({ size = 10, color = C.terra, style }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(a, { toValue: 1, duration: 1100, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.delay(1300),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [a]);
+  const dot = { position: "absolute", width: size, height: size, borderRadius: size / 2, backgroundColor: color };
+  return (
+    <View pointerEvents="none" style={[{ width: size, height: size }, style]}>
+      <Animated.View style={[dot, { opacity: a.interpolate({ inputRange: [0, 1], outputRange: [0.7, 0] }), transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [1, 3.2] }) }] }]} />
+      <Animated.View style={[dot, { transform: [{ scale: a.interpolate({ inputRange: [0, 0.18, 0.4, 1], outputRange: [1, 0.8, 1.08, 1] }) }] }]} />
+    </View>
   );
 }
 
@@ -190,10 +253,10 @@ export function Film({ variant = "h", source, imgH, style, pad, children }) {
   );
 }
 
-/** Duration badge on a thumbnail. */
-export const Dur = ({ children, style }) => (
-  <View style={[s.dur, style]}>
-    <T f="disp" style={{ color: C.cream, fontSize: 13.5 }}>
+/** Duration badge on a thumbnail. `small` for thumbnails under ~110px wide. */
+export const Dur = ({ children, small, style }) => (
+  <View style={[s.dur, small && s.durSm, style]}>
+    <T f="disp" style={{ color: C.cream, fontSize: small ? 11 : 13.5 }}>
       {children}
     </T>
   </View>
@@ -274,16 +337,33 @@ const RIBBON = {
 
 export function Ribbon({ variant = "video", onPress, disabled, style, textStyle, children }) {
   const [src, w, h, fg] = RIBBON[variant];
+  // Android sizes a stretched Image with % width/left wrongly (the ticket came out narrow and off-centre),
+  // so measure the box and place the artwork in pixels; % is only the first-frame fallback.
+  const [box, setBox] = useState(null);
+  const art = box
+    ? { width: (box.width * w) / 100, height: (box.height * h) / 100, left: (box.width * (100 - w)) / 200, top: (box.height * (100 - h)) / 200 }
+    : { width: `${w}%`, height: `${h}%`, left: `${(100 - w) / 2}%`, top: `${(100 - h) / 2}%` };
+  const onLayout = (e) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (!box || box.width !== width || box.height !== height) setBox({ width, height });
+  };
   const body = (
     <>
-      <Image source={src} resizeMode="stretch" style={{ position: "absolute", width: `${w}%`, height: `${h}%`, left: `${(100 - w) / 2}%`, top: `${(100 - h) / 2}%` }} />
-      {kids(children, [{ color: fg, fontSize: 22, textTransform: "uppercase" }, textStyle], "dispSB")}
+      <Image source={src} resizeMode="stretch" style={[{ position: "absolute" }, art]} />
+      {/* On web the absolute artwork paints over static siblings; a View is position: relative, so icons wrapped in
+          one stay above the ticket (text already is). */}
+      {kids(Children.map(children, (c) => (typeof c === "string" || typeof c === "number" || !c ? c : <View>{c}</View>)), [{ color: fg, fontSize: 22, textTransform: "uppercase" }, textStyle], "dispSB")}
     </>
   );
-  const box = [s.ribbon, disabled && { opacity: 0.5 }, style];
-  if (!onPress) return <View style={box}>{body}</View>;
+  const boxStyle = [s.ribbon, disabled && { opacity: 0.5 }, style];
+  if (!onPress)
+    return (
+      <View style={boxStyle} onLayout={onLayout}>
+        {body}
+      </View>
+    );
   return (
-    <Press onPress={onPress} disabled={disabled} style={box}>
+    <Press onPress={onPress} disabled={disabled} style={boxStyle} onLayout={onLayout}>
       {body}
     </Press>
   );
@@ -354,6 +434,7 @@ const s = StyleSheet.create({
   subBar: { flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingLeft: 8, paddingRight: 16 },
   loginChip: { height: 36, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12, justifyContent: "center" },
   dur: { position: "absolute", right: 10, bottom: 10, height: 22, paddingHorizontal: 7, borderRadius: 5, backgroundColor: "rgba(30,15,21,0.82)", alignItems: "center", justifyContent: "center" },
+  durSm: { right: 12, bottom: 12, height: 17, paddingHorizontal: 5, borderRadius: 4 },
   notch: { position: "absolute", top: "50%" },
   scal: { position: "absolute", width: 14, height: 14, borderRadius: 7 },
   body: { flexGrow: 1, gap: 12, paddingHorizontal: 16, paddingBottom: 16, paddingTop: 10 },

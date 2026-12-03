@@ -9,6 +9,7 @@ import { StoreProvider, useStore } from "./src/lib/store";
 import { C, IMG, RATIO, shadowFloat } from "./src/theme";
 import { Press, T } from "./src/components/ui";
 import Navigation from "./src/navigation";
+import StreakCelebration from "./src/components/StreakCelebration";
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -40,7 +41,10 @@ function Shell({ fontsLoaded }) {
     <View style={s.outer}>
       <View style={[s.app, { paddingTop: insets.top }]}>
         {ready && fontsLoaded ? (
-          <Navigation />
+          <>
+            <Navigation />
+            <StreakCelebration />
+          </>
         ) : (
           <View style={s.loading} accessibilityLabel="Đang tải">
             <Image source={IMG.logo} style={{ width: 192, height: 192 / RATIO.logo }} resizeMode="contain" />
