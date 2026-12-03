@@ -1,0 +1,305 @@
+# Bobine Design System
+
+> Nguồn sự thật cho giao diện Bobine (bản mobile, Expo + React Native, chạy cả web).
+> Token nằm ở [src/theme.js](src/theme.js), component dùng chung ở [src/components/ui.js](src/components/ui.js),
+> icon vẽ tay ở [src/components/icons.js](src/components/icons.js). Bản này được port từ `bobine-web`
+> (Next.js, `app/globals.css`) — khi thấy comment kiểu `.ticket`, `.film-v`, `.pop` là tên class CSS gốc bên web.
+>
+> **Quy tắc vàng:** dùng token và component có sẵn trước; chỉ thêm giá trị mới khi thật sự cần, và nếu thêm thì
+> đưa vào `theme.js` / `ui.js` rồi cập nhật file này.
+
+---
+
+## 1. Tinh thần thương hiệu
+
+**Bobine** (tiếng Pháp: cuộn phim) — app học tiếng Anh qua phim/video cho người Việt.
+
+- **Chất liệu:** rạp phim cổ điển — dải phim có lỗ đục, vé xem phim có khấc, cuộn phim, bảng phân vai.
+- **Cảm giác:** ấm, retro, vui tươi, "thủ công" — như poster rạp chiếu những năm 60–70 in trên giấy kem.
+- **Linh vật:** một **cuộn phim màu cam** có mặt cười, tay chân que. Xuất hiện ở trạng thái rỗng, chào mừng, ăn mừng, cảnh báo.
+- **Không phải:** UI SaaS phẳng lạnh, gradient neon, glassmorphism, dark mode, màu xanh dương mặc định.
+
+Nguyên tắc thị giác:
+1. **Nền kem, mực mận.** Không bao giờ nền trắng tinh, chữ đen tuyền.
+2. **Viền mận 1.5px** là "nét vẽ" chính — card, ô nhập, nút outline đều có viền thay vì đổ bóng.
+3. **Đất nung (terra) là màu hành động.** Mỗi màn hình có một CTA terra nổi bật.
+4. **Tiêu đề Oswald đậm, thường VIẾT HOA**, cảm giác bảng hiệu rạp.
+5. **Motif rạp phim** (dải phim, vé, ribbon) dùng có chủ đích ở điểm nhấn — không rải khắp nơi.
+
+---
+
+## 2. Màu sắc
+
+### 2.1 Token (`C` trong `theme.js`)
+
+| Token | Hex | Vai trò |
+|---|---|---|
+| `C.cream` | `#fef2e2` | **Nền app**, nền sheet/modal, màu chữ trên nền tối, màu "lỗ" của dải phim |
+| `C.paper` | `#fff9f1` | **Nền card**, ô nhập, nút outline — sáng hơn cream một chút |
+| `C.cream2` | `#f7e4cc` | Nền phụ (hiếm dùng) |
+| `C.plum` | `#3a1b28` | **Màu chữ mặc định**, viền, dải phim, toast, nút `plum` |
+| `C.plum2` | `#5c3a47` | Chữ phụ / mô tả (body description) |
+| `C.plumMute` | `#6e5059` | Chữ mờ: meta, placeholder, thời lượng, chữ chưa active |
+| `C.terra` | `#9f3d21` | **Màu nhấn chính**: CTA, link, trạng thái chọn, số liệu nổi bật, progress fill |
+| `C.terra2` | `#82301a` | Cạnh dưới (edge) của nút 3D `ChunkyBtn` |
+| `C.apricot` | `#fda363` | Nhấn phụ: highlight từ đang tra, nhãn nghiêng, chữ "Hoàn tác" trên toast |
+| `C.peach` | `#fccaa7` | Chip/tag, nền icon tròn, thanh highlight của segmented control |
+| `C.peach2` | `#fde2cc` | **Nền trạng thái chọn**, dòng phụ đề đang phát, card pitch, khối nổi bật |
+| `C.line` | `#e3c8ae` | Đường kẻ chia, track progress, nút disabled |
+| `C.ok` / `C.ok100` | `#2e6b4f` / `#dcebe1` | Đúng (quiz) — viền / nền |
+| `C.bad` / `C.bad100` | `#a3263a` / `#f7dadc` | Sai (quiz) — viền / nền |
+
+### 2.2 Bảng màu minh hoạ (chỉ cho SVG icon vẽ tay)
+
+Icon trong `icons.js` dùng palette riêng, **không** dùng cho UI:
+`#390c21` (nét mực), `#ff900c` / `#ff990e` (cam), `#ffebd3` (kem sáng), `#fff1dd` (lòng trắng mắt).
+
+### 2.3 Overlay & trong suốt
+
+- Lớp phủ tối: `rgba(30,15,21,α)` — `0.45` backdrop modal, `0.8–0.82` badge trên video, `0.35` nút play lớn.
+- Chữ/kẻ kem trên nền tối: `rgba(254,242,226,0.5–0.6)` (vd. đường đứt nét trong ticket).
+
+### 2.4 Cặp màu được phép (độ tương phản)
+
+| Chữ / nền | Dùng được? |
+|---|---|
+| plum / cream, paper, peach, peach2, apricot | ✅ luôn |
+| terra / cream, paper (~6:1) | ✅ cho chữ và link |
+| plumMute / cream, paper (~6:1) | ✅ cho chữ phụ |
+| cream / terra, plum | ✅ (chữ trên nút) |
+| cream / apricot, apricot / cream | ❌ không dùng cho chữ |
+| plum / terra | ❌ |
+
+---
+
+## 3. Typography
+
+### 3.1 Font (`F` trong `theme.js`)
+
+Mỗi weight là một family riêng (Android bỏ qua `fontWeight`) — **không dùng `fontWeight`**, chọn key font.
+
+| Key | Font | Dùng cho |
+|---|---|---|
+| `sans` | Be Vietnam Pro 400 | Nội dung (mặc định của `<T>`) |
+| `sansM` | Be Vietnam Pro 500 | Label tab chưa chọn, nhấn nhẹ |
+| `sansSB` | Be Vietnam Pro 600 | Link "Xem tất cả", chip, label form, dòng phụ đề active |
+| `sansB` | Be Vietnam Pro 700 | Label tab đang chọn |
+| `disp` | Oswald 500 | Số trên badge thời lượng |
+| `dispSB` | Oswald 600 | **Chữ trên nút**, tiêu đề card, title thanh `SubBar` |
+| `dispB` | Oswald 700 | **Tiêu đề trang/section**, số liệu lớn |
+| `quote` / `quoteSB` | Literata Italic | Câu ví dụ, trích dẫn |
+
+### 3.2 Thang cỡ chữ
+
+| Vai trò | Font | Size / line-height |
+|---|---|---|
+| Hero số (vd. số thẻ cần ôn) | dispB | 46–76, thường `clamp(56, vw(19), 76)` |
+| Tiêu đề trang (hero) | dispB, UPPERCASE | 32–46 (`clamp(34, vw(11), 46)`), lh ≈ 1.06× |
+| Lời chào trang chủ | dispB | 34 / 39 |
+| Tiêu đề section | dispB | 26 / 30 |
+| Title `SubBar` | dispSB | 24 |
+| Nút / CTA | dispSB | 18–24 (mặc định `Btn` = 20, `Ribbon` = 22 UPPERCASE) |
+| Tiêu đề card | dispSB | 18–20 / 22–24 |
+| Phụ đề video | sans / sansSB | 16 |
+| Body | sans | 15 (mặc định) |
+| Body phụ, link | sans / sansSB | 13–14 |
+| Meta, chip | sans / sansSB | 12.5 |
+| Nhỏ nhất | — | 11 (hạn chế) |
+
+### 3.3 Quy tắc chữ
+
+- **Luôn dùng `<T f="…">`** thay vì `<Text>`. `T` tự nới `lineHeight` tối thiểu (Oswald ×1.4, Literata ×1.3, Be Vietnam ×1.25) để **dấu tiếng Việt trên chữ hoa không bị cắt** trên iOS.
+- Tiêu đề hai tông: dòng 1 màu plum, dòng 2 màu terra bằng `<T>` lồng nhau. Ví dụ: "Chào {name}," / **"xem gì hôm nay?"** (terra); "HỌC TIẾNG ANH" / **"QUA PHIM"** (terra).
+- UPPERCASE: tiêu đề hero, chữ trên `Ribbon`/`ChunkyBtn`, nhãn chế độ (KẾT HỢP, LẬT THẺ…), label ticket. Không viết hoa body.
+- Chữ dưới tiêu đề có thể thêm nét cọ `Brush` (terra) để nhấn.
+
+---
+
+## 4. Layout & khoảng cách
+
+- **Khung app:** full màn hình trên điện thoại; trên web nằm giữa cột **max 430px**, ngoài nền `#e5e5e5`. Khi tính theo bề rộng dùng `useVW()` (đã kẹp 430) và `clamp(min, v, max)` — **không** dùng `Dimensions.get("window").width` trực tiếp.
+- **Gutter ngang: 16px** (`Body`, `Header`). Popup/sheet: 16–20.
+- **Thang spacing:** 2 · 4 · 6 · 8 · 10 · **12** · 14 · **16** · 20 · 24 · 28 · 32 · **36**.
+  - `gap: 12` giữa các khối trong `Body` (mặc định).
+  - `gap: 8–10` trong một hàng (icon + chữ, nút cạnh nhau).
+  - `gap: 36` giữa các section trên trang chủ.
+  - Tiêu đề section → nội dung: `marginBottom: 16`.
+- **Lưới 2 cột:** width = `(min(width,430) - 32 - 12) / 2`.
+- **Carousel ngang:** card ≈ `min(270, 72% width)`, `snapToInterval = cardW + 16`, tràn ra mép bằng `marginHorizontal: -16` + `paddingHorizontal: 16`.
+- **Chiều cao chuẩn:** nút 50 (`Btn`), CTA lớn 54, ribbon 50–60, nút nhỏ 40–44, ô nhập 46–54, chip 24–28, dòng list ≥ 56, nút icon 40×40, thanh tab 70 + safe-area.
+
+---
+
+## 5. Bo góc, viền, đổ bóng
+
+### Bo góc
+| Giá trị | Dùng cho |
+|---|---|
+| 3–6 | Dải phim (`Film` = 6, ảnh bên trong = 3), nhãn nghiêng, thẻ flashcard (6) |
+| 7 | Chip (`TChip`), nút speak nhỏ |
+| 10 | Ô nhập, search, segmented control, nút vuông nhỏ |
+| **12** | **Nút**, toast, thumbnail video trong carousel |
+| **14** | **Card**, option chọn, popover |
+| 16 | Bong bóng thoại |
+| 20 | Modal giữa màn hình |
+| 24–28 | Bottom sheet (góc trên) |
+| tròn | Avatar, nút icon, nút play, chấm radio |
+
+### Viền
+- **Mặc định: `borderWidth: 1.5`, `borderColor: C.plum`** — card, ô nhập, nút outline, chip trạng thái.
+- **Đang chọn:** `borderWidth: 2–2.5`, `borderColor: C.terra`, `backgroundColor: C.peach2`.
+- **Đúng/sai:** `borderWidth: 2–2.5` với `C.ok`/`C.bad` + nền `ok100`/`bad100`.
+- **Đứt nét (`dashed`):** đường xé vé trong ticket (kem 50%), khung "bài test" (terra trên peach2).
+- **Đường chia:** `1px C.line` (hoặc `Hr`).
+
+### Đổ bóng — dùng ít
+UI chủ yếu **phẳng + viền**. Chỉ có 2 bóng:
+- `shadowFloat` — toast, popover tra từ, modal (nổi lên trên nội dung).
+- `shadowSheet` — bottom sheet (bóng hắt lên trên).
+
+---
+
+## 6. Motif rạp phim (component trong `ui.js`)
+
+| Component | Mô tả | Khi nào dùng |
+|---|---|---|
+| `Film variant="h"/"v"/"l"` | Khung mận có lỗ đục (trên-dưới / trái-phải / trái) bao thumbnail | Thumbnail video trong list, "Xem tiếp" |
+| `Perf` | Dải đục lỗ ngang 16px (plum hoặc `terra`) | Viền trên của card pitch, header khối |
+| `Holes` | Hàng lỗ kem tự cắt theo khung | Tự dựng motif phim mới |
+| `Ticket` | Khối có khấc tròn hai bên giữa (màu khấc = màu nền phía sau) | Card "Thẻ cần ôn hôm nay", khối thống kê |
+| `Scallop` | Mép răng cưa hai bên (khấc 7px mỗi 22px) | Mặt thẻ flashcard |
+| `Ribbon variant="video"/"analysis"/"replay"` | Nút hình vé (ảnh PNG kéo giãn), chữ HOA | **CTA chính đặc trưng** (Ôn ngay, Lưu từ, Xem lại ở 00:12) |
+| `Brush` | Nét cọ terra gạch dưới | Nhấn tiêu đề hero |
+| `Spark` (icons.js) | 3 vạch "tỏa sáng" terra | Hai bên linh vật khi ăn mừng |
+| `Dur` | Badge thời lượng góc phải dưới thumbnail | Mọi thumbnail video |
+| Nhãn nghiêng | Khối terra/apricot `rotate: -1deg ~ -3deg`, radius 4 | Từ cần đoán trong quiz, nhãn nổi bật |
+
+Ribbon: `video` = vé terra chữ kem; `analysis` = vé apricot chữ plum; `replay` = vé replay chữ kem. Icon bên trong lấy màu bằng `ribbonFg(variant)`.
+
+---
+
+## 7. Minh hoạ & linh vật (`IMG` trong `theme.js`)
+
+Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.mascotPeek }}`, `resizeMode="contain"`.
+
+| Ảnh | Tâm trạng | Dùng ở |
+|---|---|---|
+| `mascotCheer` | vui, giơ tay | Chào mừng, pitch trang chủ, hoàn tất onboarding, chi tiết từ |
+| `mascotPeek` | ló đầu | **Trạng thái rỗng / không tìm thấy** (64px), gợi ý nhỏ |
+| `mascotTicket` | cầm vé | Yêu cầu đăng nhập (`LoginPrompt`, 108px), màn kết quả |
+| `alertMascot` + `alertTicket` | cảnh báo | Hộp thoại lỗi đăng nhập |
+| `loading[0..4]` | 5 khung hình | Animation loading dải phim |
+| `reels`, `reviewStack` | — | Header Sổ từ, khối đếm thẻ Flashcard |
+| `logo` | — | `Header` (h 36–44), màn loading (192px) |
+
+---
+
+## 8. Icon
+
+- **Icon tiện ích:** `lucide-react-native`, `size` 16–24 (thường 20), `color={C.plum}` (hoặc `C.cream` trên nền tối, `C.terra` cho link). Icon "play"/"flame" có thể `fill` cùng màu.
+- **Icon vẽ tay** (`icons.js`): nét mực `#390c21` dày, tô cam + kem, dùng cho **bottom nav, form (User/Mail/Lock/Eye), mục tiêu học, chủ đề**. Tab chưa chọn = bản **grayscale** tự sinh + opacity 0.6.
+- Icon trong vòng tròn: nền `C.peach`, 40×40, icon plum 20.
+- Thêm icon vẽ tay mới: viewBox 32×32, cùng palette §2.2, `strokeLinejoin/linecap: round`.
+
+---
+
+## 9. Component dùng chung (`ui.js`)
+
+| Component | Ghi chú |
+|---|---|
+| `T` | Text chuẩn (Be Vietnam 15, plum). `f` = key font. |
+| `Press` | Pressable có phản hồi nhấn (scale .95, opacity .85). `noFeedback` để tắt. |
+| `Pop k={…}` | Fade + trượt lên 160ms, chạy lại khi `k` đổi. |
+| `Header` | Logo + tagline "HỌC TIẾNG ANH / QUA PHIM" (bỏ bằng `tag={false}`), slot bên phải. |
+| `SubBar` | Thanh con: nút back trái, title giữa (dispSB 24), số đếm phải. |
+| `NotifBell` | Chuông vẽ tay, chấm cam khi có thẻ cần ôn; khách → chip "Đăng nhập". |
+| `IconBtn` | Nút tròn 40, `out` = viền plum. |
+| `Body` | ScrollView với gutter 16, `gap: 12`. |
+| `Btn v="pri"/"plum"/"apri"/"out"` | Nút 50px, radius 12, chữ dispSB 20. `block` để kéo full. |
+| `Ribbon` | Xem §6. |
+| `TChip` | Chip peach h24 radius 7, chữ sansSB 12.5 (level A2, B1…). |
+| `Switch`, `Radio` | Bật = terra; tắt = `#cdb8a6`. |
+| `Speak` | Nút tròn terra có loa, đọc từ bằng `expo-speech`. |
+| `SearchField` | Ô tìm h46 viền plum nền paper. |
+| `Hr` | Đường kẻ màu line. |
+| `ChunkyBtn` (AuthScreen) | Nút 3D có cạnh dưới (`edge` = terra2), lún xuống khi nhấn — chỉ dùng ở luồng chào mừng/đăng nhập. |
+
+---
+
+## 10. Pattern hay gặp
+
+- **Card chuẩn:** `{ borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, padding: 16 }`.
+- **Option chọn được (radio/card):** h 50–58, radius 12–14; tắt = viền plum 1.5 + paper; bật = viền terra 2–2.5 + peach2; kèm `accessibilityRole="radio"` + `accessibilityState={{ checked }}`.
+- **Segmented control:** khung viền plum radius 10 padding 3, thanh trượt `C.peach` radius 8 (AuthScreen).
+- **Nhóm list (Cá nhân/Cài đặt):** card viền plum, mỗi dòng ≥56 có icon + label, chia bằng `1px C.line`.
+- **Progress bar:** track `C.line` h6 radius 3, fill `C.terra` (onboarding: h12 radius 6).
+- **Ticket CTA:** khối terra có khấc, số lớn dispB kem, label UPPERCASE, phần CTA ngăn bằng đường đứt nét kem 50%.
+- **Link "Xem tất cả":** sansSB 14 terra + `ChevronRight` 16 terra.
+- **Divider có chữ:** hai đường plum 1px kẹp nhãn giữa (vd. "SỔ TỪ" ở Flashcard).
+- **Trạng thái rỗng:** `mascotPeek` 64 → tiêu đề dispSB 20 → gợi ý sans 14 plumMute, căn giữa.
+- **Chặn khách:** dùng `LoginPrompt` (mascotTicket, tiêu đề UPPERCASE dispB 34, nút terra 54 "Đăng nhập", link "Xem video trước").
+- **Toast:** nền plum radius 12, chữ kem 14, nút hành động dispSB apricot UPPERCASE; gọi `showToast(msg, undo?, label?)` — tự ẩn sau 3.2s.
+- **Popover tra từ:** card viền plum radius 14 + `shadowFloat` + mũi tên xoay 45°.
+- **Bottom sheet:** nền cream, góc trên 24–28, `shadowSheet`. **Modal:** backdrop `rgba(30,15,21,.45)`, hộp cream radius 20 max 360, `shadowFloat`.
+- **Vùng video:** dải nền plum (band), video radius 4 nền đen, điều khiển chữ kem 12.5, chip viền kem 1.2.
+
+---
+
+## 11. Chuyển động
+
+- **Nhấn:** `Press` → scale 0.95 + opacity 0.85 (tức thì). Option lớn: scale 0.99.
+- **Xuất hiện:** `Pop` — 160ms, opacity 0→1, translateY 6→0, scale 0.97→1.
+- **Tab bar:** icon nảy khi active (0.82 → 1.04 → 0.98 → 1, ~320ms), bóp 0.72 khi nhấn; icon active phóng 1.1.
+- **ChunkyBtn:** cạnh dưới 3–4px, lún xuống 1px khi nhấn.
+- Luôn `useNativeDriver: true`. Thời lượng ngắn (100–300ms); không dùng animation dài/lặp vô hạn trừ loading.
+
+---
+
+## 12. Ngôn ngữ & nội dung
+
+- **Tiếng Việt là ngôn ngữ gốc.** Mọi chuỗi UI đi qua `t("Câu tiếng Việt {biến}", { biến })`; câu tiếng Việt chính là key, thêm bản dịch vào `EN` trong [src/lib/i18n.js](src/lib/i18n.js). Component phải re-render theo store (`useStore()`) để đổi ngôn ngữ.
+- Giọng: thân thiện, ngắn, khích lệ, xưng "bạn", hay kết bằng "nhé" ("Thử từ khoá khác hoặc đổi thể loại nhé."). Tiêu đề kiểu khẩu hiệu ("Đến giờ ôn rồi.").
+- Nút: động từ ngắn — "Ôn ngay", "Tiếp tục", "Xem thử", "Lưu từ".
+- Chuỗi xuống dòng có chủ đích dùng `\n` ngay trong key ("Thẻ cần ôn\nhôm nay").
+
+---
+
+## 13. Accessibility
+
+- Nút chỉ có icon phải có `accessibilityLabel` (qua `t()`).
+- Dùng `accessibilityRole` đúng: `tab`/`tablist`, `radio`/`radiogroup`, `switch`, `progressbar` (+ `accessibilityValue`), `alert` cho toast.
+- Vùng chạm ≥ 40×40.
+- Không truyền màu chỉ qua màu: đúng/sai có thêm icon ✓/✗ và chữ.
+- Tuân theo bảng tương phản §2.4.
+
+---
+
+## 14. Nên / Không nên
+
+**Nên**
+- Import màu từ `C`, font qua `f=` của `<T>`, ảnh từ `IMG` + `RATIO`.
+- Dùng `Btn`/`Ribbon`/`Film`/`Ticket`/`TChip`… trước khi tự dựng.
+- Đặt style trong `const s = StyleSheet.create({...})` cuối file; inline cho giá trị động/một lần.
+- Thử ở bề rộng 375 và 430, cả iOS (dấu tiếng Việt) lẫn web.
+
+**Không nên**
+- Hex mới tuỳ tiện, `#fff`/`#000` cho nền/chữ UI, màu xanh dương, gradient.
+- `fontWeight`, `<Text>` trần, font hệ thống.
+- Đổ bóng lên card thường (card dùng viền, không bóng).
+- Viền xám/1px cho card; radius lẻ ngoài thang §5.
+- Chuỗi hiển thị không qua `t()`.
+- Dùng motif rạp phim dày đặc trên một màn — 1–2 điểm nhấn là đủ.
+
+---
+
+## 15. Checklist cho màn hình mới
+
+1. Có `Header` (hoặc `SubBar` cho màn con) và nền cream.
+2. Nội dung trong `Body` (gutter 16) hoặc layout tương đương.
+3. Một tiêu đề dispB rõ ràng; một CTA chính màu terra (`Btn` hoặc `Ribbon`).
+4. Card = paper + viền plum 1.5 + radius 14.
+5. Có trạng thái rỗng (mascotPeek) và trạng thái khách (`LoginPrompt`) nếu cần đăng nhập.
+6. Mọi chuỗi qua `t()` + bản EN trong `i18n.js`.
+7. Đăng ký route trong `navigation.js` và path trong `lib/nav.js` (`go("/duong-dan")`).
+8. Label/role accessibility cho phần tử tương tác.
+9. Kiểm tra bằng `npm run web` ở 430px.
