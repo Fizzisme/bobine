@@ -204,6 +204,10 @@ export function StoreProvider({ children }) {
       setProfile: (p) => setState((s) => ({ ...s, ...p })),
       setSettings: (p) => setState((s) => ({ ...s, settings: { ...s.settings, ...p } })),
       setProgress: (videoId, t) => setState((s) => ({ ...s, progress: { ...s.progress, [videoId]: t }, lastVideo: videoId })),
+      /* dev tools (Cài đặt → Công cụ dev, __DEV__ only) */
+      devResetNotifs: () => setState((s) => ({ ...s, readNotifs: [] })),
+      // pretend today's visit hasn't happened: the check-in effect then runs again and replays the celebration
+      devReplayCheckIn: () => setState((s) => ({ ...s, streak: { count: Math.max(0, s.streak.count - 1), last: dayKey(1) } })),
       showStreak: () => setState((s) => ({ ...s, streakCelebrate: s.streak.count || null })),
       closeStreak: () => setState((s) => ({ ...s, streakCelebrate: null })),
       markRead: (id) => setState((s) => (s.readNotifs.includes(id) ? s : { ...s, readNotifs: [...s.readNotifs, id] })),

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
-import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, ChevronUp, Film, Globe, RefreshCw } from "lucide-react-native";
+import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, ChevronUp, Film, Globe, RefreshCw, Wrench } from "lucide-react-native";
 import { C, shadowFloat } from "../theme";
 import { Btn, IconBtn, Press, Radio, Switch, T } from "../components/ui";
 import { useStore } from "../lib/store";
@@ -9,7 +9,7 @@ import { t } from "../lib/i18n";
 
 export default function SettingsScreen() {
   const back = useBack();
-  const { settings: st, setSettings, lang, setLanguage } = useStore();
+  const { settings: st, setSettings, lang, setLanguage, user, devResetNotifs, devReplayCheckIn, showToast } = useStore();
   const [picker, setPicker] = useState(false);
 
   return (
@@ -94,6 +94,33 @@ export default function SettingsScreen() {
             </View>
           </Pressable>
         </Section>
+
+        {/* development builds only: reset demo state to look at the UI again */}
+        {__DEV__ && user && (
+          <>
+            <View style={s.sep} />
+            <Section icon={<Wrench size={24} color={C.plum} />} title={t("Công cụ dev")}>
+              {[
+                { label: t("Đánh dấu thông báo là chưa đọc"), run: devResetNotifs, done: t("Đã đặt lại thông báo") },
+                { label: t("Điểm danh lại hôm nay"), run: devReplayCheckIn },
+              ].map((o, i) => (
+                <Pressable
+                  key={o.label}
+                  onPress={() => {
+                    o.run();
+                    if (o.done) showToast(o.done);
+                  }}
+                  style={[s.row, { paddingVertical: 12 }, i === 0 && s.divider]}
+                >
+                  <T f="sansM" style={{ fontSize: 16 }}>
+                    {o.label}
+                  </T>
+                  <ChevronRight size={18} color={C.plum} />
+                </Pressable>
+              ))}
+            </Section>
+          </>
+        )}
       </ScrollView>
 
       {picker && (
