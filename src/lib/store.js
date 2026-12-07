@@ -38,6 +38,13 @@ const seedLog = () => {
 const DEMO_USER_ID = "u1";
 const demoStreak = () => ({ count: 6, last: dayKey(1) });
 
+/** Demo watch history: a few videos seen over the last ~10 days. */
+const seedWatched = () => {
+  const now = Date.now();
+  const H = 3600 * 1000;
+  return { ki2m6Sr3UAU: now - 0.7 * H, DDpSdC9KSCY: now - 5 * H, GfDGp9GhPaw: now - 27 * H, xEtBnHqbGU4: now - 50 * H, feGNKChaK8s: now - 4 * DAY, Iq12ovSq5dg: now - 9 * DAY };
+};
+
 const defaults = () => ({
   user: null,
   /** the visitor picked a path on the welcome screen (account or guest) */
@@ -52,6 +59,8 @@ const defaults = () => ({
   saved: [],
   progress: { ki2m6Sr3UAU: 19 },
   lastVideo: "ki2m6Sr3UAU",
+  /** watch history: videoId → when it was last watched (ms) — feeds "Video đã xem" */
+  watched: seedWatched(),
   week: WEEK_SEED,
   session: null,
   result: null,
@@ -80,7 +89,7 @@ function accountState(user) {
   const base = { ...defaults(), user, started: true };
   const id = userRepository.findByEmail(user.email)?.id;
   if (!id) return base;
-  const { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs = [], streak, goalCards = 20, log } = profileRepository.findByUserId(id);
+  const { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs = [], streak, goalCards = 20, log, watched } = profileRepository.findByUserId(id);
   const { showEn, showVi, autoPause, remind, remindAt } = settingsRepository.findByUserId(id);
   return {
     ...base,
@@ -94,6 +103,7 @@ function accountState(user) {
     readNotifs,
     goalCards,
     log: log ?? seedLog(),
+    watched: watched ?? seedWatched(),
     streak: streak ?? (id === DEMO_USER_ID ? demoStreak() : { count: 0, last: null }),
     settings: { showEn, showVi, autoPause, remind, remindAt },
     saved: prepSaved(savedWordRepository.findByUserId(id)),
@@ -105,8 +115,8 @@ function accountState(user) {
 function saveAccount(s) {
   const userId = s.user && userRepository.findByEmail(s.user.email)?.id;
   if (!userId) return;
-  const { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs, streak, goalCards, log } = s;
-  profileRepository.update(userId, { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs, streak, goalCards, log });
+  const { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs, streak, goalCards, log, watched } = s;
+  profileRepository.update(userId, { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs, streak, goalCards, log, watched });
   settingsRepository.update(userId, s.settings);
   savedWordRepository.replaceByUserId(userId, s.saved.map((w) => ({ ...w, userId })));
   Object.entries(s.progress).forEach(([videoId, seconds]) => progressRepository.upsert({ userId, videoId, seconds }));
@@ -149,6 +159,8 @@ export function StoreProvider({ children }) {
           if (next.user && !stored.streak) next.streak = accountState(next.user).streak;
           // states saved before review stats existed: give the account its demo history
           if (next.user && !stored.log) next.log = seedLog();
+          // states saved before the watch history existed
+          if (!stored.watched) next.watched = seedWatched();
         }
         else next.saved = prepSaved(seedSaved());
       } catch {
@@ -266,7 +278,9 @@ export function StoreProvider({ children }) {
       logout: () => setState(guestState()),
       setProfile: (p) => setState((s) => ({ ...s, ...p })),
       setSettings: (p) => setState((s) => ({ ...s, settings: { ...s.settings, ...p } })),
-      setProgress: (videoId, t) => setState((s) => ({ ...s, progress: { ...s.progress, [videoId]: t }, lastVideo: videoId })),
+      setProgress: (videoId, t) => setState((s) => ({ ...s, progress: { ...s.progress, [videoId]: t }, lastVideo: videoId, watched: { ...s.watched, [videoId]: nowOf(s) } })),
+      /** take one video out of the watch history */
+      forgetWatched: (videoId) => setState((s) => ({ ...s, watched: Object.fromEntries(Object.entries(s.watched ?? {}).filter(([id]) => id !== videoId)) })),
       /* dev tools (Cài đặt → Công cụ dev, __DEV__ only) */
       devResetNotifs: () => setState((s) => ({ ...s, readNotifs: [] })),
       // pretend today's visit hasn't happened: the check-in effect then runs again and replays the celebration

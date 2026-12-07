@@ -25,6 +25,7 @@ import WordDetailScreen from "./screens/WordDetailScreen";
 import ProfileScreen from "./screens/ProfileScreen";
 import SettingsScreen from "./screens/SettingsScreen";
 import NotificationsScreen from "./screens/NotificationsScreen";
+import HistoryScreen from "./screens/HistoryScreen";
 
 /** The Watch screen opened on top of a page outside the tabs (a word's page), so Back returns there; no tab bar below. */
 function PlayerScreen(props) {
@@ -89,6 +90,7 @@ export default function Navigation() {
         <Root.Screen name="Result" component={ResultScreen} />
         <Root.Screen name="Settings" component={SettingsScreen} />
         <Root.Screen name="Notifications" component={NotificationsScreen} options={{ animation: "fade" }} />
+        <Root.Screen name="History" component={HistoryScreen} />
       </Root.Navigator>
     </NavigationContainer>
   );

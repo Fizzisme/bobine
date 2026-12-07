@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Bookmark, ChevronRight, Clapperboard, Flame, LogOut, Settings, X } from "lucide-react-native";
+import { Bookmark, ChevronRight, Clapperboard, Flame, History, LogOut, Settings, X } from "lucide-react-native";
 import { C, IMG } from "../theme";
 import { Header, Holes, Press, T } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
@@ -40,7 +40,7 @@ const DAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]; // translated via t() w
 
 export default function ProfileScreen() {
   const go = useGo();
-  const { user, logout, level, week, saved, baseSaved, streak } = useStore();
+  const { user, logout, level, week, saved, baseSaved, streak, watched = {} } = useStore();
   const [viewing, setViewing] = useState(null);
   const today = (new Date().getDay() + 6) % 7;
   const isFizz = user?.email === FIZZ_EMAIL;
@@ -49,6 +49,7 @@ export default function ProfileScreen() {
   const rows = [
     { Icon: Clapperboard, label: t("Thời gian học"), value: t("3 giờ 40 phút") },
     { Icon: Bookmark, label: t("Từ đã lưu"), value: t("{n} từ", { n: baseSaved + saved.length }), href: "/notebook" },
+    { Icon: History, label: t("Video đã xem"), value: t("{n} video", { n: Object.keys(watched).length }), href: "/history" },
     { Icon: Flame, label: t("Chuỗi ngày học"), value: t("{n} ngày", { n: streak.count }), flame: true },
   ];
 

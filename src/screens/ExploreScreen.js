@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
-import { MessagesSquare, Search } from "lucide-react-native";
+import { History, MessagesSquare, Search } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Dur, Header, Holes, NotifBell, Press, SearchField, T } from "../components/ui";
 import { TOPIC_ICON } from "../components/icons";
@@ -38,9 +38,18 @@ export default function ExploreScreen({ route }) {
         <NotifBell />
       </Header>
       <Body contentStyle={{ paddingTop: 2 }}>
-        <T f="dispB" style={{ fontSize: 40, lineHeight: 42 }}>
-          {t("Khám phá video")}
-        </T>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <T f="dispB" style={{ flex: 1, fontSize: 40, lineHeight: 42 }}>
+            {t("Khám phá video")}
+          </T>
+          {/* watch history, like YouTube's "History" */}
+          <Press onPress={() => go("/history")} accessibilityLabel={t("Video đã xem")} style={st.history}>
+            <History size={16} color={C.plum} />
+            <T f="sansSB" style={{ fontSize: 13.5 }}>
+              {t("Đã xem")}
+            </T>
+          </Press>
+        </View>
         <SearchField value={q} onChange={setQ} placeholder={t("Tìm video, chủ đề, từ vựng…")} icon={<Search size={18} color={C.plumMute} />} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
           {FILTERS.map((f) => {
@@ -133,6 +142,7 @@ export default function ExploreScreen({ route }) {
 }
 
 const st = StyleSheet.create({
+  history: { height: 34, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper },
   card: { borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, overflow: "hidden" },
   film: { backgroundColor: C.plum, paddingVertical: 17, paddingHorizontal: 7 },
   thumb: { aspectRatio: 16 / 9, borderRadius: 3, backgroundColor: C.plum2, overflow: "hidden" },

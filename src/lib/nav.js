@@ -4,7 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 /**
  * Maps the web app's paths to React Navigation routes, so screens can keep calling go("/watch/<id>?t=12").
  *
- * Root stack : Auth · Start · Tabs · WordDetail · Player · Result · Settings · Notifications
+ * Root stack : Auth · Start · Tabs · WordDetail · Player · Result · Settings · Notifications · History
  * Tabs       : HomeTab · VideoTab (Explore, Watch) · NotebookTab · FlashTab (Flashcards, Review) · ProfileTab
  */
 export function resolve(href) {
@@ -29,6 +29,7 @@ export function resolve(href) {
   if (path === "/profile") return tab("ProfileTab");
   if (path === "/settings") return { name: "Settings" };
   if (path === "/notifications") return { name: "Notifications" };
+  if (path === "/history") return { name: "History" };
   if (path === "/start") return { name: "Start" };
   if (path === "/welcome" || path === "/login" || path === "/register") return { name: "Auth", params: { mode: path.slice(1) } };
   return tab("HomeTab");
