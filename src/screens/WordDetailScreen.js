@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Animated, Image, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChevronLeft, Star, Video } from "lucide-react-native";
+import { ChevronLeft, Star } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Header, IconBtn, Press, Speak, T, TChip, clamp, useVW } from "../components/ui";
 import Clip from "../components/Clip";
@@ -73,25 +73,22 @@ export default function WordDetailScreen({ route }) {
       </View>
     );
 
-  const long = item.text.length > 12;
+  const long = item.text.length > 9;
+  const oneWord = !item.text.includes(" "); // a single word stays on one line, with room for descenders (y, g, p)
   const at = item.kind === "sentence" ? -1 : item.sentence.toLowerCase().indexOf(item.text.toLowerCase());
-  const titleSize = long ? clamp(32, vw(10), 44) : clamp(60, vw(21), 84);
+  const titleSize = long ? clamp(30, vw(8.5), 38) : clamp(42, vw(12), 52);
   const quote = clamp(24, vw(7.6), 30);
 
   return (
     <View style={{ flex: 1 }}>
-      <Header left={back}>
-        <Press onPress={() => go("/explore")} accessibilityLabel={t("Khám phá video")} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
-          <Video size={24} color={C.plum} />
-        </Press>
-      </Header>
+      <Header left={back} />
       <Body ref={scroll} onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)} scrollEventThrottle={32} contentStyle={{ gap: 10, paddingTop: 12, paddingBottom: insets.bottom + 16 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T f="dispB" tight style={{ fontSize: titleSize, lineHeight: titleSize * 1.1 }}>
+            <T f="dispB" tight style={{ fontSize: titleSize, lineHeight: titleSize * (oneWord ? 1.35 : 1.25) }} {...(oneWord && { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 })}>
               {item.text}
             </T>
-            <View style={{ marginTop: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <View style={{ marginTop: 20, flexDirection: "row", alignItems: "center", gap: 12 }}>
               {item.ipa && <T style={{ fontSize: 28 }}>/{item.ipa}/</T>}
               <Speak text={item.text} />
             </View>
@@ -118,9 +115,6 @@ export default function WordDetailScreen({ route }) {
                 {t("Video chính")}
               </T>
             </Animated.View>
-            <T style={{ flex: 1, fontSize: 12.5, color: C.plumMute }} numberOfLines={1}>
-              {t("Dùng khi ôn Flashcard")}
-            </T>
           </View>
         )}
         <Animated.View

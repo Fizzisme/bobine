@@ -126,8 +126,8 @@ export default function Contexts({ item, onMakeMain }) {
             <View key={i} style={[s.frame, i < lit && { backgroundColor: lit >= GOAL ? C.ok : C.terra, borderColor: lit >= GOAL ? C.ok : C.terra }]} />
           ))}
         </View>
-        <T style={{ flex: 1, fontSize: 13, lineHeight: 18, color: C.plum2 }}>
-          {kept >= GOAL ? t("Đủ 3–4 ngữ cảnh rồi: từ này sẽ nhớ lâu hơn nhiều.") : t("Gặp một từ ở 3–4 ngữ cảnh khác nhau giúp nhớ lâu hơn.")}
+        <T style={{ flex: 1, fontSize: 13, lineHeight: 18, color: C.plum2 }} numberOfLines={1}>
+          {kept >= GOAL ? t("Đủ 3–4 ngữ cảnh, sẽ nhớ lâu hơn!") : t("Gặp ở 3–4 ngữ cảnh sẽ nhớ lâu hơn.")}
         </T>
       </View>
 

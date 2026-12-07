@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 import { Image, ScrollView, View } from "react-native";
-import { Bookmark, Search, Video } from "lucide-react-native";
+import { Bookmark, Search } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Film, Header, Holes, Press, SearchField, T, TChip, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
@@ -46,11 +46,7 @@ export default function NotebookScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header>
-        <Press onPress={() => go("/explore")} accessibilityLabel={t("Khám phá video")} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
-          <Video size={24} color={C.plum} />
-        </Press>
-      </Header>
+      <Header />
       <Body contentStyle={{ paddingTop: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
           <View style={{ flex: 1, minWidth: 0 }}>
