@@ -6,10 +6,97 @@ function build(chunks) {
         return sents.map(([en, vi, grammar]) => {
             const t = Math.round((t0 + ((t1 - t0) * acc) / total) * 10) / 10;
             acc += en.length;
-            return { t, en, vi, grammar: grammar && { ...grammar, vi } };
+            return { t, en, vi, grammar: grammar && { ...grammar, vi }, tags: TAGS[en] };
         });
     });
 }
+/* Demo: colored underline tags for "Gọi món ở nhà hàng", keyed by sentence.
+   Each tag is [phrase as written in the sentence, kind, Vietnamese meaning, optional note]; kinds are the keys of TAG
+   in theme.js (gram = cấu trúc ngữ pháp, vocab = từ vựng / cụm từ, adj = tính từ, adv = trạng từ).
+   Tapping an underlined phrase in the Watch screen opens a card with this meaning. */
+const TAGS = {
+    "Good evening. Can I take your order?": [
+        ["Good evening", "vocab", "chào buổi tối", "Dùng khi gặp ai đó từ chiều tối trở đi."],
+        ["Can I", "gram", "tôi có thể… không?", "Can I + V? — xin phép hoặc đề nghị làm gì."],
+        ["take your order", "vocab", "ghi món (của quý khách)", "Câu quen thuộc của nhân viên phục vụ."],
+    ],
+    "Could you give me a few more minutes?": [
+        ["Could you give me", "gram", "bạn có thể cho tôi… không?", "Could you + V? — nhờ ai làm gì, lịch sự hơn Can you."],
+        ["a few more", "adj", "thêm một vài", "a few more + danh từ đếm được số nhiều."],
+        ["minutes", "vocab", "phút"],
+    ],
+    "Certainly. Take your time.": [
+        ["Certainly", "adv", "chắc chắn rồi, dĩ nhiên", "Trả lời đồng ý một cách lịch sự."],
+        ["Take your time", "vocab", "cứ thong thả", "Bảo ai đó không cần vội."],
+    ],
+    "Are you ready to order now?": [
+        ["Are you ready to", "gram", "bạn đã sẵn sàng… chưa?", "be ready to + V — sẵn sàng làm gì."],
+        ["order", "vocab", "gọi món"],
+        ["now", "adv", "bây giờ"],
+    ],
+    "Yes. I'd like an eight-ounce steak, please.": [
+        ["I'd like", "gram", "tôi muốn (lịch sự)", "I'd like + N — cách gọi món lịch sự."],
+        ["eight-ounce", "adj", "nặng tám ounce (~225 g)", "Số + đơn vị nối gạch ngang thành tính từ, không thêm -s."],
+        ["steak", "vocab", "bít tết"],
+    ],
+    "Would you like potatoes or rice with your steak?": [
+        ["Would you like", "gram", "quý khách có muốn… không?", "Would you like + N? — mời, đề nghị lịch sự."],
+        ["potatoes", "vocab", "khoai tây"],
+        ["rice", "vocab", "cơm, gạo"],
+        ["steak", "vocab", "bít tết"],
+    ],
+    "What kind of potatoes do you have?": [
+        ["What kind of", "gram", "loại… nào?", "What kind of + N — hỏi về loại, kiểu."],
+        ["potatoes", "vocab", "khoai tây"],
+    ],
+    "We have baked, mashed, or French fries.": [
+        ["baked", "adj", "nướng (lò)"],
+        ["mashed", "adj", "nghiền"],
+        ["French fries", "vocab", "khoai tây chiên"],
+    ],
+    "I'll have French fries, please.": [
+        ["I'll have", "gram", "cho tôi…", "I'll have + N — cách gọi món tự nhiên nhất."],
+        ["French fries", "vocab", "khoai tây chiên"],
+    ],
+    "And how would you like your steak done?": [
+        ["how would you like", "gram", "quý khách muốn… thế nào?", "How would you like + N + (done/cooked)? — hỏi cách chế biến."],
+        ["steak", "vocab", "bít tết"],
+        ["done", "adj", "chín (món ăn)", "rare / medium-rare / medium / well-done"],
+    ],
+    "Medium-rare, please.": [["Medium-rare", "adj", "chín tái vừa"]],
+    "Would you like anything to start?": [
+        ["Would you like", "gram", "quý khách có muốn… không?", "Would you like + N? — mời, đề nghị lịch sự."],
+        ["to start", "vocab", "(món) khai vị", "Ở nhà hàng, to start = món ăn đầu tiên."],
+    ],
+    "I'll have a salad, please.": [
+        ["I'll have", "gram", "cho tôi…", "I'll have + N — cách gọi món tự nhiên nhất."],
+        ["salad", "vocab", "món salad, rau trộn"],
+    ],
+    "Would you like a beverage?": [
+        ["Would you like", "gram", "quý khách có muốn… không?", "Would you like + N? — mời, đề nghị lịch sự."],
+        ["beverage", "vocab", "đồ uống", "Từ trang trọng hơn drink."],
+    ],
+    "I'll have a large Diet Coke.": [
+        ["I'll have", "gram", "cho tôi…", "I'll have + N — cách gọi món tự nhiên nhất."],
+        ["large", "adj", "cỡ lớn"],
+    ],
+    "And would you like anything for dessert?": [
+        ["would you like", "gram", "quý khách có muốn… không?", "Would you like + N? — mời, đề nghị lịch sự."],
+        ["dessert", "vocab", "món tráng miệng"],
+    ],
+    "What do you suggest?": [["What do you suggest", "gram", "bạn gợi ý món gì?", "Nhờ nhân viên giới thiệu món."]],
+    "The apple pie is my favorite.": [
+        ["apple pie", "vocab", "bánh táo"],
+        ["favorite", "adj", "yêu thích nhất", "my favorite = món tôi thích nhất."],
+    ],
+    "Okay. I'll try that.": [["I'll try", "gram", "tôi sẽ thử", "I'll + V — quyết định ngay lúc nói."]],
+    "I'll put your order in and be right back with some hot rolls and butter.": [
+        ["put your order in", "vocab", "chuyển món vào bếp", "put an order in = gửi yêu cầu món."],
+        ["right back", "adv", "quay lại ngay"],
+        ["hot", "adj", "nóng"],
+        ["rolls and butter", "vocab", "bánh mì nhỏ và bơ"],
+    ],
+};
 export const thumb = (id) => `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
 const SRC = "Ellii (ESL Library) – Everyday English Dialogues";
 export const VIDEOS = [

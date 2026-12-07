@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, BackHandler, Image, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
-import { Bookmark, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, Maximize, Minimize, Pause, Play, Search, Volume2, X } from "lucide-react-native";
-import { C, F, shadowFloat, shadowSheet } from "../theme";
+import { Bookmark, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, Maximize, Minimize, Pause, Play, Search, Underline, Volume2, X } from "lucide-react-native";
+import { C, F, TAG, shadowFloat, shadowSheet } from "../theme";
 import { Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import YTPlayer from "../components/YTPlayer";
 import { getVideo, lookup, normalize, stripWord } from "../lib/data";
@@ -60,6 +60,7 @@ function Watch({ video, startParam }) {
   const [speed, setSpeed] = useState(1);
   const [full, setFull] = useState(false);
   const [menu, setMenu] = useState(null); // settings menu page: "root" | "speed" | "subs"
+  const [tagsOn, setTagsOn] = useState(true); // colored grammar / word-class underlines
   const [subIdx, setSubIdx] = useState(settings.showEn && settings.showVi ? 0 : settings.showEn ? 1 : settings.showVi ? 2 : 3);
   const [look, setLook] = useState(null);
   const [remote, setRemote] = useState(null);
@@ -177,25 +178,31 @@ function Watch({ video, startParam }) {
   };
 
   /** Anchor the lookup card under (or above) the tapped word. */
-  const onWord = (e, li, wi, text) => {
+  // tag: { kind, vi, note, r } when an underlined phrase was tapped (the card then shows that phrase, not a word)
+  // box: the tapped phrase's { x, y, w, h } in page coordinates (measured), else the touch point is used
+  const onWord = (e, li, wi, text, tag, box) => {
     const { pageX, pageY } = e.nativeEvent;
-    areaRef.current?.measureInWindow((ax, ay, aw, ah) => {
-      const cx = pageX - ax;
-      const top = pageY - ay - 12;
-      const bottom = pageY - ay + 12;
+    // measure (page coordinates), not measureInWindow: on Android the window origin can sit below the status bar,
+    // which shifted the card down over the tapped word
+    areaRef.current?.measure((_x, _y, aw, ah, ax, ay) => {
+      const cx = (box ? box.x + box.w / 2 : pageX) - ax;
+      const top = (box ? box.y : pageY - 12) - ay;
+      const bottom = (box ? box.y + box.h : pageY + 12) - ay;
       const left = Math.min(Math.max(8, cx - POP_W / 2), aw - POP_W - 8);
-      const above = bottom + 8 + 236 > ah;
+      const cardH = tag ? 300 : 236;
+      // open above the word when there is room there, else below it; the arrow always points at the word
+      const above = top - 12 - cardH > 0 || bottom + 12 + cardH > ah;
       if (settings.autoPause && playing) {
         resumeAfter.current = true;
         pause();
       }
-      setLook({ li, wi, text, left, arrowX: Math.min(Math.max(16, cx - left), POP_W - 16), pos: above ? { bottom: ah - top + 8 } : { top: bottom + 8 } });
+      setLook({ li, wi, text, tag, left, arrowX: Math.min(Math.max(16, cx - left), POP_W - 16), pos: above ? { bottom: ah - top + 12 } : { top: bottom + 12 } });
     });
   };
 
   // words missing from the built-in dictionary are looked up online
-  const lookKey = look ? normalize(look.text) : "";
-  const local = look ? lookup(look.text) : null;
+  const lookKey = look && !look.tag ? normalize(look.text) : "";
+  const local = lookKey ? lookup(look.text) : null;
   useEffect(() => {
     if (!lookKey || lookup(lookKey)) return;
     let alive = true;
@@ -232,12 +239,14 @@ function Watch({ video, startParam }) {
   };
 
   const sentenceItem = mkSaved("sentence", line.en, line.vi);
-  const wordItem = entry && look ? mkSaved("word", lookKey, entry.vi, { id: `word:${lookKey}`, ipa: entry.ipa, pos: entry.pos }) : null;
+  const phraseItem = look?.tag ? mkSaved(look.text.includes(" ") || look.tag.kind === "gram" ? "phrase" : "word", look.text, look.tag.vi) : null;
+  const wordItem = entry && look && !look.tag ? mkSaved("word", lookKey, entry.vi, { id: `word:${lookKey}`, ipa: entry.ipa, pos: entry.pos }) : null;
 
   const term = normalize(query.replace(/\s+/g, ""));
   const visible = video.lines.map((l, i) => ({ l, i })).filter(({ l }) => !term || normalize(`${l.en}${l.vi}`.replace(/\s+/g, "")).includes(term));
   const showEn = subIdx === 0 || subIdx === 1;
   const showVi = subIdx === 0 || subIdx === 2;
+  const hasTags = useMemo(() => video.lines.some((l) => l.tags), [video]);
   const pct = Math.min(100, (time / video.duration) * 100);
   // Full screen. Web: the browser Fullscreen API on the player box. Phone: the screen turns to landscape and the box
   // covers it (tab bar / status bar hidden by the immersive flag). Either way the player stays mounted — no reload.
@@ -317,8 +326,9 @@ function Watch({ video, startParam }) {
             {[
               { id: "speed", icon: Gauge, label: t("Tốc độ phát"), value: `${speed}×` },
               { id: "subs", icon: Captions, label: t("Phụ đề"), value: t(SUB_MODES[subIdx].chip) },
+              ...(hasTags ? [{ id: "tags", icon: Underline, label: t("Gạch chân màu"), value: tagsOn ? t("Bật") : t("Tắt"), toggle: true }] : []),
             ].map((r) => (
-              <Press key={r.id} accessibilityRole="menuitem" accessibilityLabel={`${r.label}: ${r.value}`} onPress={() => setMenu(r.id)} style={s.menuItem}>
+              <Press key={r.id} accessibilityRole={r.toggle ? "switch" : "menuitem"} accessibilityState={r.toggle ? { checked: tagsOn } : undefined} accessibilityLabel={`${r.label}: ${r.value}`} onPress={() => (r.toggle ? setTagsOn(!tagsOn) : setMenu(r.id))} style={s.menuItem}>
                 <r.icon size={18} color={C.plum} />
                 <T numberOfLines={1} style={{ flex: 1, fontSize: 15 }}>
                   {r.label}
@@ -326,7 +336,7 @@ function Watch({ video, startParam }) {
                 <T f="sansSB" style={{ fontSize: 14, color: C.terra }}>
                   {r.value}
                 </T>
-                <ChevronRight size={16} color={C.plumMute} />
+                {r.toggle ? <View style={{ width: 16 }} /> : <ChevronRight size={16} color={C.plumMute} />}
               </Press>
             ))}
           </>
@@ -420,11 +430,16 @@ function Watch({ video, startParam }) {
           </Pressable>
           {full && !ad && line && subIdx !== 3 && (
             <View pointerEvents="none" style={s.fullSub}>
-              {showEn && (
-                <T f="sansSB" style={[s.fullSubText, { fontSize: 18 }]}>
-                  {line.en}
-                </T>
-              )}
+              {showEn &&
+                (tagsOn && line.tags ? (
+                  <View style={s.fullSubBox}>
+                    <TaggedWords text={line.en} tags={line.tags} size={18} font="sansSB" color={C.cream} center />
+                  </View>
+                ) : (
+                  <T f="sansSB" style={[s.fullSubText, { fontSize: 18 }]}>
+                    {line.en}
+                  </T>
+                ))}
               {showVi && <T style={[s.fullSubText, { fontSize: showEn ? 14 : 18 }]}>{line.vi}</T>}
             </View>
           )}
@@ -487,6 +502,17 @@ function Watch({ video, startParam }) {
             </View>
           )}
 
+          {hasTags && tagsOn && showEn && (
+            <View accessibilityLabel={t("Chú thích màu gạch chân")} style={s.legend}>
+              {Object.keys(TAG).map((k) => (
+                <View key={k} style={s.legendItem}>
+                  <View style={[s.legendBar, { backgroundColor: TAG[k] }]} />
+                  <T style={{ fontSize: 12, color: C.plumMute }}>{t(TAG_LABEL[k])}</T>
+                </View>
+              ))}
+            </View>
+          )}
+
           <ScrollView ref={listRef} onLayout={(e) => (listH.current = e.nativeEvent.layout.height)} style={{ flex: 1, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 2 }} accessibilityLabel={t("Phụ đề")}>
             {visible.length === 0 && <T style={{ paddingVertical: 24, textAlign: "center", fontSize: 14, color: C.plumMute }}>{t("Không có câu nào khớp.")}</T>}
             {visible.map(({ l, i }) => {
@@ -496,7 +522,9 @@ function Watch({ video, startParam }) {
                   <View style={{ width: 16, paddingTop: 4 }}>{on && <Play size={14} color={C.terra} fill={C.terra} />}</View>
                   <View style={{ flex: 1, minWidth: 0 }}>
                     {subIdx === 3 && <T style={{ color: C.plumMute }}>• • •</T>}
-                    {showEn && (
+                    {showEn && tagsOn && l.tags ? (
+                      <TaggedWords text={l.en} tags={l.tags} size={16} font={on ? "sansSB" : "sans"} color={on ? C.plum : C.plumMute} onPhrase={(e, wi, text, tag) => onWord(e, i, wi, text, tag)} activeR={look?.li === i && look.tag ? look.tag.r : -1} />
+                    ) : showEn && (
                       <T f={on ? "sansSB" : "sans"} style={{ fontSize: 16, lineHeight: 22, color: on ? C.plum : C.plumMute }}>
                         {l.en.split(/(\s+)/).map((tok, wi) =>
                           /^\s+$/.test(tok) ? (
@@ -545,7 +573,33 @@ function Watch({ video, startParam }) {
             <Pressable accessibilityLabel={t("Đóng tra từ")} onPress={closeLook} style={[StyleSheet.absoluteFill, { zIndex: 7 }]} />
             <Pop k={`${look.li}-${look.wi}`} accessibilityLabel={t("Nghĩa của {text}", { text: look.text })} style={[s.pop, { width: POP_W, left: look.left, ...look.pos }]}>
               <View style={[s.arrow, "top" in look.pos ? { top: -9, borderLeftWidth: 1.5, borderTopWidth: 1.5 } : { bottom: -9, borderRightWidth: 1.5, borderBottomWidth: 1.5 }, { left: look.arrowX - 7 }]} />
-              {entry ? (
+              {look.tag ? (
+                <>
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <T f="dispB" style={{ flexShrink: 1, fontSize: look.text.length > 14 ? 22 : 28, lineHeight: look.text.length > 14 ? 26 : 32 }}>
+                      {look.text}
+                    </T>
+                    <Press accessibilityLabel={t("Nghe phát âm")} onPress={() => speak(look.text)} style={s.speakSm}>
+                      <Volume2 size={18} color={C.cream} />
+                    </Press>
+                  </View>
+                  <View style={s.tagKind}>
+                    <View style={[s.legendBar, { backgroundColor: TAG[look.tag.kind] }]} />
+                    <T f="sansSB" style={{ fontSize: 12.5 }}>
+                      {t(TAG_LABEL[look.tag.kind])}
+                    </T>
+                  </View>
+                  <T f="sansSB" style={{ marginTop: 4, fontSize: 19, lineHeight: 23 }}>
+                    {look.tag.vi}
+                  </T>
+                  {look.tag.note && <T style={{ marginTop: 6, fontSize: 12.5, lineHeight: 17, color: C.plumMute }}>{look.tag.note}</T>}
+                  <Press onPress={() => toggleSaved(phraseItem)} style={[s.saveWord, isSaved(phraseItem.id) ? { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper } : { backgroundColor: C.terra }]}>
+                    <T f="dispSB" style={{ fontSize: 17, textTransform: "uppercase", color: isSaved(phraseItem.id) ? C.plum : C.cream }}>
+                      {isSaved(phraseItem.id) ? t("Đã lưu ✓") : phraseItem.kind === "phrase" ? t("Lưu cụm từ") : t("Lưu từ")}
+                    </T>
+                  </Press>
+                </>
+              ) : entry ? (
                 <>
                   <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                     <T f="dispB" style={{ flexShrink: 1, fontSize: 30, lineHeight: 34 }}>
@@ -689,6 +743,84 @@ function AnalysisSheet({ line, areaH, vw, onClose, mkSaved, sentenceItem, isSave
   );
 }
 
+const TAG_LABEL = { gram: "Ngữ pháp", vocab: "Từ vựng", adj: "Tính từ", adv: "Trạng từ" };
+
+/** Find each tag's phrase in the sentence, left to right → [{ a, b, kind }] character ranges. */
+function tagRanges(text, tags) {
+  const low = text.toLowerCase();
+  const out = [];
+  let from = 0;
+  for (const [phrase, kind, vi, note] of tags) {
+    const p = phrase.toLowerCase();
+    let at = low.indexOf(p, from);
+    if (at < 0) at = low.indexOf(p);
+    if (at < 0) continue;
+    out.push({ a: at, b: at + p.length, kind, vi, note, text: text.slice(at, at + p.length) });
+    from = at + p.length;
+  }
+  return out;
+}
+
+/**
+ * A subtitle sentence with colored underlines under tagged phrases (TAG colors). Words are laid out as a wrapping row
+ * of boxes so each can carry a bottom border; words of one phrase share the space between them, so the line runs
+ * unbroken under the whole phrase. Only underlined phrases are tappable, and a tap on any word of a phrase opens the
+ * whole phrase: onPhrase(e, wi of its first word, phrase text, { kind, vi, note, r }). activeR highlights phrase r.
+ */
+function TaggedWords({ text, tags, size, font, color, onPhrase, activeR = -1, center }) {
+  const ranges = tagRanges(text, tags);
+  const refs = useRef({});
+  const words = [];
+  let pos = 0;
+  text.split(/(\s+)/).forEach((tok, wi) => {
+    if (tok && !/^\s+$/.test(tok)) words.push({ tok, wi, r: ranges.findIndex((r) => pos >= r.a && pos < r.b) });
+    pos += tok.length;
+  });
+  const sp = Math.round(size * 0.3);
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 6, marginBottom: 4, justifyContent: center ? "center" : "flex-start" }}>
+      {words.map((w, k) => {
+        const joined = w.r >= 0 && words[k + 1]?.r === w.r;
+        const rg = w.r >= 0 ? ranges[w.r] : null;
+        const kind = rg?.kind;
+        const first = rg && words.find((x) => x.r === w.r);
+        const last = rg && words.findLast((x) => x.r === w.r);
+        // anchor the card on the whole phrase when it sits on one row, else on the tapped word
+        const press =
+          onPhrase && rg
+            ? (e) => {
+                e.persist?.();
+                const fire = (box) => onPhrase(e, first.wi, rg.text, { kind, vi: rg.vi, note: rg.note, r: w.r }, box);
+                const a = refs.current[first.wi];
+                const b = refs.current[last.wi];
+                const own = refs.current[w.wi];
+                if (!a || !b || !own) return fire(null);
+                a.measure((_x1, _y1, w1, h1, x1, y1) =>
+                  b.measure((_x2, _y2, w2, h2, x2, y2) => {
+                    if (Math.abs(y1 - y2) < 2) fire({ x: x1, y: y1, w: x2 + w2 - x1, h: Math.max(h1, h2) });
+                    else own.measure((_x, _y, ww, hh, xx, yy) => fire({ x: xx, y: yy, w: ww, h: hh }));
+                  }),
+                );
+              }
+            : undefined;
+        const on = w.r >= 0 && w.r === activeR;
+        return (
+          <View
+            key={w.wi}
+            ref={(v) => (refs.current[w.wi] = v)}
+            collapsable={false}
+            style={[{ paddingRight: joined ? sp : 0, marginRight: joined ? 0 : sp, borderBottomWidth: 2, borderBottomColor: kind ? TAG[kind] : "transparent" }, on && { backgroundColor: C.apricot, borderTopLeftRadius: 4, borderTopRightRadius: 4 }]}
+          >
+            <T f={font} onPress={press} suppressHighlighting style={[{ fontSize: size, lineHeight: Math.round(size * 1.18), color }, on && { color: C.plum }]}>
+              {w.tok}
+            </T>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 function Highlight({ text, hl, size }) {
   const st = { textAlign: "center", fontSize: size, lineHeight: size * 1.25 };
   const at = hl ? text.toLowerCase().indexOf(hl.toLowerCase()) : -1;
@@ -730,6 +862,11 @@ const s = StyleSheet.create({
   bar: { backgroundColor: C.plum, paddingBottom: 18 },
   bigPlay: { width: 56, height: 56, borderRadius: 28, borderWidth: 2.5, borderColor: C.cream, backgroundColor: "rgba(30,15,21,0.35)", alignItems: "center", justifyContent: "center" },
   fullSub: { position: "absolute", left: 24, right: 24, bottom: 14, zIndex: 12, elevation: 12, alignItems: "center", gap: 2 },
+  fullSubBox: { backgroundColor: "rgba(30,15,21,0.72)", paddingHorizontal: 10, paddingTop: 2, paddingBottom: 4, borderRadius: 4 },
+  legend: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
+  tagKind: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: 8, paddingHorizontal: 8, height: 24, borderRadius: 7, backgroundColor: C.peach2 },
+  legendBar: { width: 16, height: 3, borderRadius: 2 },
   fullSubText: { textAlign: "center", color: C.cream, backgroundColor: "rgba(30,15,21,0.72)", paddingHorizontal: 8, borderRadius: 4 },
   pausedBadge: { position: "absolute", left: 8, top: 8, zIndex: 20, height: 26, flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 13, backgroundColor: "rgba(30,15,21,0.8)", paddingHorizontal: 10 },
   controls: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 6, paddingTop: 8 },

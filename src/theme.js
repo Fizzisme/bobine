@@ -19,6 +19,14 @@ export const C = {
 };
 
 /* Custom fonts need one family per weight (fontWeight is ignored on Android). */
+/* Colored underlines on subtitles (grammar / word-class tags) — mid tones that read on cream and on the dark video */
+export const TAG = {
+  gram: "#4a7fc1", // cấu trúc ngữ pháp — xanh phim
+  vocab: "#3f9a6a", // từ vựng / cụm từ — xanh lá
+  adj: "#d99a1e", // tính từ — vàng mù tạt
+  adv: "#9b5fc0", // trạng từ — tím
+};
+
 export const F = {
   sans: "BeVietnamPro_400Regular",
   sansM: "BeVietnamPro_500Medium",
