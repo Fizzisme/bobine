@@ -22,6 +22,7 @@ const EN = {
   "Đăng xuất": "Log out",
   "Tiếp tục": "Continue",
   "Hoàn tất": "Done",
+  "Quay về": "Back",
   "Xem đáp án": "Show answer",
   "Bạn thuộc từ này chưa?": "Did you know this word?",
   "Chưa thuộc": "Didn't know",
@@ -183,7 +184,6 @@ const EN = {
   "Xoá": "Clear",
 
   // result
-  "Cô gái reo mừng": "Girl cheering",
   "Hết suất ôn!": "All done!",
   "Bobine vui mừng": "Happy Bobine",
   "chính xác": "correct",
@@ -365,7 +365,6 @@ const EN = {
   "{n} lần": "{n}×",
   "Đã quên": "Forgot",
   "Bỏ qua {n} thẻ": "Skipped {n}",
-  "Ngày mai có {n} thẻ cần ôn": "{n} cards due tomorrow",
   "Tua đoạn này": "Seek within this moment",
   "Lọc theo loại từ": "Filter by word class",
   "Mọi loại từ": "All word classes",
@@ -494,7 +493,6 @@ const EN = {
   "Thẻ đã ôn": "Cards reviewed",
   "trong 30 ngày": "in 30 days",
   "Độ thuộc từ": "How well you know them",
-  "Đạt mục tiêu hôm nay: {a}/{b} thẻ": "Today's goal reached: {a}/{b} cards",
   "Mục tiêu hôm nay: {a}/{b} thẻ": "Today's goal: {a}/{b} cards",
 };
 

@@ -303,6 +303,7 @@ export function StoreProvider({ children }) {
             result: {
               total: ids.length,
               correct: ids.length - againIds.length,
+              ids,
               wrongIds: againIds,
               skipped: (s.session?.ids.length ?? ids.length) - ids.length,
               counts,
