@@ -1,13 +1,13 @@
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Animated, BackHandler, Image, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
-import { Bookmark, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, Maximize, Minimize, Pause, Play, Search, Underline, Volume2, X } from "lucide-react-native";
+import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, Maximize, Minimize, Pause, Play, Search, Underline, Volume2, X } from "lucide-react-native";
 import { C, F, TAG, shadowFloat, shadowSheet } from "../theme";
 import { Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import YTPlayer from "../components/YTPlayer";
 import { getVideo, lookup, normalize, stripWord } from "../lib/data";
 import { lookupRemote } from "../lib/lookup";
 import { speak } from "../lib/speech";
-import { fmtTime, useStore } from "../lib/store";
+import { ctxOf, fmtTime, useStore } from "../lib/store";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 import { setImmersive } from "../lib/immersive";
@@ -46,7 +46,7 @@ export default function WatchScreen({ route }) {
 function Watch({ video, startParam }) {
   const go = useGo();
   const { width: frameW, vw } = useVW();
-  const { user, settings, progress, setProgress, save, unsave, isSaved, showToast } = useStore();
+  const { user, settings, progress, setProgress, save, unsave, isSaved, showToast, saved, addContext, removeContext } = useStore();
 
   const [startT] = useState(() => {
     if (startParam !== undefined && Number.isFinite(startParam)) return Math.min(Math.max(0, startParam), video.duration - 1);
@@ -253,6 +253,52 @@ function Watch({ video, startParam }) {
     else save(item);
   };
 
+  /**
+   * Save button of the lookup card. A word already saved from ANOTHER line offers to keep this line too, as another
+   * context of the same notebook item ("Lưu thêm ngữ cảnh này"); such a line then shows "Đã lưu ngữ cảnh ✓", and
+   * tapping it again drops only that context.
+   */
+  const saveWordBtn = (item, label) => {
+    const have = saved.find((x) => x.id === item.id);
+    const where = ctxOf(have, item);
+    if (have && !where) {
+      const n = 2 + (have.contexts?.length ?? 0);
+      return (
+        <View style={{ marginTop: 8 }}>
+          <T style={{ fontSize: 12.5, lineHeight: 17, color: C.plumMute }}>{t("Bạn đã lưu từ này ở câu khác.")}</T>
+          <Press
+            accessibilityLabel={t("Lưu thêm ngữ cảnh này")}
+            onPress={() => {
+              if (!user) return toggleSaved(item);
+              addContext(item.id, item);
+              showToast(t("Đã thêm ngữ cảnh thứ {n} cho “{w}”", { n, w: have.text }));
+            }}
+            style={[s.saveWord, { marginTop: 6, flexDirection: "row", gap: 8, paddingHorizontal: 14, borderWidth: 1.5, borderColor: C.terra, backgroundColor: C.peach2 }]}
+          >
+            <BookmarkPlus size={18} color={C.terra} />
+            <T f="dispSB" numberOfLines={1} style={{ fontSize: 17, textTransform: "uppercase", color: C.terra }}>
+              {t("Lưu ngữ cảnh")}
+            </T>
+          </Press>
+        </View>
+      );
+    }
+    return (
+      <Press
+        onPress={() => {
+          if (where !== "extra") return toggleSaved(item);
+          removeContext(item.id, item);
+          showToast(t("Đã bỏ ngữ cảnh này khỏi “{w}”", { w: have.text }));
+        }}
+        style={[s.saveWord, have ? { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper } : { backgroundColor: C.terra }]}
+      >
+        <T f="dispSB" style={{ fontSize: 17, textTransform: "uppercase", color: have ? C.plum : C.cream }}>
+          {where === "extra" ? t("Đã lưu ngữ cảnh ✓") : have ? t("Đã lưu ✓") : label}
+        </T>
+      </Press>
+    );
+  };
+
   const sentenceItem = mkSaved("sentence", line.en, line.vi);
   const lookLine = look ? video.lines[look.li] ?? line : line;
   const phraseItem = look?.tag ? mkSaved(look.text.includes(" ") || look.tag.kind === "gram" ? "phrase" : "word", look.text, look.tag.vi, TAG_POS[look.tag.kind] ? { pos: TAG_POS[look.tag.kind] } : {}, lookLine) : null;
@@ -424,11 +470,7 @@ function Watch({ video, startParam }) {
                 {look.tag.vi}
               </T>
               {look.tag.note && <T style={{ marginTop: 6, fontSize: 12.5, lineHeight: 17, color: C.plumMute }}>{look.tag.note}</T>}
-              <Press onPress={() => toggleSaved(phraseItem)} style={[s.saveWord, isSaved(phraseItem.id) ? { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper } : { backgroundColor: C.terra }]}>
-                <T f="dispSB" style={{ fontSize: 17, textTransform: "uppercase", color: isSaved(phraseItem.id) ? C.plum : C.cream }}>
-                  {isSaved(phraseItem.id) ? t("Đã lưu ✓") : phraseItem.kind === "phrase" ? t("Lưu cụm từ") : t("Lưu từ")}
-                </T>
-              </Press>
+              {saveWordBtn(phraseItem, phraseItem.kind === "phrase" ? t("Lưu cụm từ") : t("Lưu từ"))}
             </>
           ) : entry ? (
             <>
@@ -454,13 +496,7 @@ function Watch({ video, startParam }) {
                   <T style={{ fontSize: 12.5, color: C.plumMute }}>{t("Ví dụ:")}</T> <T f="sansB" style={{ fontSize: 12.5 }}>{entry.ex}</T>
                 </T>
               )}
-              {wordItem && (
-                <Press onPress={() => toggleSaved(wordItem)} style={[s.saveWord, isSaved(wordItem.id) ? { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper } : { backgroundColor: C.terra }]}>
-                  <T f="dispSB" style={{ fontSize: 17, textTransform: "uppercase", color: isSaved(wordItem.id) ? C.plum : C.cream }}>
-                    {isSaved(wordItem.id) ? t("Đã lưu ✓") : t("Lưu từ")}
-                  </T>
-                </Press>
-              )}
+              {wordItem && saveWordBtn(wordItem, t("Lưu từ"))}
             </>
           ) : (
             <View style={{ paddingVertical: 4 }}>

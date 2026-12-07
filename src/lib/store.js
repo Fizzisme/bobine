@@ -1,6 +1,6 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { authenticate, registerAccount } from "./auth";
-import { BASE_SAVED, WEEK_SEED, fixSentence, seedSaved } from "./data";
+import { BASE_SAVED, WEEK_SEED, fixSentence, getVideo, seedSaved } from "./data";
 import { initStorage, profileRepository, progressRepository, savedWordRepository, settingsRepository, storage, userRepository } from "./db";
 import { setLang, t } from "./i18n";
 import { DAY, isDue, schedule, withSrs } from "./srs";
@@ -221,6 +221,28 @@ export function StoreProvider({ children }) {
       now: nowOf(state),
       dueCards: state.saved.filter((x) => isDue(x, nowOf(state))),
       isSaved: (id) => state.saved.some((x) => x.id === id),
+      /**
+       * Extra contexts of a saved word / phrase: other lines ({ videoId, time }) the learner chose to keep with it,
+       * besides the line it was first saved from. They come first in "Gặp ở video khác".
+       */
+      addContext: (id, ctx) =>
+        setState((s) => ({ ...s, saved: s.saved.map((x) => (x.id === id ? { ...x, contexts: [...(x.contexts ?? []).filter((c) => !sameCtx(c, ctx)), { videoId: ctx.videoId, time: ctx.time }] } : x)) })),
+      /**
+       * Make one of the item's extra contexts its main line: the sentence on top of its page and on its flashcard.
+       * The old main line becomes the first extra context, so nothing is lost.
+       */
+      setMainContext: (id, ctx) =>
+        setState((s) => ({
+          ...s,
+          saved: s.saved.map((x) => {
+            const v = x.id === id && getVideo(ctx.videoId);
+            const l = v && v.lines.find((ln) => ln.t === ctx.time);
+            if (!l) return x;
+            const rest = (x.contexts ?? []).filter((c) => !sameCtx(c, ctx));
+            return { ...x, videoId: v.id, time: l.t, sentence: l.en, sentenceVi: l.vi, thumb: v.img, contexts: [{ videoId: x.videoId, time: x.time }, ...rest] };
+          }),
+        })),
+      removeContext: (id, ctx) => setState((s) => ({ ...s, saved: s.saved.map((x) => (x.id === id ? { ...x, contexts: (x.contexts ?? []).filter((c) => !sameCtx(c, ctx)) } : x)) })),
       save,
       unsave,
       showToast,
@@ -295,6 +317,10 @@ export function StoreProvider({ children }) {
 }
 
 /* ---------- helpers ---------- */
+/** Same subtitle line: same video, same start time. */
+export const sameCtx = (a, b) => a.videoId === b.videoId && a.time === b.time;
+/** Where this line stands for a saved item: "main" (the line it was saved from), "extra" (an added context) or null. */
+export const ctxOf = (x, ctx) => (!x ? null : sameCtx(x, ctx) ? "main" : (x.contexts ?? []).some((c) => sameCtx(c, ctx)) ? "extra" : null);
 export const fmtTime = (sec) => {
   const s = Math.max(0, Math.floor(sec));
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;

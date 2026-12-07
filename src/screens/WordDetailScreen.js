@@ -1,9 +1,10 @@
 import { Image, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChevronLeft, Film as FilmIcon, Video } from "lucide-react-native";
+import { ChevronLeft, Film as FilmIcon, Star, Video } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Btn, Header, IconBtn, Press, Speak, T, TChip, clamp, useVW } from "../components/ui";
 import Clip from "../components/Clip";
+import Contexts from "../components/Contexts";
 import { STAGE_LABEL, fmtDue, isDue, srsOf, stageOf } from "../lib/srs";
 import { fmtTime, useStore } from "../lib/store";
 import { useBack, useGo } from "../lib/nav";
@@ -78,7 +79,21 @@ export default function WordDetailScreen({ route }) {
           <Image source={IMG.mascotCheer} style={{ marginTop: 28, width: 76, height: 76 / RATIO.mascotCheer }} resizeMode="contain" />
         </View>
 
-        <Clip videoId={item.videoId} start={item.time} thumb={item.thumb} style={{ marginTop: 4 }} />
+        {/* main line: the one the flashcard plays (another kept context can take its place, see Contexts) */}
+        {item.kind !== "sentence" && (
+          <View style={{ marginTop: 4, flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <View style={st.mainChip}>
+              <Star size={13} color={C.cream} fill={C.cream} />
+              <T f="dispSB" style={{ fontSize: 13.5, color: C.cream, textTransform: "uppercase" }}>
+                {t("Video chính")}
+              </T>
+            </View>
+            <T style={{ flex: 1, fontSize: 12.5, color: C.plumMute }} numberOfLines={1}>
+              {t("Dùng khi ôn Flashcard")}
+            </T>
+          </View>
+        )}
+        <Clip key={`${item.videoId}@${item.time}`} videoId={item.videoId} start={item.time} thumb={item.thumb} />
 
         <View style={{ paddingLeft: 18, paddingRight: 10, paddingTop: 4 }}>
           <T f="dispB" style={{ position: "absolute", top: -8, left: 0, fontSize: 40, color: C.terra }}>
@@ -99,6 +114,8 @@ export default function WordDetailScreen({ route }) {
           </T>
           <T style={{ marginTop: 4, fontSize: 16 }}>{item.sentenceVi}</T>
         </View>
+
+        <Contexts key={item.id} item={item} />
 
         {/* lịch ôn: where this card is in its review schedule */}
         <View accessibilityLabel={t("Lịch ôn")} style={st.card}>
@@ -138,5 +155,6 @@ export default function WordDetailScreen({ route }) {
 
 const STAGE_DOT = { new: C.apricot, learn: C.terra, review: C.plum2, mature: C.ok };
 const st = StyleSheet.create({
+  mainChip: { flexDirection: "row", alignItems: "center", gap: 4, height: 24, borderRadius: 7, paddingHorizontal: 8, backgroundColor: C.terra },
   card: { borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14, paddingVertical: 12 },
 });
