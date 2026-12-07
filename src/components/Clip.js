@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Animated, Easing, Image, PanResponder, Pressable, StyleSheet, View } from "react-native";
-import { ChevronRight, Clapperboard, Pause, Play, RotateCcw } from "lucide-react-native";
+import { ChevronRight, Clapperboard, Pause, Play, RotateCcw, Snail } from "lucide-react-native";
 import { C } from "../theme";
 import { Holes, Press, T } from "./ui";
 import YTPlayer from "./YTPlayer";
@@ -32,7 +32,9 @@ export const clipEnd = (videoId, start) => {
  * - `onOpenFull(seconds)`: shows the "Video gốc ›" pill in the picture's corner; tapping it pauses the clip and hands
  *   over the point of the full video to open (the line's start plus where the clip is).
  */
-export default function Clip({ videoId, start, thumb, active = true, autoPlay = false, onOpenFull, style }) {
+const RATES = [1, 0.75, 0.5];
+
+export default function Clip({ videoId, start, thumb, active = true, autoPlay = false, onOpenFull, slow = false, style }) {
   const end = clipEnd(videoId, start);
   const len = Math.max(0.5, end - start);
   const [w, setW] = useState(0);
@@ -46,6 +48,15 @@ export default function Clip({ videoId, start, thumb, active = true, autoPlay = 
   const [ad, setAd] = useState(false);
   // bumping this remounts the YouTube player (see the watchdog below)
   const [gen, setGen] = useState(0);
+  // `slow`: a speed button in the control bar (1× → 0.75× → 0.5×) to hear the line slower
+  const [rate, setRate] = useState(1);
+  const rateRef = useRef(1);
+  const cycleRate = () => {
+    const r = RATES[(RATES.indexOf(rateRef.current) + 1) % RATES.length];
+    rateRef.current = r;
+    setRate(r);
+    ref.current?.setRate(r);
+  };
   const setAt = (x) => {
     posRef.current = x;
     setPos(x);
@@ -53,6 +64,7 @@ export default function Clip({ videoId, start, thumb, active = true, autoPlay = 
 
   const go = () => {
     ref.current?.seekTo(start + posRef.current);
+    if (rateRef.current !== 1) ref.current?.setRate(rateRef.current);
     ref.current?.play();
   };
   const play = () => {
@@ -176,6 +188,12 @@ export default function Clip({ videoId, start, thumb, active = true, autoPlay = 
           {busy ? <Pause size={16} color={C.cream} fill={C.cream} /> : phase === "done" ? <RotateCcw size={16} color={C.cream} /> : <Play size={16} color={C.cream} fill={C.cream} />}
         </Press>
         <ClipScrubber pct={pct} onSeek={seek} />
+        {slow && (
+          <Press accessibilityLabel={t("Tốc độ {r}", { r: `${rate}×` })} onPress={cycleRate} hitSlop={6} style={[s.rate, rate !== 1 && { backgroundColor: C.terra, borderColor: C.terra }]}>
+            <Snail size={14} color={C.cream} />
+            <T f="dispSB" style={{ fontSize: 13, lineHeight: 16, color: C.cream }}>{`${rate}×`}</T>
+          </Press>
+        )}
         <T f="disp" style={{ minWidth: 64, textAlign: "right", fontSize: 13.5, color: C.cream }}>
           {`${fmt(pos)} / ${fmt(len)}`}
         </T>
@@ -246,5 +264,6 @@ const s = StyleSheet.create({
   pill: { position: "absolute", top: 8, right: 8, borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: "rgba(254,242,226,0.55)", backgroundColor: "rgba(58,27,40,0.82)" },
   pillIn: { height: 28, flexDirection: "row", alignItems: "center", gap: 5, paddingLeft: 10, paddingRight: 8 },
   shine: { position: "absolute", top: -12, bottom: -12, left: 0, width: 16, backgroundColor: "rgba(254,242,226,0.4)" },
+  rate: { height: 24, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 7, borderRadius: 12, borderWidth: 1, borderColor: "rgba(254,242,226,0.55)" },
   smallBtn: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: C.terra },
 });

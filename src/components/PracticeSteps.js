@@ -5,13 +5,14 @@
  * Both end in a rating that moves the card's review schedule like any other review.
  */
 import { useEffect, useRef, useState } from "react";
-import { Animated, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, Animated, Platform, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Eye, Mic, Play, RotateCcw, Square } from "lucide-react-native";
 import { RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus, useAudioRecorder, useAudioRecorderState } from "expo-audio";
 import { C, F } from "../theme";
 import { Btn, Pop, Press, T } from "./ui";
 import Clip from "./Clip";
 import RateButtons from "./RateButtons";
+import { IntonationGuide, IntonationReport } from "./Intonation";
 import { t } from "../lib/i18n";
 
 /* ---------------- grading ---------------- */
@@ -174,7 +175,18 @@ export function ShadowStep({ card, onAnswer, onSkip }) {
   const ps = useAudioPlayerStatus(player);
   const [uri, setUri] = useState(null);
   const [denied, setDenied] = useState(false);
+  const [report, setReport] = useState(false); // demo voice analysis shown (after a recording, or the sample one)
+  const [analyzing, setAnalyzing] = useState(false);
   const recording = rec.isRecording;
+  // demo: a short "analysing" beat, then the made-up report
+  const analyze = () => {
+    setReport(false);
+    setAnalyzing(true);
+    setTimeout(() => {
+      setAnalyzing(false);
+      setReport(true);
+    }, 900);
+  };
 
   // a slow pulse around the mic while it records
   const pulse = useRef(new Animated.Value(0)).current;
@@ -201,6 +213,7 @@ export function ShadowStep({ card, onAnswer, onSkip }) {
       return;
     }
     setDenied(false);
+    setReport(false);
     player.pause();
     await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
     await recorder.prepareToRecordAsync();
@@ -212,6 +225,7 @@ export function ShadowStep({ card, onAnswer, onSkip }) {
     await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
     setUri(recorder.uri);
     if (recorder.uri) player.replace({ uri: recorder.uri });
+    analyze();
   };
   const playMine = () => {
     if (ps.playing) return player.pause();
@@ -223,12 +237,16 @@ export function ShadowStep({ card, onAnswer, onSkip }) {
     <Pop k={card.id} style={{ flex: 1, gap: 12 }}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12 }}>
         {/* the original; it pauses while the mic is on */}
-        <Clip videoId={card.videoId} start={card.time} thumb={card.thumb} autoPlay active={!recording} />
-        <View>
-          <T f="dispB" tight style={{ textAlign: "center", fontSize: 24, lineHeight: 30 }}>
-            {card.sentence}
-          </T>
-          <T f="quote" style={{ marginTop: 4, textAlign: "center", fontSize: 15, color: C.plum2 }}>
+        <Clip videoId={card.videoId} start={card.time} thumb={card.thumb} autoPlay active={!recording} slow />
+        {/* the line with its intonation: where the voice goes up and down, which words are stressed */}
+        <View style={{ gap: 4 }}>
+          {!report && <IntonationGuide sentence={card.sentence} />}
+          {report && (
+            <T f="dispB" style={{ textAlign: "center", fontSize: 22, lineHeight: 30 }}>
+              {card.sentence}
+            </T>
+          )}
+          <T f="quote" style={{ textAlign: "center", fontSize: 15, color: C.plum2 }}>
             {card.sentenceVi}
           </T>
         </View>
@@ -249,9 +267,18 @@ export function ShadowStep({ card, onAnswer, onSkip }) {
             {recording ? t("Đang ghi… {t} · chạm để dừng", { t: mmss(rec.durationMillis) }) : uri ? t("Chạm để ghi lại") : t("Nghe xong thì chạm để nói theo")}
           </T>
           {denied && (
-            <T style={{ textAlign: "center", fontSize: 13, color: C.bad }}>
-              {t("Bobine chưa được dùng micro. Hãy cho phép trong cài đặt của máy, hoặc bỏ qua thẻ này.")}
-            </T>
+            <>
+              <T style={{ textAlign: "center", fontSize: 13, color: C.bad }}>
+                {t("Bobine chưa được dùng micro. Hãy cho phép trong cài đặt của máy, hoặc bỏ qua thẻ này.")}
+              </T>
+              {!report && !analyzing && (
+                <Press onPress={analyze} style={{ paddingVertical: 4 }}>
+                  <T f="sansSB" style={{ fontSize: 14, color: C.terra }}>
+                    {t("Xem bản phân tích mẫu")}
+                  </T>
+                </Press>
+              )}
+            </>
           )}
 
           {uri && !recording && (
@@ -267,9 +294,19 @@ export function ShadowStep({ card, onAnswer, onSkip }) {
             </Press>
           )}
         </View>
+
+        {analyzing && (
+          <View style={[s.recCard, { flexDirection: "row", justifyContent: "center", gap: 10, paddingVertical: 18 }]}>
+            <ActivityIndicator color={C.terra} />
+            <T f="sansSB" style={{ fontSize: 14, color: C.plum2 }}>
+              {t("Đang so giọng của bạn với bản gốc…")}
+            </T>
+          </View>
+        )}
+        {report && !recording && <IntonationReport sentence={card.sentence} />}
       </ScrollView>
 
-      {uri && !recording ? (
+      {(uri || report) && !recording && !analyzing ? (
         <RateButtons card={card} onAnswer={onAnswer} ratings={["again", "hard", "good"]} labels={SHADOW_LABEL} title="Bạn nói giống bản gốc đến đâu?" />
       ) : (
         <Btn v="out" block style={{ height: 50 }} onPress={onSkip}>
