@@ -343,6 +343,8 @@ const EN = {
   "Lưu từ khi xem video để bắt đầu ôn.": "Save words while watching to start reviewing.",
   "Ôn sớm": "Review early",
   "Lịch ôn 7 ngày tới": "Next 7 days",
+  "7 ngày tới": "Next 7 days",
+  "Chọn cách ôn": "Choose how to review",
   "{n} thẻ": "{n} cards",
   "Nay": "Today",
   "Tua lịch ôn thêm 1 ngày (đang +{n})": "Skip review clock 1 more day (now +{n})",

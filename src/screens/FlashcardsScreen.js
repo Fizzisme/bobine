@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import { BookOpen, ChevronRight, Copy, Headphones, Layers, ListChecks, Mic, Pencil, Play, Video } from "lucide-react-native";
+import { CalendarDays, Copy, Headphones, Layers, ListChecks, Mic, Pencil, Play } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Brush, Header, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
@@ -43,11 +43,7 @@ export default function FlashcardsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header>
-        <Press onPress={() => go("/explore")} accessibilityLabel={t("Khám phá video")} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
-          <Video size={24} color={C.plum} />
-        </Press>
-      </Header>
+      <Header />
       <Body contentStyle={{ paddingTop: 16 }}>
         <View>
           <T f="dispB" style={{ fontSize: clamp(34, vw(11), 46), lineHeight: clamp(34, vw(11), 46) * 1.06, textTransform: "uppercase" }}>
@@ -105,12 +101,10 @@ export default function FlashcardsScreen() {
           </T>
         )}
 
-        <Ribbon variant="video" onPress={start} disabled={!n && !saved.length} style={{ alignSelf: "center", marginTop: 8, height: 60, width: "78%" }} textStyle={{ fontSize: 34 }}>
-          {n ? t("Ôn ngay") : t("Ôn sớm")}
-          <Play size={22} color={C.cream} fill={C.cream} />
-        </Ribbon>
-
-        <View style={{ marginTop: 4, gap: 10 }} accessibilityRole="radiogroup" accessibilityLabel={t("Chế độ ôn tập")}>
+        <T f="sansSB" style={{ marginTop: 10, marginBottom: -4, fontSize: 12.5, letterSpacing: 0.6, textTransform: "uppercase", color: C.plumMute }}>
+          {t("Chọn cách ôn")}
+        </T>
+        <View style={{ marginTop: 6, gap: 10 }} accessibilityRole="radiogroup" accessibilityLabel={t("Chế độ ôn tập")}>
           {modeRows.map((row, r) => (
             <View key={r} style={{ flexDirection: "row", gap: 10 }}>
               {row.map(({ id, label, Icon }) => {
@@ -134,19 +128,28 @@ export default function FlashcardsScreen() {
           ))}
         </View>
 
-        {saved.length > 0 && <Forecast days={days} now={now} />}
+        <Ribbon variant="video" onPress={start} disabled={!n && !saved.length} style={{ alignSelf: "center", marginTop: 12, height: 60, width: "78%" }} textStyle={{ fontSize: 34 }}>
+          {n ? t("Ôn ngay") : t("Ôn sớm")}
+          <Play size={22} color={C.cream} fill={C.cream} />
+        </Ribbon>
 
-        <Press onPress={() => go("/notebook")} style={{ marginTop: 2, flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <View style={{ height: 1, flex: 1, backgroundColor: C.plum }} />
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <BookOpen size={20} color={C.plum} />
-            <T f="dispSB" style={{ fontSize: 19 }}>
-              {t("SỔ TỪ")}
-            </T>
-            <ChevronRight size={18} color={C.plum} />
-          </View>
-          <View style={{ height: 1, flex: 1, backgroundColor: C.plum }} />
-        </Press>
+        {saved.length > 0 && (
+          <>
+            {/* divider with a label, like the old "SỔ TỪ" one, but just a heading (not a link) */}
+            <View accessibilityRole="header" style={{ marginTop: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
+              <View style={{ height: 1, flex: 1, backgroundColor: C.plum }} />
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <CalendarDays size={20} color={C.plum} />
+                <T f="dispSB" style={{ fontSize: 19, textTransform: "uppercase" }}>
+                  {t("Lịch ôn")}
+                </T>
+              </View>
+              <View style={{ height: 1, flex: 1, backgroundColor: C.plum }} />
+            </View>
+            <Forecast days={days} now={now} />
+          </>
+        )}
+
       </Body>
     </View>
   );
@@ -164,7 +167,7 @@ function Forecast({ days, now }) {
     <View style={fs.card} accessibilityLabel={t("Lịch ôn 7 ngày tới")}>
       <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
         <T f="dispSB" style={{ fontSize: 19, textTransform: "uppercase" }}>
-          {t("Lịch ôn 7 ngày tới")}
+          {t("7 ngày tới")}
         </T>
         <T f="sansM" style={{ fontSize: 13, color: C.plumMute }}>
           {t("{n} thẻ", { n: total })}
