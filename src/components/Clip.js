@@ -7,6 +7,8 @@ import YTPlayer from "./YTPlayer";
 import { getVideo } from "../lib/videos";
 import { t } from "../lib/i18n";
 
+const STUCK_MS = 6000;
+
 /** Seconds as m:ss — clips are a few seconds long, so no leading zero on the minutes. */
 const fmt = (sec) => {
   const s = Math.max(0, Math.round(sec));
@@ -40,6 +42,8 @@ export default function Clip({ videoId, start, thumb, active = true, autoPlay = 
   const [pos, setPos] = useState(0); // seconds into the clip
   const posRef = useRef(0);
   const [ad, setAd] = useState(false);
+  // bumping this remounts the YouTube player (see the watchdog below)
+  const [gen, setGen] = useState(0);
   const setAt = (x) => {
     posRef.current = x;
     setPos(x);
@@ -84,6 +88,19 @@ export default function Clip({ videoId, start, thumb, active = true, autoPlay = 
     return () => clearInterval(id);
   }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // watchdog: the WebView can freeze (e.g. after the app was sent to the background by the microphone permission
+  // dialog) and then never answers a play request. If nothing happens for a while and no ad is showing, load a
+  // fresh player; it plays as soon as it's ready, since play is still wanted.
+  useEffect(() => {
+    if (phase !== "loading" || ad) return;
+    const id = setTimeout(() => {
+      if (!ready.current) return; // still loading the first time (slow network): keep waiting, don't restart it
+      ready.current = false;
+      setGen((g) => g + 1);
+    }, STUCK_MS);
+    return () => clearTimeout(id);
+  }, [phase, ad, gen]);
+
   // the scrubber covers only this line
   const seek = (frac) => {
     const x = Math.min(len, Math.max(0, frac * len));
@@ -102,6 +119,7 @@ export default function Clip({ videoId, start, thumb, active = true, autoPlay = 
       <View style={{ width: w, height: h, borderRadius: 3, overflow: "hidden", backgroundColor: "#000" }}>
         {w > 0 && (
           <YTPlayer
+            key={gen}
             ref={ref}
             videoId={videoId}
             start={start}

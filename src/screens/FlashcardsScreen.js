@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import { BookOpen, ChevronRight, Copy, Layers, ListChecks, Pencil, Play, Video } from "lucide-react-native";
+import { BookOpen, ChevronRight, Copy, Headphones, Layers, ListChecks, Mic, Pencil, Play, Video } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Brush, Header, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
@@ -14,6 +14,8 @@ const MODES = [
   { id: "flip", label: "LẬT THẺ", Icon: Copy },
   { id: "quiz", label: "TRẮC NGHIỆM", Icon: ListChecks },
   { id: "fill", label: "ĐIỀN TỪ", Icon: Pencil },
+  { id: "dictate", label: "NGHE CHÉP", Icon: Headphones },
+  { id: "shadow", label: "NHẠI THEO", Icon: Mic },
 ];
 
 export default function FlashcardsScreen() {
@@ -37,7 +39,7 @@ export default function FlashcardsScreen() {
     go("/flashcards/review");
   };
 
-  const modeRows = [MODES.slice(0, 2), MODES.slice(2)];
+  const modeRows = [MODES.slice(0, 2), MODES.slice(2, 4), MODES.slice(4)];
 
   return (
     <View style={{ flex: 1 }}>

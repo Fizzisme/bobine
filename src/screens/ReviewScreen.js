@@ -10,9 +10,11 @@ import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 import { posOf } from "../lib/data";
 import Clip from "../components/Clip";
-import { RATINGS, RATING_LABEL, preview } from "../lib/srs";
+import { preview } from "../lib/srs";
+import RateButtons from "../components/RateButtons";
+import { DictateStep, ShadowStep } from "../components/PracticeSteps";
 
-const TITLE = { flip: "Lật thẻ", quiz: "Trắc nghiệm", fill: "Điền từ" };
+const TITLE = { flip: "Lật thẻ", quiz: "Trắc nghiệm", fill: "Điền từ", dictate: "Nghe chép", shadow: "Nhại theo" };
 const KIND_TAG = { word: "Từ vựng", phrase: "Cụm từ", sentence: "Câu" };
 const FILLER = ["chờ đợi", "quay lại", "học thuộc", "đi bộ", "ngạc nhiên", "nhanh chóng"];
 
@@ -78,6 +80,8 @@ function Review() {
         {step === "flip" && <FlipStep key={`${idx}-${card.id}`} {...common} />}
         {step === "quiz" && <QuizStep key={`${idx}-${card.id}`} {...common} all={saved} />}
         {step === "fill" && <FillStep key={`${idx}-${card.id}`} {...common} />}
+        {step === "dictate" && <DictateStep key={`${idx}-${card.id}`} {...common} />}
+        {step === "shadow" && <ShadowStep key={`${idx}-${card.id}`} {...common} />}
       </View>
     </View>
   );
@@ -208,18 +212,7 @@ function FlipStep({ card, onAnswer, onSkip, onPrev }) {
         </View>
       ) : (
         // Anki-style answer: how well it was remembered decides when the card comes back (shown under each label)
-        <View accessibilityRole="radiogroup" accessibilityLabel={t("Bạn nhớ thẻ này thế nào?")} style={{ flexDirection: "row", gap: 6 }}>
-          {RATINGS.map((r) => (
-            <Press key={r} accessibilityLabel={`${t(RATING_LABEL[r])}, ${t("gặp lại sau {d}", { d: preview(card, r) })}`} onPress={() => onAnswer(r)} style={[s.rate, RATE_STYLE[r].box]}>
-              <T f="dispSB" style={{ fontSize: 20, lineHeight: 26, color: RATE_STYLE[r].fg }}>
-                {t(RATING_LABEL[r])}
-              </T>
-              <T f="sansSB" style={{ fontSize: 11.5, color: RATE_STYLE[r].fg, opacity: 0.85 }}>
-                {preview(card, r)}
-              </T>
-            </Press>
-          ))}
-        </View>
+        <RateButtons card={card} onAnswer={onAnswer} />
       )}
     </>
   );
@@ -378,16 +371,7 @@ function FillStep({ card, onAnswer }) {
   );
 }
 
-// answer buttons: Quên reads as a miss, Nhớ is the main action, Dễ reads as a win
-const RATE_STYLE = {
-  again: { box: { backgroundColor: C.bad100, borderWidth: 1.5, borderColor: C.bad }, fg: C.bad },
-  hard: { box: { backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.plum }, fg: C.plum },
-  good: { box: { backgroundColor: C.terra }, fg: C.cream },
-  easy: { box: { backgroundColor: C.ok100, borderWidth: 1.5, borderColor: C.ok }, fg: C.ok },
-};
-
 const s = StyleSheet.create({
-  rate: { flex: 1, height: 58, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   cardShadow: { shadowColor: "#3a1b28", shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   card: { flex: 1, borderRadius: 6, backgroundColor: C.paper },
   quizWord: { maxWidth: "100%", transform: [{ rotate: "-3deg" }], borderRadius: 4, backgroundColor: C.terra, paddingHorizontal: 14, paddingVertical: 16 },
