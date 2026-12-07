@@ -225,6 +225,26 @@ function QuizStep({ card, onAnswer, all }) {
   // picking the meaning out of 4 is easier than recalling it, so a right answer only counts as "Khó" (Anki: hard)
   const rating = ok ? "hard" : "again";
   const long = card.text.length > 10;
+  // on "Kiểm tra": the ✓ / ✗ mark is stamped into the answer's empty circle; then a right pick bumps, a wrong one tilts up and down (~0.3s)
+  const stamp = useRef(new Animated.Value(0)).current;
+  const jolt = useRef(new Animated.Value(0)).current;
+  const check = () => {
+    setChecked(true);
+    Animated.timing(stamp, { toValue: 1, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }).start();
+    const step = (v) => Animated.timing(jolt, { toValue: v, duration: 50, easing: Easing.linear, useNativeDriver: true });
+    Animated.sequence(ok ? [Animated.delay(180), step(1), step(0)] : [Animated.delay(180), step(1), step(-1), step(0.6), step(0)]).start();
+  };
+  // stamp: comes down big and tilted, thuds into the circle, a quick overshoot settles it
+  const stampStyle = {
+    opacity: stamp.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }),
+    transform: [
+      { scale: stamp.interpolate({ inputRange: [0, 0.7, 0.85, 1], outputRange: [2.6, 0.88, 1.08, 1] }) },
+      { rotate: stamp.interpolate({ inputRange: [0, 0.7, 1], outputRange: ["-25deg", "0deg", "0deg"] }) },
+    ],
+  };
+  const joltStyle = ok
+    ? { transform: [{ scale: jolt.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }
+    : { transform: [{ rotate: jolt.interpolate({ inputRange: [-1, 1], outputRange: ["-1.6deg", "1.6deg"] }) }] }; // a small tilt, not a side-to-side shake
 
   return (
     <Pop k={card.id} style={{ flex: 1 }}>
@@ -233,11 +253,11 @@ function QuizStep({ card, onAnswer, all }) {
         <View style={s.quizWord}>
           <Holes style={{ left: 6, right: 6, top: 5, height: 5 }} />
           <Holes style={{ left: 6, right: 6, bottom: 5, height: 5 }} />
-          <T f="dispB" style={{ color: C.cream, fontSize: long ? 26 : clamp(34, vw(11), 46), lineHeight: (long ? 26 : clamp(34, vw(11), 46)) * 1.2 }}>
+          <T f="dispB" style={{ color: C.cream, fontSize: long ? clamp(22, vw(6.6), 28) : clamp(26, vw(8), 34), lineHeight: (long ? clamp(22, vw(6.6), 28) : clamp(26, vw(8), 34)) * 1.3 }}>
             {card.text}
           </T>
         </View>
-        <T f="dispB" style={{ fontSize: clamp(30, vw(9.6), 40), lineHeight: clamp(30, vw(9.6), 40) * 1.2 }}>
+        <T f="dispB" style={{ fontSize: clamp(24, vw(7.4), 30), lineHeight: clamp(24, vw(7.4), 30) * 1.3 }}>
           {t("nghĩa là gì?")}
         </T>
       </View>
@@ -253,37 +273,33 @@ function QuizStep({ card, onAnswer, all }) {
             wrong: { borderWidth: 2.5, borderColor: C.bad, backgroundColor: C.bad100 },
           }[state];
           return (
-            <Pressable key={o} accessibilityRole="radio" accessibilityState={{ checked: picked }} disabled={checked} onPress={() => setSel(i)} style={[s.option, box]}>
+            <Animated.View key={o} style={checked && picked ? joltStyle : null}>
+            <Pressable accessibilityRole="radio" accessibilityState={{ checked: picked }} disabled={checked} onPress={() => setSel(i)} style={[s.option, box]}>
               {state === "idle" && <View style={s.dot} />}
               {state === "pick" && (
                 <View style={[s.mark, { backgroundColor: C.plum }]}>
                   <Check size={16} color={C.cream} />
                 </View>
               )}
-              {state === "right" && (
-                <View style={[s.mark, { backgroundColor: C.ok }]}>
-                  <Check size={16} color="#fff" />
+              {(state === "right" || state === "wrong") && (
+                <View style={s.markSlot}>
+                  <View style={s.dot} />
+                  <Animated.View style={[s.mark, s.stamped, { backgroundColor: state === "right" ? C.ok : C.bad }, stampStyle]}>
+                    {state === "right" ? <Check size={16} color="#fff" strokeWidth={3} /> : <X size={16} color="#fff" strokeWidth={3} />}
+                  </Animated.View>
                 </View>
               )}
-              {state === "wrong" && (
-                <View style={[s.mark, { backgroundColor: C.bad }]}>
-                  <X size={16} color="#fff" />
-                </View>
-              )}
-              <T f={picked || state === "right" ? "sansSB" : "sansM"} style={{ flex: 1, fontSize: 20 }}>
+              <T f={picked || state === "right" ? "sansSB" : "sansM"} style={{ flex: 1, fontSize: 17, lineHeight: 23 }}>
                 {o}
               </T>
             </Pressable>
+            </Animated.View>
           );
         })}
       </View>
 
       <View style={{ flex: 1, minHeight: 8 }} />
-      <T f="sansSB" accessibilityRole="text" style={{ marginBottom: -4, textAlign: "center", fontSize: 14, color: ok ? C.ok : C.bad, opacity: checked ? 1 : 0 }}>
-        {checked ? (ok ? t("Chính xác!") : t("Chưa đúng — đáp án: {answer}", { answer: card.vi })) : "."}
-        {checked && <T f="sans" style={{ fontSize: 12.5, color: C.plumMute }}>{`\n${t("Gặp lại sau {d}", { d: preview(card, rating) })}`}</T>}
-      </T>
-      <Btn block style={{ height: 56 }} textStyle={{ fontSize: 26 }} disabled={sel === null} onPress={() => (checked ? onAnswer(rating) : setChecked(true))}>
+      <Btn block style={{ height: 56 }} textStyle={{ fontSize: 26 }} disabled={sel === null} onPress={() => (checked ? onAnswer(rating) : check())}>
         {checked ? t("Tiếp tục") : t("Kiểm tra")}
       </Btn>
      </ScrollView>
@@ -367,8 +383,11 @@ const s = StyleSheet.create({
   cardShadow: { shadowColor: "#3a1b28", shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   card: { flex: 1, borderRadius: 6, backgroundColor: C.paper },
   quizWord: { maxWidth: "100%", transform: [{ rotate: "-3deg" }], borderRadius: 4, backgroundColor: C.terra, paddingHorizontal: 14, paddingVertical: 16 },
-  option: { height: 58, flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 14, paddingHorizontal: 16 },
+  // grows with the answer: a 2-line answer keeps the same space above and below
+  option: { minHeight: 54, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, paddingHorizontal: 16 },
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: C.plumMute, backgroundColor: C.paper },
+  markSlot: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
+  stamped: { position: "absolute", left: 0, top: 0 },
   mark: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   listen: { position: "absolute", bottom: -23, left: "50%", marginLeft: -25, width: 50, height: 50, borderRadius: 25, backgroundColor: C.terra, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: C.cream },
   fill: { height: 54, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, backgroundColor: C.paper, paddingHorizontal: 14 },
