@@ -23,6 +23,7 @@ const SUB_MODES = [
   { chip: "Tắt", label: "Tắt phụ đề" },
 ];
 const POP_W = 184;
+const POP_EXTRA = 72; // phrase row around the text: padding 24 + borders 3 + gap 8 + speak button 34 + slack
 const MENU_W = 236;
 
 export default function WatchScreen({ route }) {
@@ -78,6 +79,7 @@ function Watch({ video, startParam }) {
   const [tagsOn, setTagsOn] = useState(true); // colored grammar / word-class underlines
   const [subIdx, setSubIdx] = useState(settings.showEn && settings.showVi ? 0 : settings.showEn ? 1 : settings.showVi ? 2 : 3);
   const [look, setLook] = useState(null);
+  const [phraseW, setPhraseW] = useState(null); // measured one-line width of the tapped phrase
   const [remote, setRemote] = useState(null);
   const [sheet, setSheet] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -197,7 +199,6 @@ function Watch({ video, startParam }) {
       const cx = (box ? box.x + box.w / 2 : pageX) - ax;
       const top = (box ? box.y : pageY - 12) - ay;
       const bottom = (box ? box.y + box.h : pageY + 12) - ay;
-      const left = Math.min(Math.max(8, cx - POP_W / 2), aw - POP_W - 8);
       const cardH = tag ? 300 : 236;
       // open above the word when there is room there, else below it; the arrow always points at the word
       const above = top - 12 - cardH > 0 || bottom + 12 + cardH > ah;
@@ -206,7 +207,9 @@ function Watch({ video, startParam }) {
         resumeAfter.current = true;
         pause();
       }
-      setLook({ li, wi, text, tag, left, arrowX: Math.min(Math.max(16, cx - left), POP_W - 16), pos: above ? { bottom: ah - top + 12 } : { top: bottom + 12 } });
+      // left/arrow are worked out at render: a long phrase widens the card (see popGeo), so the width isn't known yet
+      setPhraseW(null);
+      setLook({ li, wi, text, tag, cx, aw, pos: above ? { bottom: ah - top + 12 } : { top: bottom + 12 } });
     });
   };
 
@@ -374,18 +377,34 @@ function Watch({ video, startParam }) {
       </Pop>
     </>
   );
+  // card width: POP_W, or wider so a long phrase stays on one line (capped at the area width, then it wraps)
+  const phraseSize = look?.tag && look.text.length > 14 ? 22 : 28;
+  const popGeo = look && (() => {
+    const w = Math.max(POP_W, Math.min(look.aw - 16, Math.ceil((phraseW || 0) + POP_EXTRA)));
+    const left = Math.min(Math.max(8, look.cx - w / 2), look.aw - w - 8);
+    return { w, left, arrowX: Math.min(Math.max(16, look.cx - left), w - 16) };
+  })();
   const lookCard = look && (
     <>
         <Pressable accessibilityLabel={t("Đóng tra từ")} onPress={closeLook} style={[StyleSheet.absoluteFill, { zIndex: full ? 40 : 7, elevation: full ? 40 : 0 }]} />
-        <Pop k={`${look.li}-${look.wi}`} accessibilityLabel={t("Nghĩa của {text}", { text: look.text })} style={[s.pop, { width: POP_W, left: look.left, ...look.pos }, full && { zIndex: 41, elevation: 41 }]}>
+        {look.tag && phraseW == null && (
+          // invisible one-line copy of the phrase, measured once to size the card
+          <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, opacity: 0 }}>
+            <T f="dispB" numberOfLines={1} onLayout={(e) => setPhraseW(e.nativeEvent.layout.width)} style={{ fontSize: phraseSize, lineHeight: phraseSize + 4 }}>
+              {look.text}
+            </T>
+          </View>
+        )}
+        {(!look.tag || phraseW != null) && (
+        <Pop k={`${look.li}-${look.wi}`} accessibilityLabel={t("Nghĩa của {text}", { text: look.text })} style={[s.pop, { width: popGeo.w, left: popGeo.left, ...look.pos }, full && { zIndex: 41, elevation: 41 }]}>
           <Press accessibilityLabel={t("Đóng")} onPress={closeLook} hitSlop={8} style={s.popClose}>
             <X size={15} color={C.plum} />
           </Press>
-          <View style={[s.arrow, "top" in look.pos ? { top: -9, borderLeftWidth: 1.5, borderTopWidth: 1.5 } : { bottom: -9, borderRightWidth: 1.5, borderBottomWidth: 1.5 }, { left: look.arrowX - 7 }]} />
+          <View style={[s.arrow, "top" in look.pos ? { top: -9, borderLeftWidth: 1.5, borderTopWidth: 1.5 } : { bottom: -9, borderRightWidth: 1.5, borderBottomWidth: 1.5 }, { left: popGeo.arrowX - 7 }]} />
           {look.tag ? (
             <>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <T f="dispB" style={{ flexShrink: 1, fontSize: look.text.length > 14 ? 22 : 28, lineHeight: look.text.length > 14 ? 26 : 32 }}>
+                <T f="dispB" style={{ flexShrink: 1, fontSize: phraseSize, lineHeight: phraseSize + 4 }}>
                   {look.text}
                 </T>
                 <Press accessibilityLabel={t("Nghe phát âm")} onPress={() => speak(look.text)} style={s.speakSm}>
@@ -453,6 +472,7 @@ function Watch({ video, startParam }) {
             </View>
           )}
         </Pop>
+        )}
     </>
   );
 
