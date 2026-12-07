@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, memo, useEffect, useImperativeHandle, useRef } from "react";
 import { View } from "react-native";
 
 /**
@@ -121,4 +121,6 @@ const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, o
   return <View ref={hostRef} style={{ width, height, overflow: "hidden" }} />;
 });
 
-export default YTPlayer;
+// The screen re-renders on every tap and every clock tick; the player only needs to when its size or video changes.
+// (Its callbacks only call state setters, so keeping the first ones is safe.)
+export default memo(YTPlayer, (a, b) => a.videoId === b.videoId && a.start === b.start && a.width === b.width && a.height === b.height);
