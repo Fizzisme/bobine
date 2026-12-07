@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Animated, Easing, Image, StyleSheet, View } from "react-native";
 import { Bookmark, BookmarkPlus, Play, Star } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Press, T } from "./ui";
@@ -19,11 +19,15 @@ const GOAL = 4; // contexts that make a word stick (the meter's full mark)
  * - "Gợi ý": up to 2 other lines, in any video, that use the same word; + keeps one, and the next suggestion moves up.
  * Tap a row to open its line as a Clip right under it (one open at a time; it plays once by itself).
  * The meter counts the kept contexts (main line + extra ones), lit up to 4.
+ * `onMakeMain(ctx, { star, thumb }, done)`: the page plays the swap (star flies up, old main shrinks into this row) and calls
+ * `done()` once the old main has landed, which flashes the row it landed in.
  */
-export default function Contexts({ item }) {
+export default function Contexts({ item, onMakeMain }) {
   const go = useGo();
   const hits = useMemo(() => contextsOf(item), [item]);
   const [open, setOpen] = useState(null);
+  const [glow, setGlow] = useState(null); // row key the old main just landed in
+  const nodes = useRef({}); // row key -> { star, thumb } for the swap animation
   const { addContext, removeContext, setMainContext, showToast } = useStore();
   if (item.kind === "sentence") return null;
 
@@ -42,9 +46,11 @@ export default function Contexts({ item }) {
     showToast(t("Đã bỏ ngữ cảnh này khỏi “{w}”", { w: item.text }));
   };
   const makeMain = (h) => {
-    setMainContext(item.id, ctxOfHit(h));
+    const was = `${item.videoId}@${item.time}`; // after the swap the old main sits in this row
+    const toast = () => showToast(t("Đã đặt làm video chính. Flashcard sẽ dùng câu này."));
     setOpen(null);
-    showToast(t("Đã đặt làm video chính. Flashcard sẽ dùng câu này."));
+    if (onMakeMain) onMakeMain(ctxOfHit(h), nodes.current[`${h.video.id}@${h.line.t}`] ?? {}, () => (setGlow(was), toast()));
+    else (setMainContext(item.id, ctxOfHit(h)), toast());
   };
 
   const row = (h, i) => {
@@ -53,9 +59,10 @@ export default function Contexts({ item }) {
     const { en } = h.line;
     return (
       <View key={k} style={i > 0 && s.divider}>
+        {glow === k && <Glow onEnd={() => setGlow(null)} />}
         <View style={s.row}>
           <Press accessibilityLabel={`${h.video.title}, ${fmtTime(h.line.t)}: ${en}`} accessibilityState={{ expanded: on }} onPress={() => setOpen(on ? null : k)} style={s.rowMain}>
-            <View style={s.thumb}>
+            <View ref={(r) => ((nodes.current[k] ??= {}).thumb = r)} collapsable={false} style={s.thumb}>
               <Image source={{ uri: h.video.img }} style={StyleSheet.absoluteFill} resizeMode="cover" />
               <View style={s.play}>
                 <Play size={12} color={C.cream} fill={C.cream} />
@@ -83,7 +90,7 @@ export default function Contexts({ item }) {
           </Press>
           {h.mine ? (
             <View style={{ gap: 6 }}>
-              <Press accessibilityLabel={t("Đặt làm video chính")} onPress={() => makeMain(h)} hitSlop={4} style={s.act}>
+              <Press ref={(r) => ((nodes.current[k] ??= {}).star = r)} accessibilityLabel={t("Đặt làm video chính")} onPress={() => makeMain(h)} hitSlop={4} style={s.act}>
                 <Star size={17} color={C.terra} />
               </Press>
               <Press accessibilityLabel={t("Bỏ ngữ cảnh này")} accessibilityState={{ selected: true }} onPress={() => drop(h)} hitSlop={4} style={[s.act, { backgroundColor: C.ok, borderColor: C.ok }]}>
@@ -152,11 +159,20 @@ export default function Contexts({ item }) {
   );
 }
 
+/** Peach wash over a row that just received the old main line; fades out. */
+function Glow({ onEnd }) {
+  const a = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    Animated.timing(a, { toValue: 0, duration: 900, delay: 250, easing: Easing.out(Easing.quad), useNativeDriver: true }).start(onEnd);
+  }, []);
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: -12, right: -12, backgroundColor: C.peach, opacity: a }]} />;
+}
+
 const s = StyleSheet.create({
-  card: { borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12 },
+  card: { borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12, overflow: "hidden" },
   sub: { marginTop: 2, marginBottom: -2, fontSize: 12.5, letterSpacing: 0.6, textTransform: "uppercase", color: C.plumMute },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  rowMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 10 },
+  row: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 12 },
+  rowMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   act: { width: 36, height: 36, borderRadius: 10, borderWidth: 1.5, borderColor: C.terra, alignItems: "center", justifyContent: "center" },
   divider: { borderTopWidth: 1, borderTopColor: C.line },
   thumb: { width: 72, height: 46, borderRadius: 6, overflow: "hidden", backgroundColor: C.plum, alignItems: "center", justifyContent: "center" },

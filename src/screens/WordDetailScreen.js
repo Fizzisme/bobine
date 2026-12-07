@@ -1,10 +1,12 @@
-import { Image, StyleSheet, View } from "react-native";
+import { useRef, useState } from "react";
+import { Animated, Image, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronLeft, Star, Video } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Header, IconBtn, Press, Speak, T, TChip, clamp, useVW } from "../components/ui";
 import Clip from "../components/Clip";
 import Contexts from "../components/Contexts";
+import MainSwap from "../components/MainSwap";
 import { STAGE_LABEL, fmtDue, isDue, srsOf, stageOf } from "../lib/srs";
 import { useStore } from "../lib/store";
 import { useBack, useGo } from "../lib/nav";
@@ -16,8 +18,36 @@ export default function WordDetailScreen({ route }) {
   const goBack = useBack();
   const { vw } = useVW();
   const insets = useSafeAreaInsets(); // no tab bar on this page: keep the bottom button clear of the system bar
-  const { saved, now } = useStore();
+  const { saved, now, setMainContext } = useStore();
   const item = saved.find((x) => x.id === id);
+
+  // ★ in "Gặp ở video khác": swap the data and play MainSwap right away, on a layer inside the scroll content (so it
+  // stays lined up while the page scrolls the main video into view at the same time)
+  const layer = useRef(null);
+  const scroll = useRef(null);
+  const scrollY = useRef(0);
+  const mainBox = useRef(null);
+  const mainY = useRef(0);
+  const [mainH, setMainH] = useState(0); // keeps the box's height while the new Clip mounts (it starts 0 tall), so the page doesn't jump
+  const [fx, setFx] = useState(null);
+  const pop = useRef(new Animated.Value(1)).current; // main video + chip, bumped when the star lands
+  const swapMain = async (ctx, { star, thumb }, done) => {
+    if (fx) return;
+    const rect = (n) => new Promise((res) => (n ? n.measureInWindow((x, y, w, h) => res({ x, y, w, h })) : res(null)));
+    const [base, from, to, land, view] = await Promise.all([rect(layer.current), rect(star), rect(mainBox.current), rect(thumb), rect(scroll.current)]);
+    const old = item.thumb;
+    setMainContext(item.id, ctx);
+    // scroll up only when most of the main video is hidden (else the ★ button would slide away under the star)
+    if (to && view && to.y + to.h / 2 < view.y) scroll.current?.scrollTo({ y: Math.max(0, mainY.current - 56), animated: true });
+    if (!base || !from || !to || !land) return done();
+    const local = (r) => ({ ...r, x: r.x - base.x, y: r.y - base.y });
+    setFx({ from: local(from), to: local(to), land: local(land), thumb: old, done });
+  };
+  const bump = () => {
+    pop.setValue(0);
+    Animated.spring(pop, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
+  };
+  const popStyle = (lo) => ({ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [lo, 1] }) }] });
 
   const back = (
     <IconBtn accessibilityLabel={t("Quay lại")} onPress={goBack} style={{ marginLeft: -6, width: 30 }}>
@@ -55,7 +85,7 @@ export default function WordDetailScreen({ route }) {
           <Video size={24} color={C.plum} />
         </Press>
       </Header>
-      <Body contentStyle={{ gap: 10, paddingTop: 12, paddingBottom: insets.bottom + 16 }}>
+      <Body ref={scroll} onScroll={(e) => (scrollY.current = e.nativeEvent.contentOffset.y)} scrollEventThrottle={32} contentStyle={{ gap: 10, paddingTop: 12, paddingBottom: insets.bottom + 16 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <T f="dispB" tight style={{ fontSize: titleSize, lineHeight: titleSize * 1.1 }}>
@@ -82,18 +112,28 @@ export default function WordDetailScreen({ route }) {
         {/* main line: the one the flashcard plays (another kept context can take its place, see Contexts) */}
         {item.kind !== "sentence" && (
           <View style={{ marginTop: 4, flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <View style={st.mainChip}>
+            <Animated.View style={[st.mainChip, popStyle(1.35)]}>
               <Star size={13} color={C.cream} fill={C.cream} />
               <T f="dispSB" style={{ fontSize: 13.5, color: C.cream, textTransform: "uppercase" }}>
                 {t("Video chính")}
               </T>
-            </View>
+            </Animated.View>
             <T style={{ flex: 1, fontSize: 12.5, color: C.plumMute }} numberOfLines={1}>
               {t("Dùng khi ôn Flashcard")}
             </T>
           </View>
         )}
-        <Clip key={`${item.videoId}@${item.time}`} videoId={item.videoId} start={item.time} thumb={item.thumb} onOpenFull={(at) => go(`/watch/${item.videoId}?t=${at}`, { over: true })} />
+        <Animated.View
+          ref={mainBox}
+          collapsable={false}
+          onLayout={(e) => {
+            mainY.current = e.nativeEvent.layout.y;
+            if (e.nativeEvent.layout.height > mainH) setMainH(e.nativeEvent.layout.height);
+          }}
+          style={[{ minHeight: mainH }, popStyle(0.94)]}
+        >
+          <Clip key={`${item.videoId}@${item.time}`} videoId={item.videoId} start={item.time} thumb={item.thumb} onOpenFull={(at) => go(`/watch/${item.videoId}?t=${at}`, { over: true })} />
+        </Animated.View>
 
         <View style={{ paddingLeft: 18, paddingRight: 10, paddingTop: 4 }}>
           <T f="dispB" style={{ position: "absolute", top: -8, left: 0, fontSize: 40, color: C.terra }}>
@@ -115,7 +155,7 @@ export default function WordDetailScreen({ route }) {
           <T style={{ marginTop: 4, fontSize: 16 }}>{item.sentenceVi}</T>
         </View>
 
-        <Contexts key={item.id} item={item} />
+        <Contexts key={item.id} item={item} onMakeMain={swapMain} />
 
         {/* lịch ôn: where this card is in its review schedule */}
         <View accessibilityLabel={t("Lịch ôn")} style={st.card}>
@@ -139,6 +179,18 @@ export default function WordDetailScreen({ route }) {
               </View>
             ))}
           </View>
+        </View>
+        <View ref={layer} collapsable={false} pointerEvents="none" style={StyleSheet.absoluteFill}>
+          {fx && (
+            <MainSwap
+              {...fx}
+              onStarLand={bump}
+              onDone={() => {
+                fx.done();
+                setFx(null);
+              }}
+            />
+          )}
         </View>
       </Body>
     </View>

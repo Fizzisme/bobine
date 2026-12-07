@@ -9,6 +9,7 @@ export const C = {
   terra: "#9f3d21",
   terra2: "#82301a",
   apricot: "#fda363",
+  gold: "#f6bd3c", // marquee-light gold: only for celebratory effects (star swap), never text
   peach: "#fccaa7",
   peach2: "#fde2cc",
   line: "#e3c8ae",

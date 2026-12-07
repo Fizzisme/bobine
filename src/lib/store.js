@@ -238,8 +238,12 @@ export function StoreProvider({ children }) {
             const v = x.id === id && getVideo(ctx.videoId);
             const l = v && v.lines.find((ln) => ln.t === ctx.time);
             if (!l) return x;
-            const rest = (x.contexts ?? []).filter((c) => !sameCtx(c, ctx));
-            return { ...x, videoId: v.id, time: l.t, sentence: l.en, sentenceVi: l.vi, thumb: v.img, contexts: [{ videoId: x.videoId, time: x.time }, ...rest] };
+            // the old main line takes the promoted line's place in the list (or goes first if it wasn't a kept one)
+            const was = { videoId: x.videoId, time: x.time };
+            const list = x.contexts ?? [];
+            const i = list.findIndex((c) => sameCtx(c, ctx));
+            const contexts = i < 0 ? [was, ...list] : list.map((c, j) => (j === i ? was : c));
+            return { ...x, videoId: v.id, time: l.t, sentence: l.en, sentenceVi: l.vi, thumb: v.img, contexts };
           }),
         })),
       removeContext: (id, ctx) => setState((s) => ({ ...s, saved: s.saved.map((x) => (x.id === id ? { ...x, contexts: (x.contexts ?? []).filter((c) => !sameCtx(c, ctx)) } : x)) })),
