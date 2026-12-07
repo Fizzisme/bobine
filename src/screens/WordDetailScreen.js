@@ -1,7 +1,9 @@
 import { Image, View } from "react-native";
-import { ChevronLeft, Film as FilmIcon, Play, Video } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ChevronLeft, Film as FilmIcon, Video } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Film, Header, IconBtn, Press, Ribbon, Speak, T, TChip, clamp, useVW } from "../components/ui";
+import { Body, Btn, Header, IconBtn, Press, Speak, T, TChip, clamp, useVW } from "../components/ui";
+import Clip from "../components/Clip";
 import { fmtTime, useStore } from "../lib/store";
 import { useBack, useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
@@ -11,6 +13,7 @@ export default function WordDetailScreen({ route }) {
   const go = useGo();
   const goBack = useBack();
   const { vw } = useVW();
+  const insets = useSafeAreaInsets(); // no tab bar on this page: keep the bottom button clear of the system bar
   const { saved } = useStore();
   const item = saved.find((x) => x.id === id);
 
@@ -50,13 +53,13 @@ export default function WordDetailScreen({ route }) {
           <Video size={24} color={C.plum} />
         </Press>
       </Header>
-      <Body contentStyle={{ gap: 10, paddingTop: 12 }}>
+      <Body contentStyle={{ gap: 10, paddingTop: 12, paddingBottom: insets.bottom + 16 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <T f="dispB" style={{ fontSize: titleSize, lineHeight: titleSize * (long ? 1.05 : 1.0) }}>
+            <T f="dispB" tight style={{ fontSize: titleSize, lineHeight: titleSize * 1.1 }}>
               {item.text}
             </T>
-            <View style={{ marginTop: 6, flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <View style={{ marginTop: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
               {item.ipa && <T style={{ fontSize: 28 }}>/{item.ipa}/</T>}
               <Speak text={item.text} />
             </View>
@@ -74,7 +77,7 @@ export default function WordDetailScreen({ route }) {
           <Image source={IMG.mascotCheer} style={{ marginTop: 28, width: 76, height: 76 / RATIO.mascotCheer }} resizeMode="contain" />
         </View>
 
-        <Film variant="h" source={item.thumb} imgH={158} style={{ marginTop: 4 }} />
+        <Clip videoId={item.videoId} start={item.time} thumb={item.thumb} style={{ marginTop: 4 }} />
 
         <View style={{ paddingLeft: 18, paddingRight: 10, paddingTop: 4 }}>
           <T f="dispB" style={{ position: "absolute", top: -8, left: 0, fontSize: 40, color: C.terra }}>
@@ -96,12 +99,13 @@ export default function WordDetailScreen({ route }) {
           <T style={{ marginTop: 4, fontSize: 16 }}>{item.sentenceVi}</T>
         </View>
 
+        {/* the clip above is just this line; this opens the whole video, already at this line */}
         <View style={{ flex: 1, minHeight: 8 }} />
-        <Ribbon variant="replay" onPress={() => go(`/watch/${item.videoId}?t=${item.time}`)} style={{ height: 56 }} textStyle={{ fontSize: 24, textTransform: "none" }}>
-          <FilmIcon size={24} color={C.cream} />
-          {t("Xem lại ở {time}", { time: fmtTime(item.time) })}
-          <Play size={20} color={C.cream} fill={C.cream} />
-        </Ribbon>
+        <Btn v="out" block onPress={() => go(`/watch/${item.videoId}?t=${item.time}`)} style={{ gap: 8 }} textStyle={{ fontSize: 19 }}>
+          <FilmIcon size={20} color={C.plum} />
+          {t("Xem cả video từ {time}", { time: fmtTime(item.time) })}
+        </Btn>
+
       </Body>
     </View>
   );

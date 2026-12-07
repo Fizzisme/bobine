@@ -194,6 +194,7 @@ const EN = {
   "Mục này không còn trong Sổ từ": "This item is no longer in your Notebook",
   "Về Sổ từ": "Back to Notebook",
   "Xem lại ở {time}": "Replay at {time}",
+  "Xem cả video từ {time}": "Watch the full video from {time}",
 
   // start / onboarding
   "Công việc": "Work",
@@ -293,6 +294,13 @@ const EN = {
   "Danh từ": "Noun",
   "Động từ": "Verb",
   "Tính từ": "Adjective",
+  "Chạm để lật lại": "Tap to flip back",
+  "Xem đoạn này": "Play this moment",
+  "Xem lại đoạn này": "Replay this moment",
+  "Tua đoạn này": "Seek within this moment",
+  "Lọc theo loại từ": "Filter by word class",
+  "Mọi loại từ": "All word classes",
+  "Từ chức năng": "Function word",
   "Trạng từ": "Adverb",
   "Giới từ": "Preposition",
   "Đại từ": "Pronoun",

@@ -5,7 +5,7 @@ import { useNavigation } from "@react-navigation/native";
  * Maps the web app's paths to React Navigation routes, so screens can keep calling go("/watch/<id>?t=12").
  *
  * Root stack : Auth · Start · Tabs · WordDetail · Result · Settings · Notifications
- * Tabs       : HomeTab · VideoTab (Explore, Watch) · FlashTab (Flashcards, Review, Notebook) · ProfileTab
+ * Tabs       : HomeTab · VideoTab (Explore, Watch) · NotebookTab · FlashTab (Flashcards, Review) · ProfileTab
  */
 export function resolve(href) {
   const [path, qs = ""] = href.split("?");
@@ -23,7 +23,7 @@ export function resolve(href) {
   if ((m = path.match(/^\/watch\/(.+)$/))) return inTab("VideoTab", "Watch", { id: m[1], t: q.t !== undefined ? Number(q.t) : undefined, k: Date.now() });
   if (path === "/flashcards") return inTab("FlashTab", "Flashcards");
   if (path === "/flashcards/review") return inTab("FlashTab", "Review", { k: Date.now() });
-  if (path === "/notebook") return inTab("FlashTab", "Notebook");
+  if (path === "/notebook") return tab("NotebookTab");
   if ((m = path.match(/^\/notebook\/(.+)$/))) return { name: "WordDetail", params: { id: decodeURIComponent(m[1]) } };
   if (path === "/flashcards/result") return { name: "Result" };
   if (path === "/profile") return tab("ProfileTab");

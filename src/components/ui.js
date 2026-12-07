@@ -11,11 +11,12 @@ import { useNotifications } from "../lib/notifications";
 
 /* ---------------- text ---------------- */
 /** Text with the app defaults (Be Vietnam Pro 15, plum). `f` picks a font key from theme.F. */
-export function T({ f = "sans", style, ...p }) {
+export function T({ f = "sans", style, tight, ...p }) {
   // iOS clips the tone marks of Vietnamese capitals when line-height is tight (the web's ~1.1 works in browsers,
   // but not in native Text), so never go below a safe ratio. Oswald is tall: its natural line height is ~1.48.
+  // `tight`: English-only text (no tone marks), e.g. a big headword: allow ~1.1 so its lines don't drift apart.
   const flat = StyleSheet.flatten(style) || {};
-  const min = flat.fontSize ? flat.fontSize * (f.startsWith("disp") ? 1.4 : f.startsWith("quote") ? 1.3 : 1.25) : 0;
+  const min = flat.fontSize ? flat.fontSize * (tight ? 1.1 : f.startsWith("disp") ? 1.4 : f.startsWith("quote") ? 1.3 : 1.25) : 0;
   const safe = flat.lineHeight && flat.lineHeight < min ? { lineHeight: min } : null;
   return <Text {...p} style={[s.t, { fontFamily: F[f] }, style, safe]} />;
 }

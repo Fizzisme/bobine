@@ -48,7 +48,6 @@ function FlashTab() {
     <FlashStack.Navigator screenOptions={stackOpts}>
       <FlashStack.Screen name="Flashcards" component={FlashcardsScreen} />
       <FlashStack.Screen name="Review" component={ReviewScreen} />
-      <FlashStack.Screen name="Notebook" component={NotebookScreen} />
     </FlashStack.Navigator>
   );
 }
@@ -58,6 +57,7 @@ function TabsScreen() {
     <Tabs.Navigator screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.cream } }} tabBar={(p) => <Nav {...p} />}>
       <Tabs.Screen name="HomeTab" component={HomeScreen} />
       <Tabs.Screen name="VideoTab" component={VideoTab} />
+      <Tabs.Screen name="NotebookTab" component={NotebookScreen} />
       <Tabs.Screen name="FlashTab" component={FlashTab} />
       <Tabs.Screen name="ProfileTab" component={ProfileScreen} />
     </Tabs.Navigator>
@@ -87,6 +87,7 @@ export default function Navigation() {
 const NAV = [
   { name: "HomeTab", label: "Trang chủ", icon: "home" },
   { name: "VideoTab", label: "Video", icon: "video", root: "Explore" },
+  { name: "NotebookTab", label: "Sổ từ", icon: "notebook" },
   { name: "FlashTab", label: "Flashcard", icon: "flashcard", root: "Flashcards" },
   { name: "ProfileTab", label: "Cá nhân", icon: "profile" },
 ];

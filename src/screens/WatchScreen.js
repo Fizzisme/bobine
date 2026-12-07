@@ -227,15 +227,17 @@ function Watch({ video, startParam }) {
   // undefined = still loading, null = not found
   const entry = local ?? (remote?.key === lookKey ? remote.entry : undefined);
 
-  const mkSaved = (kind, text, vi, extra = {}) => ({
+  // `ln`: the subtitle line the item comes from. A tapped word or phrase must keep ITS line (look.li), not the line
+  // the video happens to be on: otherwise the notebook and the flashcard clip show the wrong sentence.
+  const mkSaved = (kind, text, vi, extra = {}, ln = line) => ({
     id: `${kind}:${text.toLowerCase()}`,
     text,
     kind,
     vi,
-    sentence: line.en,
-    sentenceVi: line.vi,
+    sentence: ln.en,
+    sentenceVi: ln.vi,
     videoId: video.id,
-    time: line.t,
+    time: ln.t,
     thumb: video.img,
     savedAt: 0, // stamped when actually saved
     due: true,
@@ -252,8 +254,9 @@ function Watch({ video, startParam }) {
   };
 
   const sentenceItem = mkSaved("sentence", line.en, line.vi);
-  const phraseItem = look?.tag ? mkSaved(look.text.includes(" ") || look.tag.kind === "gram" ? "phrase" : "word", look.text, look.tag.vi) : null;
-  const wordItem = entry && look && !look.tag ? mkSaved("word", lookKey, entry.vi, { id: `word:${lookKey}`, ipa: entry.ipa, pos: entry.pos }) : null;
+  const lookLine = look ? video.lines[look.li] ?? line : line;
+  const phraseItem = look?.tag ? mkSaved(look.text.includes(" ") || look.tag.kind === "gram" ? "phrase" : "word", look.text, look.tag.vi, TAG_POS[look.tag.kind] ? { pos: TAG_POS[look.tag.kind] } : {}, lookLine) : null;
+  const wordItem = entry && look && !look.tag ? mkSaved("word", lookKey, entry.vi, { id: `word:${lookKey}`, ipa: entry.ipa, pos: entry.pos }, lookLine) : null;
 
   // latest handlers for the memoized subtitle rows (so a tap only re-renders the rows whose props changed)
   const act = useRef({});
@@ -858,6 +861,8 @@ const SubLine = memo(function SubLine({ l, i, on, subIdx, tags, lookWi, activeR,
   );
 });
 
+// word class stored on a saved phrase, so the notebook can filter it (grammar / vocabulary tags have none)
+const TAG_POS = { adj: "Tính từ", adv: "Trạng từ" };
 const TAG_LABEL = { gram: "Ngữ pháp", vocab: "Từ vựng", adj: "Tính từ", adv: "Trạng từ" };
 
 /** Find each tag's phrase in the sentence, left to right → [{ a, b, kind }] character ranges. */

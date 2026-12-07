@@ -1,6 +1,6 @@
 import { createContext, createElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { authenticate, registerAccount } from "./auth";
-import { BASE_SAVED, WEEK_SEED, seedSaved } from "./data";
+import { BASE_SAVED, WEEK_SEED, fixSentence, seedSaved } from "./data";
 import { initStorage, profileRepository, progressRepository, savedWordRepository, settingsRepository, storage, userRepository } from "./db";
 import { setLang, t } from "./i18n";
 
@@ -63,7 +63,7 @@ function accountState(user) {
     readNotifs,
     streak: streak ?? (id === DEMO_USER_ID ? demoStreak() : { count: 0, last: null }),
     settings: { showEn, showVi, autoPause, remind, remindAt },
-    saved: savedWordRepository.findByUserId(id),
+    saved: savedWordRepository.findByUserId(id).map(fixSentence),
     progress: Object.fromEntries(progressRepository.findByUserId(id).map((p) => [p.videoId, p.seconds])),
   };
 }
@@ -111,6 +111,7 @@ export function StoreProvider({ children }) {
         if (raw) {
           const stored = JSON.parse(raw);
           next = { ...next, ...stored };
+          next.saved = (next.saved ?? []).map(fixSentence);
           // states saved before streaks existed: take the account's streak from its profile
           if (next.user && !stored.streak) next.streak = accountState(next.user).streak;
         }

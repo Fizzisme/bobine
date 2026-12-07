@@ -250,3 +250,20 @@ export const PLACEMENT = [
     { q: "He denied ___ the window.", options: ["to break", "breaking", "break", "broke"], answer: 1 },
     { q: "Had I known, I ___ differently.", options: ["would act", "will act", "would have acted", "acted"], answer: 2 },
 ];
+/** Word classes the notebook can filter by (Vietnamese labels, as `pos` is stored). */
+export const POS_FILTERS = ["Danh từ", "Động từ", "Tính từ", "Trạng từ"];
+/** Word class of a saved item: its stored `pos`, else the built-in dictionary's for single words (older saves had none). */
+export const posOf = (x) => x.pos ?? (x.kind === "word" ? lookup(x.text)?.pos : undefined);
+/**
+ * Older saves of a word / phrase could carry the line the video was on instead of the line the word was tapped in.
+ * If the stored sentence doesn't contain the item, point it at the line of the same video that does (nearest in time).
+ */
+export const fixSentence = (x) => {
+    if (x.kind === "sentence" || !x.sentence || x.sentence.toLowerCase().includes(x.text.toLowerCase()))
+        return x;
+    const lines = getVideo(x.videoId)?.lines.filter((l) => l.en.toLowerCase().includes(x.text.toLowerCase())) ?? [];
+    if (!lines.length)
+        return x;
+    const l = lines.reduce((a, b) => (Math.abs(b.t - x.time) < Math.abs(a.t - x.time) ? b : a));
+    return { ...x, sentence: l.en, sentenceVi: l.vi, time: l.t };
+};

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Animated, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { Check, CircleX, RotateCcw, Volume2, X } from "lucide-react-native";
 import { C, F, IMG, RATIO } from "../theme";
@@ -8,6 +8,8 @@ import { speak } from "../lib/speech";
 import { fmtTime, useStore } from "../lib/store";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
+import { posOf } from "../lib/data";
+import Clip from "../components/Clip";
 
 const TITLE = { flip: "Lật thẻ", quiz: "Trắc nghiệm", fill: "Điền từ" };
 const KIND_TAG = { word: "Từ vựng", phrase: "Cụm từ", sentence: "Câu" };
@@ -97,39 +99,67 @@ function Marked({ sentence, word, markStyle, style, f }) {
 }
 
 /* ---------- MH-10a / MH-10b ---------- */
+// one flip = the card turns 180° around Y; each face shows only on its half of the turn
+const FLIP_MS = 460;
+const face = (rot, from) => ({
+  opacity: rot.interpolate({ inputRange: [0, 0.5, 0.5001, 1], outputRange: from === 0 ? [1, 1, 0, 0] : [0, 0, 1, 1] }),
+  transform: [{ perspective: 1200 }, { rotateY: rot.interpolate({ inputRange: [0, 1], outputRange: from === 0 ? ["0deg", "180deg"] : ["-180deg", "0deg"] }) }],
+});
+
+/** Kind chip + word-class chip (when known), on both faces of the card. */
+function CardChips({ card }) {
+  const pos = posOf(card);
+  return (
+    <View style={{ flexDirection: "row", gap: 6 }}>
+      <TChip>{t(KIND_TAG[card.kind])}</TChip>
+      {pos && pos !== KIND_TAG[card.kind] && <TChip style={{ backgroundColor: C.apricot }}>{t(pos)}</TChip>}
+    </View>
+  );
+}
+
 function FlipStep({ card, onAnswer, onPrev }) {
   const { vw } = useVW();
   const [back, setBack] = useState(false);
+  const rot = useRef(new Animated.Value(0)).current;
+  // flips both ways, as often as the learner likes
+  const flip = () => {
+    const to = back ? 0 : 1;
+    setBack(!back);
+    Animated.timing(rot, { toValue: to, duration: FLIP_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
+  };
   const big = card.text.length > 12;
   const frontSize = big ? clamp(30, vw(9), 44) : clamp(64, vw(23), 88);
   const backSize = big ? clamp(28, vw(8), 38) : clamp(52, vw(17), 66);
+  const hint = (label) => (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      <RotateCcw size={16} color={C.plumMute} />
+      <T style={{ fontSize: 13.5, color: C.plumMute }}>{label}</T>
+    </View>
+  );
 
   return (
     <>
-      <View style={[{ flex: 1, minHeight: 0 }, s.cardShadow]}>
-        {!back ? (
-          <FlipIn k="front" style={{ flex: 1 }}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t("Chạm để lật thẻ")} onPress={() => setBack(true)} style={{ flex: 1 }}>
-              <Scallop style={[s.card, { alignItems: "center", justifyContent: "center", gap: 12, padding: 20 }]}>
-                <View style={{ position: "absolute", left: 24, top: 18 }}>
-                  <TChip>{t(KIND_TAG[card.kind])}</TChip>
-                </View>
-                <T f="dispB" style={{ textAlign: "center", fontSize: frontSize, lineHeight: frontSize * (big ? 1.1 : 1.05) }}>
-                  {card.text}
-                </T>
-                <Speak text={card.text} size={54} />
-                <View style={{ position: "absolute", bottom: 20, flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <RotateCcw size={16} color={C.plumMute} />
-                  <T style={{ fontSize: 13.5, color: C.plumMute }}>{t("Chạm để lật thẻ")}</T>
-                </View>
-              </Scallop>
-            </Pressable>
-          </FlipIn>
-        ) : (
-          <FlipIn k="back" style={{ flex: 1 }}>
+      <FlipIn k="front" style={[{ flex: 1, minHeight: 0 }, s.cardShadow]}>
+        <Animated.View pointerEvents={back ? "none" : "auto"} style={[StyleSheet.absoluteFill, face(rot, 0)]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("Chạm để lật thẻ")} onPress={flip} style={{ flex: 1 }}>
+            <Scallop style={[s.card, { alignItems: "center", justifyContent: "center", gap: 12, padding: 20 }]}>
+              <View style={{ position: "absolute", left: 24, top: 18 }}>
+                <CardChips card={card} />
+              </View>
+              <T f="dispB" tight style={{ textAlign: "center", fontSize: frontSize, lineHeight: frontSize * 1.1 }}>
+                {card.text}
+              </T>
+              <Speak text={card.text} size={54} />
+              <View style={{ position: "absolute", bottom: 20 }}>{hint(t("Chạm để lật thẻ"))}</View>
+            </Scallop>
+          </Pressable>
+        </Animated.View>
+        <Animated.View pointerEvents={back ? "auto" : "none"} style={[StyleSheet.absoluteFill, face(rot, 1)]}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("Chạm để lật lại")} onPress={flip} style={{ flex: 1 }}>
             <Scallop style={s.card}>
               <ScrollView contentContainerStyle={{ alignItems: "center", gap: 6, paddingHorizontal: 28, paddingVertical: 16 }}>
-                <T f="dispB" style={{ textAlign: "center", fontSize: backSize, lineHeight: backSize * (big ? 1.1 : 1.05) }}>
+                <CardChips card={card} />
+                <T f="dispB" tight style={{ textAlign: "center", fontSize: backSize, lineHeight: backSize * 1.1 }}>
                   {card.text}
                 </T>
                 {card.ipa && <T style={{ fontSize: 22 }}>/{card.ipa}/</T>}
@@ -147,14 +177,13 @@ function FlipStep({ card, onAnswer, onPrev }) {
                     {card.sentence}
                   </T>
                 )}
-                <Film variant="h" source={card.thumb} imgH={88} pad={{ paddingVertical: 15, paddingHorizontal: 6 }} style={{ alignSelf: "stretch" }}>
-                  <Dur style={{ bottom: 20, right: 12 }}>{fmtTime(card.time)}</Dur>
-                </Film>
+                <Clip videoId={card.videoId} start={card.time} thumb={card.thumb} active={back} autoPlay />
+                <View style={{ marginTop: 6 }}>{hint(t("Chạm để lật lại"))}</View>
               </ScrollView>
             </Scallop>
-          </FlipIn>
-        )}
-      </View>
+          </Pressable>
+        </Animated.View>
+      </FlipIn>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Mascot />
         {!back ? (

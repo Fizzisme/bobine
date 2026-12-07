@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Image, View } from "react-native";
+import { StyleSheet } from "react-native";
+import { Image, ScrollView, View } from "react-native";
 import { Bookmark, Search, Video } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Film, Header, Holes, Press, SearchField, T, TChip, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
-import { normalize } from "../lib/data";
+import { POS_FILTERS, normalize, posOf } from "../lib/data";
 import { fmtSaved, useStore } from "../lib/store";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
@@ -23,12 +24,22 @@ export default function NotebookScreen() {
   const { user, saved, unsave } = useStore();
   const [q, setQ] = useState("");
   const [tab, setTab] = useState("all");
+  // word-class filter: only under "Từ" and "Cụm từ" (a whole sentence has no word class, and "Tất cả" mixes kinds)
+  const [pos, setPos] = useState("all");
+  const pickTab = (id) => {
+    setTab(id);
+    setPos("all");
+  };
 
   if (!user) return <LoginPrompt title={t("Sổ từ của bạn")} body={t("Đăng nhập để lưu từ, cụm từ và câu bạn gặp khi xem video.")} />;
 
   const term = normalize(q.replace(/\s+/g, ""));
-  const list = saved
-    .filter((x) => (tab === "all" || x.kind === tab) && (!term || normalize(`${x.text}${x.vi}${x.sentence}`.replace(/\s+/g, "")).includes(term)))
+  const byPos = tab === "word" || tab === "phrase";
+  const inTab = saved.filter((x) => tab === "all" || x.kind === tab);
+  // offer only the classes this tab actually has, with how many of each
+  const posCounts = byPos ? POS_FILTERS.map((p) => [p, inTab.filter((x) => posOf(x) === p).length]).filter(([, n]) => n > 0) : [];
+  const list = inTab
+    .filter((x) => (!byPos || pos === "all" || posOf(x) === pos) && (!term || normalize(`${x.text}${x.vi}${x.sentence}`.replace(/\s+/g, "")).includes(term)))
     .sort((a, b) => b.savedAt - a.savedAt);
   const reelsW = clamp(100, vw(34), 146);
   const title = clamp(40, vw(14), 54);
@@ -59,7 +70,7 @@ export default function NotebookScreen() {
             {TABS.map((tb) => {
               const on = tab === tb.id;
               return (
-                <Press key={tb.id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => setTab(tb.id)} style={{ flex: tb.flex, paddingVertical: 7, alignItems: "center", backgroundColor: on ? C.terra : C.cream }}>
+                <Press key={tb.id} accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={() => pickTab(tb.id)} style={{ flex: tb.flex, paddingVertical: 7, alignItems: "center", backgroundColor: on ? C.terra : C.cream }}>
                   <T f="dispSB" style={{ fontSize: 18, color: on ? C.cream : C.plum }}>
                     {t(tb.label)}
                   </T>
@@ -68,6 +79,25 @@ export default function NotebookScreen() {
             })}
           </View>
         </View>
+
+        {posCounts.length > 0 && (
+          // flexGrow 0: a ScrollView grows by default and would push the list to the bottom of the page
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={t("Lọc theo loại từ")} style={{ flexGrow: 0, marginHorizontal: -16, marginTop: -4 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+            {[["all", inTab.length], ...posCounts].map(([p, n]) => {
+              const on = pos === p;
+              return (
+                <Press key={p} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setPos(p)} style={[s.posChip, on && { backgroundColor: C.plum }]}>
+                  <T f="sansSB" style={{ fontSize: 13.5, color: on ? C.cream : C.plum }}>
+                    {p === "all" ? t("Tất cả") : t(p)}
+                  </T>
+                  <T f="sansSB" style={{ fontSize: 12, color: on ? C.peach : C.plumMute }}>
+                    {n}
+                  </T>
+                </Press>
+              );
+            })}
+          </ScrollView>
+        )}
 
         {list.length === 0 ? (
           <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 32 }}>
@@ -89,6 +119,7 @@ export default function NotebookScreen() {
                     </T>
                     <View style={{ marginTop: 2, flexDirection: "row", alignItems: "center", gap: 6 }}>
                       <TChip>{t(CHIP[x.kind])}</TChip>
+                      {posOf(x) && posOf(x) !== "Từ vựng" && <TChip style={{ backgroundColor: C.apricot }}>{t(posOf(x))}</TChip>}
                       <T style={{ fontSize: 12.5, color: C.plumMute }}>{fmtSaved(x.savedAt)}</T>
                     </View>
                   </View>
@@ -104,3 +135,7 @@ export default function NotebookScreen() {
     </View>
   );
 }
+
+const s = StyleSheet.create({
+  posChip: { height: 32, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 16, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14 },
+});
