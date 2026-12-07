@@ -15,7 +15,7 @@ Expo + React Native (JS, không TypeScript), chạy iOS/Android/web. Port từ b
 - `App.js` — load font, `StoreProvider`, khung 430px trên web, toast toàn cục.
 - `src/theme.js` — design token: màu `C`, font `F`, bóng, ảnh `IMG` + tỉ lệ `RATIO`.
 - `src/components/ui.js` — component dùng chung (`T`, `Press`, `Btn`, `Ribbon`, `Film`, `Ticket`, `Header`…). `icons.js` — icon SVG vẽ tay.
-- `src/navigation.js` — Root stack (Auth, Start, Tabs, WordDetail, Result, Settings) + 5 tab (Home, Video, Sổ từ, Flashcard, Profile).
+- `src/navigation.js` — Root stack (Auth, Start, Tabs, WordDetail, Player — video mở chồng lên trang từ, Result, Settings) + 5 tab (Home, Video, Sổ từ, Flashcard, Profile).
 - `src/lib/nav.js` — `useGo()` nhận path kiểu web (`go("/watch/<id>?t=12")`) và map sang route. Thêm màn hình mới phải thêm path ở đây.
 - `src/lib/store.js` — một React Context duy nhất (`useStore()`), lưu AsyncStorage.
 - `src/lib/db.js`, `auth.js` — DB giả phía client (mật khẩu plain text, chỉ demo).

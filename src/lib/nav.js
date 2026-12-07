@@ -4,7 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 /**
  * Maps the web app's paths to React Navigation routes, so screens can keep calling go("/watch/<id>?t=12").
  *
- * Root stack : Auth · Start · Tabs · WordDetail · Result · Settings · Notifications
+ * Root stack : Auth · Start · Tabs · WordDetail · Player · Result · Settings · Notifications
  * Tabs       : HomeTab · VideoTab (Explore, Watch) · NotebookTab · FlashTab (Flashcards, Review) · ProfileTab
  */
 export function resolve(href) {
@@ -34,13 +34,17 @@ export function resolve(href) {
   return tab("HomeTab");
 }
 
-/** go(href) navigates; go(href, { reset: true }) replaces the whole history (like router.replace after login / logout). */
+/**
+ * go(href) navigates; go(href, { reset: true }) replaces the whole history (like router.replace after login / logout).
+ * go("/watch/…", { over: true }) opens the video on top of the current page (root "Player" route), so Back returns to it.
+ */
 export function useGo() {
   const navigation = useNavigation();
   return useCallback(
     (href, opts = {}) => {
       const r = resolve(href);
       if (opts.reset) navigation.reset({ index: 0, routes: [r] });
+      else if (opts.over && r.params?.params?.screen === "Watch") navigation.push("Player", r.params.params.params);
       else navigation.navigate(r.name, r.params);
     },
     [navigation],

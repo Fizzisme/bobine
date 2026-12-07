@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Image, PanResponder, Pressable, StyleSheet, View } from "react-native";
-import { Pause, Play, RotateCcw } from "lucide-react-native";
+import { ActivityIndicator, Animated, Easing, Image, PanResponder, Pressable, StyleSheet, View } from "react-native";
+import { ChevronRight, Clapperboard, Pause, Play, RotateCcw } from "lucide-react-native";
 import { C } from "../theme";
 import { Holes, Press, T } from "./ui";
 import YTPlayer from "./YTPlayer";
@@ -29,8 +29,10 @@ export const clipEnd = (videoId, start) => {
  * - `autoPlay`: play once by itself the first time `active` is true; turning `active` off (flashcard flipped back to its
  *   front) always pauses, so no sound plays behind the card.
  * - tap the picture: play / pause; at the end it shows ↻ and plays the line again from its start.
+ * - `onOpenFull(seconds)`: shows the "Video gốc ›" pill in the picture's corner; tapping it pauses the clip and hands
+ *   over the point of the full video to open (the line's start plus where the clip is).
  */
-export default function Clip({ videoId, start, thumb, active = true, autoPlay = false, style }) {
+export default function Clip({ videoId, start, thumb, active = true, autoPlay = false, onOpenFull, style }) {
   const end = clipEnd(videoId, start);
   const len = Math.max(0.5, end - start);
   const [w, setW] = useState(0);
@@ -157,6 +159,15 @@ export default function Clip({ videoId, start, thumb, active = true, autoPlay = 
             </View>
           )}
         </Pressable>
+        {onOpenFull && !ad && (
+          <FullPill
+            done={phase === "done"}
+            onPress={() => {
+              if (busy) pause();
+              onOpenFull(Math.round((start + (phase === "done" ? 0 : posRef.current)) * 10) / 10);
+            }}
+          />
+        )}
       </View>
 
       {/* controls; the row swallows taps so a tap here never reaches what the clip sits in (the flip card) */}
@@ -170,6 +181,37 @@ export default function Clip({ videoId, start, thumb, active = true, autoPlay = 
         </T>
       </View>
     </View>
+  );
+}
+
+/**
+ * "Video gốc ›" pill in the top-right corner of a clip: opens the full video at this line. It pops in (spring) and a
+ * light streak sweeps across it once, so the eye catches it; when the clip ends it turns terra and reads
+ * "Xem tiếp video gốc ›", with the same pop and sweep.
+ */
+function FullPill({ done, onPress }) {
+  const pop = useRef(new Animated.Value(0)).current;
+  const shine = useRef(new Animated.Value(0)).current;
+  const [pw, setPw] = useState(120);
+  useEffect(() => {
+    pop.setValue(0);
+    shine.setValue(0);
+    Animated.sequence([
+      Animated.spring(pop, { toValue: 1, friction: 6, tension: 140, useNativeDriver: true }),
+      Animated.timing(shine, { toValue: 1, duration: 650, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+    ]).start();
+  }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Animated.View style={[s.pill, done && { backgroundColor: C.terra, borderColor: C.cream }, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}>
+      <Pressable accessibilityRole="link" accessibilityLabel={t("Mở video gốc tại câu này")} onPress={onPress} hitSlop={8} onLayout={(e) => setPw(e.nativeEvent.layout.width)} style={s.pillIn}>
+        <Clapperboard size={14} color={C.cream} />
+        <T f="sansSB" style={{ fontSize: 12.5, lineHeight: 16, color: C.cream }}>
+          {done ? t("Xem tiếp video gốc") : t("Video gốc")}
+        </T>
+        <ChevronRight size={14} color={C.cream} style={{ marginLeft: -2 }} />
+      </Pressable>
+      <Animated.View pointerEvents="none" style={[s.shine, { transform: [{ translateX: shine.interpolate({ inputRange: [0, 1], outputRange: [-24, pw + 24] }) }, { rotate: "20deg" }] }]} />
+    </Animated.View>
   );
 }
 
@@ -201,5 +243,8 @@ const s = StyleSheet.create({
   frame: { alignSelf: "stretch", borderRadius: 6, backgroundColor: C.plum, paddingTop: 15, paddingBottom: 15, paddingHorizontal: 6 },
   bigBtn: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: C.terra, borderWidth: 2.5, borderColor: C.cream },
   bar: { marginTop: 6, marginBottom: 2, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 4 },
+  pill: { position: "absolute", top: 8, right: 8, borderRadius: 14, overflow: "hidden", borderWidth: 1, borderColor: "rgba(254,242,226,0.55)", backgroundColor: "rgba(58,27,40,0.82)" },
+  pillIn: { height: 28, flexDirection: "row", alignItems: "center", gap: 5, paddingLeft: 10, paddingRight: 8 },
+  shine: { position: "absolute", top: -12, bottom: -12, left: 0, width: 16, backgroundColor: "rgba(254,242,226,0.4)" },
   smallBtn: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: C.terra },
 });

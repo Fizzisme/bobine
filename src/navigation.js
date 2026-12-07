@@ -26,6 +26,16 @@ import ProfileScreen from "./screens/ProfileScreen";
 import SettingsScreen from "./screens/SettingsScreen";
 import NotificationsScreen from "./screens/NotificationsScreen";
 
+/** The Watch screen opened on top of a page outside the tabs (a word's page), so Back returns there; no tab bar below. */
+function PlayerScreen(props) {
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={{ flex: 1, paddingBottom: insets.bottom, backgroundColor: C.cream }}>
+      <WatchScreen {...props} />
+    </View>
+  );
+}
+
 const Root = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
 const VideoStack = createNativeStackNavigator();
@@ -75,6 +85,7 @@ export default function Navigation() {
         <Root.Screen name="Start" component={StartScreen} />
         <Root.Screen name="Tabs" component={TabsScreen} />
         <Root.Screen name="WordDetail" component={WordDetailScreen} />
+        <Root.Screen name="Player" component={PlayerScreen} />
         <Root.Screen name="Result" component={ResultScreen} />
         <Root.Screen name="Settings" component={SettingsScreen} />
         <Root.Screen name="Notifications" component={NotificationsScreen} options={{ animation: "fade" }} />

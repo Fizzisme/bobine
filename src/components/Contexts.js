@@ -6,6 +6,7 @@ import { Press, T } from "./ui";
 import Clip from "./Clip";
 import { contextsOf } from "../lib/data";
 import { fmtTime, useStore } from "../lib/store";
+import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 
 const SUGGEST = 2; // suggested lines shown at a time (saved ones are all shown)
@@ -20,6 +21,7 @@ const GOAL = 4; // contexts that make a word stick (the meter's full mark)
  * The meter counts the kept contexts (main line + extra ones), lit up to 4.
  */
 export default function Contexts({ item }) {
+  const go = useGo();
   const hits = useMemo(() => contextsOf(item), [item]);
   const [open, setOpen] = useState(null);
   const { addContext, removeContext, setMainContext, showToast } = useStore();
@@ -94,7 +96,7 @@ export default function Contexts({ item }) {
             </Press>
           )}
         </View>
-        {on && <Clip videoId={h.video.id} start={h.line.t} thumb={h.video.img} autoPlay style={{ marginBottom: 12 }} />}
+        {on && <Clip videoId={h.video.id} start={h.line.t} thumb={h.video.img} autoPlay onOpenFull={(at) => go(`/watch/${h.video.id}?t=${at}`, { over: true })} style={{ marginBottom: 12 }} />}
       </View>
     );
   };

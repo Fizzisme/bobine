@@ -1,12 +1,12 @@
 import { Image, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChevronLeft, Film as FilmIcon, Star, Video } from "lucide-react-native";
+import { ChevronLeft, Star, Video } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Btn, Header, IconBtn, Press, Speak, T, TChip, clamp, useVW } from "../components/ui";
+import { Body, Header, IconBtn, Press, Speak, T, TChip, clamp, useVW } from "../components/ui";
 import Clip from "../components/Clip";
 import Contexts from "../components/Contexts";
 import { STAGE_LABEL, fmtDue, isDue, srsOf, stageOf } from "../lib/srs";
-import { fmtTime, useStore } from "../lib/store";
+import { useStore } from "../lib/store";
 import { useBack, useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 
@@ -93,7 +93,7 @@ export default function WordDetailScreen({ route }) {
             </T>
           </View>
         )}
-        <Clip key={`${item.videoId}@${item.time}`} videoId={item.videoId} start={item.time} thumb={item.thumb} />
+        <Clip key={`${item.videoId}@${item.time}`} videoId={item.videoId} start={item.time} thumb={item.thumb} onOpenFull={(at) => go(`/watch/${item.videoId}?t=${at}`, { over: true })} />
 
         <View style={{ paddingLeft: 18, paddingRight: 10, paddingTop: 4 }}>
           <T f="dispB" style={{ position: "absolute", top: -8, left: 0, fontSize: 40, color: C.terra }}>
@@ -140,14 +140,6 @@ export default function WordDetailScreen({ route }) {
             ))}
           </View>
         </View>
-
-        {/* the clip above is just this line; this opens the whole video, already at this line */}
-        <View style={{ flex: 1, minHeight: 8 }} />
-        <Btn v="out" block onPress={() => go(`/watch/${item.videoId}?t=${item.time}`)} style={{ gap: 8 }} textStyle={{ fontSize: 19 }}>
-          <FilmIcon size={20} color={C.plum} />
-          {t("Xem cả video từ {time}", { time: fmtTime(item.time) })}
-        </Btn>
-
       </Body>
     </View>
   );

@@ -194,7 +194,6 @@ const EN = {
   "Mục này không còn trong Sổ từ": "This item is no longer in your Notebook",
   "Về Sổ từ": "Back to Notebook",
   "Xem lại ở {time}": "Replay at {time}",
-  "Xem cả video từ {time}": "Watch the full video from {time}",
 
   // start / onboarding
   "Công việc": "Work",
@@ -461,6 +460,9 @@ const EN = {
   "Đã đặt làm video chính. Flashcard sẽ dùng câu này.": "Set as the main video. Flashcards will use this line.",
   "Video chính": "Main video",
   "Dùng khi ôn Flashcard": "Used in flashcard reviews",
+  "Video gốc": "Full video",
+  "Xem tiếp video gốc": "Keep watching",
+  "Mở video gốc tại câu này": "Open the full video at this line",
   "Bạn đã lưu từ này ở câu khác.": "You saved this from another line.",
   "Đã thêm ngữ cảnh thứ {n} cho “{w}”": "Added context #{n} for “{w}”",
   "Đã bỏ ngữ cảnh này khỏi “{w}”": "Removed this context from “{w}”",
