@@ -338,7 +338,6 @@ const EN = {
   "Đã thuộc": "Learned",
   "Bạn nhớ thẻ này thế nào?": "How well did you remember it?",
   "gặp lại sau {d}": "again in {d}",
-  "Gặp lại sau {d}": "See it again in {d}",
   "{a} thẻ mới, {b} đang học, {c} ôn lại": "{a} new, {b} learning, {c} to review",
   "Hôm nay xong rồi! Ngày mai có {n} thẻ.": "All done for today! {n} cards tomorrow.",
   "Lưu từ khi xem video để bắt đầu ôn.": "Save words while watching to start reviewing.",

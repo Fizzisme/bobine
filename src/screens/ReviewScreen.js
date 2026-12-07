@@ -60,7 +60,7 @@ function Review() {
     setAnswers(next);
     advance(next);
   };
-  // skipping leaves the card's schedule as it was (it stays due)
+  // skipping leaves the card's schedule as it was (it stays due); offered where the task is long (dictation, shadowing)
   const skip = () => {
     const next = { ...answers };
     delete next[card.id];
@@ -78,8 +78,8 @@ function Review() {
         {step === "flip" && <FlipStep key={`${idx}-${card.id}`} {...common} />}
         {step === "quiz" && <QuizStep key={`${idx}-${card.id}`} {...common} all={saved} />}
         {step === "fill" && <FillStep key={`${idx}-${card.id}`} {...common} />}
-        {step === "dictate" && <DictateStep key={`${idx}-${card.id}`} {...common} />}
-        {step === "shadow" && <ShadowStep key={`${idx}-${card.id}`} {...common} />}
+        {step === "dictate" && <DictateStep key={`${idx}-${card.id}`} {...common} onSkip={skip} />}
+        {step === "shadow" && <ShadowStep key={`${idx}-${card.id}`} {...common} onSkip={skip} />}
       </View>
     </View>
   );

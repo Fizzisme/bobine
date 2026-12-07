@@ -12,7 +12,6 @@ import { C, F } from "../theme";
 import { Btn, Pop, Press, T } from "./ui";
 import Clip from "./Clip";
 import RateButtons from "./RateButtons";
-import { preview } from "../lib/srs";
 import { t } from "../lib/i18n";
 
 /* ---------------- grading ---------------- */
@@ -48,13 +47,13 @@ export function grade(target, typed) {
   }
   return { target: A.map((w, i) => ({ w, ok: okA[i] })), typed: B.map((w, j) => ({ w, ok: okB[j] })), score: a.length ? okA.filter(Boolean).length / a.length : 0 };
 }
-/** all words right = Nhớ; most of them (≥ 70%) = Khó; fewer = Quên */
-const dictRating = (score) => (score >= 1 ? "good" : score >= 0.7 ? "hard" : "again");
+/** all words right = Nhớ; anything less = Khó: writing down a whole heard line is hard, a miss doesn't mean the word is forgotten */
+const dictRating = (score) => (score >= 1 ? "good" : "hard");
 
 /** Sentence with each word on its own: right words plain, wrong ones in red (missed words get a light red box). */
 function Words({ words, size = 22, f = "dispB", strike }) {
   return (
-    <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 6, rowGap: 4 }}>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 6, rowGap: 2 }}>
       {words.map(({ w, ok }, i) => (
         <View key={i} style={!ok && !strike ? { borderRadius: 4, backgroundColor: C.bad100, paddingHorizontal: 3 } : null}>
           <T f={f} style={{ fontSize: size, lineHeight: size * 1.4, color: ok ? C.ok : C.bad, textDecorationLine: !ok && strike ? "line-through" : "none" }}>
@@ -67,7 +66,7 @@ function Words({ words, size = 22, f = "dispB", strike }) {
 }
 
 /* ---------------- Nghe chép ---------------- */
-export function DictateStep({ card, onAnswer }) {
+export function DictateStep({ card, onAnswer, onSkip }) {
   const [val, setVal] = useState("");
   const [hint, setHint] = useState(false);
   const [res, setRes] = useState(null);
@@ -114,30 +113,37 @@ export function DictateStep({ card, onAnswer }) {
             )}
           </>
         ) : (
-          <View style={[s.result, { borderColor: rating === "good" ? C.ok : rating === "hard" ? C.plum : C.bad }]}>
-            <T f="sansSB" style={{ textAlign: "center", fontSize: 14, color: rating === "good" ? C.ok : rating === "hard" ? C.plum : C.bad }}>
+          // result: score on top, then the original line (with its meaning) and what was typed, each under a small label
+          <View style={[s.result, { borderColor: rating === "good" ? C.ok : C.plum }]}>
+            <T f="dispSB" style={{ fontSize: 19, lineHeight: 26, color: rating === "good" ? C.ok : C.terra }}>
               {rating === "good" ? t("Chính xác cả câu!") : t("Đúng {a}/{b} từ", { a: right, b: res.target.length })}
             </T>
-            <T style={{ marginTop: 8, fontSize: 12, color: C.plumMute }}>{t("Câu gốc")}</T>
-            <Words words={res.target} />
+            <View style={s.section}>
+              <T f="sansSB" style={s.label}>{t("Câu gốc")}</T>
+              <Words words={res.target} size={20} />
+              <T f="quote" style={{ fontSize: 15, lineHeight: 21, color: C.plum2 }}>
+                {card.sentenceVi}
+              </T>
+            </View>
             {rating !== "good" && (
-              <>
-                <T style={{ marginTop: 8, fontSize: 12, color: C.plumMute }}>{t("Bạn gõ")}</T>
+              <View style={s.section}>
+                <T f="sansSB" style={s.label}>{t("Bạn gõ")}</T>
                 <Words words={res.typed} size={16} f="sansM" strike />
-              </>
+              </View>
             )}
-            <T f="quote" style={{ marginTop: 8, textAlign: "center", fontSize: 15, color: C.plum2 }}>
-              {card.sentenceVi}
-            </T>
-            <T style={{ marginTop: 6, textAlign: "center", fontSize: 12.5, color: C.plumMute }}>{t("Gặp lại sau {d}", { d: preview(card, rating) })}</T>
           </View>
         )}
       </ScrollView>
 
       {!res ? (
-        <Btn block style={{ height: 54 }} textStyle={{ fontSize: 24 }} disabled={!val.trim()} onPress={check}>
-          {t("Kiểm tra")}
-        </Btn>
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <Btn v="out" style={{ flex: 1, height: 54 }} onPress={onSkip}>
+            {t("Bỏ qua")}
+          </Btn>
+          <Btn style={{ flex: 1.4, height: 54 }} textStyle={{ fontSize: 24 }} disabled={!val.trim()} onPress={check}>
+            {t("Kiểm tra")}
+          </Btn>
+        </View>
       ) : (
         <View style={{ flexDirection: "row", gap: 10 }}>
           <Btn v="out" style={{ flex: 1, height: 54 }} onPress={() => setRes(null)}>
@@ -276,7 +282,9 @@ export function ShadowStep({ card, onAnswer, onSkip }) {
 
 const s = StyleSheet.create({
   input: { borderRadius: 12, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14, paddingVertical: 12 },
-  result: { borderRadius: 14, borderWidth: 2, backgroundColor: C.paper, paddingHorizontal: 14, paddingVertical: 12 },
+  result: { borderRadius: 14, borderWidth: 2, backgroundColor: C.paper, paddingHorizontal: 16, paddingVertical: 12 },
+  section: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line, gap: 4 },
+  label: { fontSize: 11.5, color: C.plumMute, textTransform: "uppercase" },
   recCard: { alignItems: "center", gap: 6, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14, paddingVertical: 12 },
   mic: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center", backgroundColor: C.terra, borderWidth: 3, borderColor: C.cream },
   ring: { position: "absolute", width: 76, height: 76, borderRadius: 38, backgroundColor: C.bad },
