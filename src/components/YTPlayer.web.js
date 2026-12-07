@@ -3,8 +3,12 @@ import { View } from "react-native";
 
 /**
  * YouTube player for the web build (Snack "Web" preview): the official YouTube IFrame API, as in bobine-web.
- * Same API as YTPlayer.js, plus fullscreen().
+ * Same API as YTPlayer.js (full screen is handled by the screen, around the whole player + controls). Like the native player, YouTube's own UI is hidden: the iframe is
+ * CROP px taller on each side than the box (title / logo fall in the clipped letterbox), takes no pointer events,
+ * and its caption module is unloaded whenever it loads.
  */
+const CROP = 64;
+const boxCss = (ad) => (ad ? "position:absolute;left:0;right:0;top:0;bottom:0" : `position:absolute;left:0;right:0;top:-${CROP}px;bottom:-${CROP}px;pointer-events:none`);
 function loadYT() {
   if (window.YT?.Player) return Promise.resolve(window.YT);
   return new Promise((resolve) => {
@@ -22,19 +26,38 @@ function loadYT() {
   });
 }
 
-const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, onReady, onPlaying }, ref) {
+const AD_WAIT = 2000;
+const LIVE = [0, 1, 2, 3, 5]; // ended, playing, paused, buffering, cued — anything else (-1) may be an ad running
+
+const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, onReady, onPlaying, onAd }, ref) {
   const hostRef = useRef(null);
+  const boxRef = useRef(null);
   const playerRef = useRef(null);
-  const cb = useRef({ onReady, onPlaying });
-  cb.current = { onReady, onPlaying };
+  const adTimer = useRef(null);
+  const cb = useRef({ onReady, onPlaying, onAd });
+  cb.current = { onReady, onPlaying, onAd };
+  // during a YouTube ad: lift the crop (its "Skip" button sits at the bottom) and tell the screen to let touches through
+  const adMode = (on) => {
+    if (boxRef.current) boxRef.current.style.cssText = boxCss(on);
+    cb.current.onAd?.(on);
+  };
 
   useImperativeHandle(ref, () => ({
-    play: () => playerRef.current?.playVideo(),
-    pause: () => playerRef.current?.pauseVideo(),
+    play: () => {
+      playerRef.current?.playVideo();
+      clearTimeout(adTimer.current);
+      adTimer.current = setTimeout(() => {
+        const st = playerRef.current?.getPlayerState?.();
+        if (st !== 1) adMode(true);
+      }, AD_WAIT);
+    },
+    pause: () => {
+      clearTimeout(adTimer.current);
+      playerRef.current?.pauseVideo();
+    },
     seekTo: (t) => playerRef.current?.seekTo(t, true),
     setRate: (r) => playerRef.current?.setPlaybackRate(r),
-    getCurrentTime: () => Promise.resolve(playerRef.current?.getCurrentTime?.() ?? NaN),
-    fullscreen: () => hostRef.current?.requestFullscreen?.().catch(() => {}),
+    getCurrentTime: () => Promise.resolve(LIVE.includes(playerRef.current?.getPlayerState?.()) ? playerRef.current.getCurrentTime() : NaN),
   }));
 
   useEffect(() => {
@@ -43,21 +66,40 @@ const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, o
     const host = hostRef.current; // react-native-web: a View ref is the DOM element
     loadYT().then((YT) => {
       if (dead || !host) return;
+      const box = document.createElement("div");
+      box.style.cssText = boxCss(false);
+      boxRef.current = box;
       const el = document.createElement("div");
-      host.appendChild(el);
+      box.appendChild(el);
+      host.appendChild(box);
+      const noCaptions = () => {
+        try {
+          player.unloadModule("captions");
+          player.unloadModule("cc");
+        } catch {
+          /* module not loaded */
+        }
+      };
       player = new YT.Player(el, {
         videoId,
         width: "100%",
         height: "100%",
-        playerVars: { controls: 0, rel: 0, modestbranding: 1, playsinline: 1, disablekb: 1, fs: 0, iv_load_policy: 3, start: Math.floor(start) },
+        playerVars: { controls: 0, cc_load_policy: 0, rel: 0, modestbranding: 1, playsinline: 1, disablekb: 1, fs: 0, iv_load_policy: 3, start: Math.floor(start) },
         events: {
           onReady: () => {
             if (dead) return;
             playerRef.current = player;
+            noCaptions();
             cb.current.onReady?.();
           },
+          onApiChange: noCaptions,
           onStateChange: (e) => {
-            if (e.data === 1) cb.current.onPlaying(true);
+            if (e.data === 1) {
+              clearTimeout(adTimer.current);
+              adMode(false);
+              noCaptions();
+              cb.current.onPlaying(true);
+            }
             else if (e.data === 2 || e.data === 0 || e.data === 5) cb.current.onPlaying(false);
           },
         },
@@ -65,6 +107,7 @@ const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, o
     });
     return () => {
       dead = true;
+      clearTimeout(adTimer.current);
       playerRef.current = null;
       try {
         player?.destroy();
@@ -75,7 +118,7 @@ const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, o
     };
   }, [videoId, start]);
 
-  return <View ref={hostRef} style={{ width, height }} />;
+  return <View ref={hostRef} style={{ width, height, overflow: "hidden" }} />;
 });
 
 export default YTPlayer;

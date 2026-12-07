@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Image, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { Bookmark, ChevronRight, Clapperboard, Maximize, Pause, Play, Search, Volume2, X } from "lucide-react-native";
+import { Animated, BackHandler, Image, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
+import { Bookmark, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, Maximize, Minimize, Pause, Play, Search, Volume2, X } from "lucide-react-native";
 import { C, F, shadowFloat, shadowSheet } from "../theme";
 import { Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import YTPlayer from "../components/YTPlayer";
@@ -10,11 +10,20 @@ import { speak } from "../lib/speech";
 import { fmtTime, useStore } from "../lib/store";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
+import { setImmersive } from "../lib/immersive";
+import * as ScreenOrientation from "expo-screen-orientation";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const SPEEDS = [1, 1.25, 1.5, 0.75];
-const SUB_MODES = ["EN + VI", "EN", "VI", "Tắt"]; // translated via t() when rendered
+const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+// chip label · menu label (translated via t() when rendered)
+const SUB_MODES = [
+  { chip: "EN + VI", label: "Song ngữ EN + VI" },
+  { chip: "EN", label: "Chỉ tiếng Anh" },
+  { chip: "VI", label: "Chỉ tiếng Việt" },
+  { chip: "Tắt", label: "Tắt phụ đề" },
+];
 const POP_W = 184;
-const VID_H = 176;
+const MENU_W = 236;
 
 export default function WatchScreen({ route }) {
   const { id, t: startAt, k } = route.params ?? {};
@@ -46,7 +55,11 @@ function Watch({ video, startParam }) {
   const [time, setTime] = useState(startT);
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
-  const [speedIdx, setSpeedIdx] = useState(0);
+  const [started, setStarted] = useState(false); // until the first frame plays, our poster hides YouTube's cue screen
+  const [ad, setAd] = useState(false); // a YouTube ad is running (it labels itself): its "Skip" button must stay tappable
+  const [speed, setSpeed] = useState(1);
+  const [full, setFull] = useState(false);
+  const [menu, setMenu] = useState(null); // settings menu page: "root" | "speed" | "subs"
   const [subIdx, setSubIdx] = useState(settings.showEn && settings.showVi ? 0 : settings.showEn ? 1 : settings.showVi ? 2 : 3);
   const [look, setLook] = useState(null);
   const [remote, setRemote] = useState(null);
@@ -60,6 +73,13 @@ function Watch({ video, startParam }) {
   const listH = useRef(0);
   const lineY = useRef({});
   const playerRef = useRef(null);
+  const boxRef = useRef(null);
+  const [root, setRoot] = useState({ w: 0, h: 0 });
+  const [barH, setBarH] = useState(64);
+  const win = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const barBottom = useRef(0);
+  const headerH = useRef(0);
   const resumeAfter = useRef(false);
   const timeRef = useRef(time);
   const skipPolls = useRef(0);
@@ -219,11 +239,137 @@ function Watch({ video, startParam }) {
   const showEn = subIdx === 0 || subIdx === 1;
   const showVi = subIdx === 0 || subIdx === 2;
   const pct = Math.min(100, (time / video.duration) * 100);
-  const vidW = Math.min((VID_H * 16) / 9, frameW - 20);
+  // Full screen. Web: the browser Fullscreen API on the player box. Phone: the screen turns to landscape and the box
+  // covers it (tab bar / status bar hidden by the immersive flag). Either way the player stays mounted — no reload.
+  const web = Platform.OS === "web";
+  const lock = (o) => ScreenOrientation.lockAsync(o).catch(() => {});
+  const enterFull = () => {
+    setMenu(null);
+    if (web) boxRef.current?.requestFullscreen?.().catch(() => {});
+    else lock(ScreenOrientation.OrientationLock.LANDSCAPE);
+    setImmersive(true);
+    setFull(true);
+  };
+  const exitFull = () => {
+    setMenu(null);
+    if (web && document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    if (!web) lock(ScreenOrientation.OrientationLock.PORTRAIT_UP);
+    setImmersive(false);
+    setFull(false);
+  };
+  useEffect(() => {
+    if (!web) return;
+    const sync = () => {
+      if (document.fullscreenElement) return;
+      setImmersive(false); // left with Esc
+      setFull(false);
+    };
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, [web]);
+  useEffect(() => {
+    if (!full || web) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      exitFull();
+      return true;
+    });
+    return () => sub.remove();
+  });
+  useEffect(
+    () => () => {
+      setImmersive(false);
+      if (Platform.OS !== "web") ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
+    },
+    [],
+  );
+
+  // the stage the picture lives on: the screen column, or (full screen) the landscape screen
+  // phone: the app draws edge to edge, so keep clear of the system bars (on a side or at the bottom in landscape)
+  const stageW = full ? (web ? win.width : root.w - insets.left - insets.right) : frameW;
+  const stageH = full ? (web ? win.height : root.h - insets.bottom) : 0;
+  // full-bleed 16:9 picture; controls sit in the plum bar under it (full screen: letterboxed above the bar)
+  const vidW = full ? Math.min(stageW, ((stageH - barH) * 16) / 9) : frameW;
+  const vidH = Math.round((vidW * 9) / 16);
   const sentenceSaved = isSaved(sentenceItem.id);
 
+  // settings menu (gear in the control bar): page 1 lists Tốc độ phát / Phụ đề with their current value,
+  // tapping one opens its options; picking an option applies it and closes the menu
+  const speedLabel = (v) => (v === 1 ? t("Bình thường") : `${v}×`);
+  const pick = (kind, v) => {
+    if (kind === "speed") {
+      setSpeed(v);
+      playerRef.current?.setRate(v);
+    } else setSubIdx(v);
+    setMenu(null);
+  };
+  const menuPos = full
+    ? { bottom: barH - 6 + (web ? 0 : insets.bottom), right: 8 + (web ? 0 : insets.right) }
+    : { top: headerH.current + barBottom.current - 4, right: 8 };
+  const menuEl = menu && (
+    <>
+      <Pressable accessibilityLabel={t("Đóng")} onPress={() => setMenu(null)} style={[StyleSheet.absoluteFill, { zIndex: 30, elevation: 30 }]} />
+      <Pop k={menu} accessibilityRole="menu" style={[s.menu, menuPos]}>
+        {menu === "root" ? (
+          <>
+            <T f="sansSB" style={s.menuHead}>
+              {t("Cài đặt video")}
+            </T>
+            {[
+              { id: "speed", icon: Gauge, label: t("Tốc độ phát"), value: `${speed}×` },
+              { id: "subs", icon: Captions, label: t("Phụ đề"), value: t(SUB_MODES[subIdx].chip) },
+            ].map((r) => (
+              <Press key={r.id} accessibilityRole="menuitem" accessibilityLabel={`${r.label}: ${r.value}`} onPress={() => setMenu(r.id)} style={s.menuItem}>
+                <r.icon size={18} color={C.plum} />
+                <T numberOfLines={1} style={{ flex: 1, fontSize: 15 }}>
+                  {r.label}
+                </T>
+                <T f="sansSB" style={{ fontSize: 14, color: C.terra }}>
+                  {r.value}
+                </T>
+                <ChevronRight size={16} color={C.plumMute} />
+              </Press>
+            ))}
+          </>
+        ) : (
+          <>
+            <Press accessibilityLabel={t("Quay lại")} onPress={() => setMenu("root")} style={[s.menuItem, s.menuBack]}>
+              <ChevronLeft size={18} color={C.plum} />
+              <T f="sansSB" style={{ flex: 1, fontSize: 15 }}>
+                {menu === "speed" ? t("Tốc độ phát") : t("Phụ đề")}
+              </T>
+            </Press>
+            {(menu === "speed" ? SPEEDS.map((v) => ({ key: v, label: speedLabel(v), on: v === speed })) : SUB_MODES.map((m, i) => ({ key: i, label: t(m.label), on: i === subIdx }))).map((o) => (
+              <Press key={o.key} accessibilityRole="menuitem" accessibilityState={{ selected: o.on }} onPress={() => pick(menu, o.key)} style={[s.menuItem, o.on && { backgroundColor: C.peach2 }]}>
+                <T f={o.on ? "sansSB" : "sans"} style={{ flex: 1, fontSize: 15, color: o.on ? C.terra : C.plum }}>
+                  {o.label}
+                </T>
+                {o.on && <Check size={18} color={C.terra} />}
+              </Press>
+            ))}
+          </>
+        )}
+      </Pop>
+    </>
+  );
+  const fsBtn = (
+    <Press accessibilityLabel={full ? t("Thoát toàn màn hình") : t("Toàn màn hình")} onPress={full ? exitFull : enterFull} style={s.ctrlBtn}>
+      {full ? <Minimize size={18} color={C.cream} /> : <Maximize size={18} color={C.cream} />}
+    </Press>
+  );
+  const gearBtn = (
+    <Press accessibilityLabel={t("Cài đặt video")} accessibilityState={{ expanded: !!menu }} onPress={() => setMenu(menu ? null : "root")} style={[s.ctrlBtn, menu && { backgroundColor: C.cream }]}>
+      <Settings size={18} color={menu ? C.plum : C.cream} />
+    </Press>
+  );
+  // the full-screen box: the whole (landscape) screen
+  const fullBox = web
+    ? // real fullscreen sizes it; where the browser refuses (embedded previews), it still covers the window
+      { position: "fixed", top: 0, left: 0, width: win.width, height: win.height, zIndex: 100, backgroundColor: "#000" }
+    : { position: "absolute", zIndex: 100, elevation: 100, backgroundColor: "#000", top: 0, left: 0, right: 0, bottom: 0 };
+
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1 }} onLayout={(e) => setRoot({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+      <View onLayout={(e) => (headerH.current = e.nativeEvent.layout.height)}>
       <Header>
         <Press onPress={() => go("/notebook")} accessibilityLabel={t("Mở Sổ từ")} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
           <Bookmark size={24} color={C.plum} />
@@ -239,29 +385,49 @@ function Watch({ video, startParam }) {
           <Search size={24} color={C.plum} />
         </IconBtn>
       </Header>
+      </View>
 
-      {/* video band: controls live in the film band, never over the picture */}
-      <View style={s.band}>
-        <Holes style={{ left: 10, right: 10, top: 5, height: 7 }} />
-        <Holes style={{ left: 10, right: 10, bottom: 5, height: 7 }} />
-        <View style={[s.vid, { width: vidW }]}>
+      {/* full-width picture; YouTube's own UI is cropped / covered — every control is ours, in the bar below */}
+      <View ref={boxRef} style={full ? fullBox : { zIndex: 2 }}>
+        {/* film-strip edge above the picture (the picture itself still runs edge to edge) */}
+        {!full && (
+          <View style={s.strip}>
+            <Holes style={{ left: 10, right: 10, top: 6, height: 7 }} />
+          </View>
+        )}
+        <View style={[s.vid, { width: vidW, height: vidH }, full && { alignSelf: "center", marginTop: (stageH - barH - vidH) / 2 }]}>
           <Image source={{ uri: video.img }} style={StyleSheet.absoluteFill} resizeMode="cover" />
           <YTPlayer
             ref={playerRef}
             videoId={video.id}
             start={startT}
             width={vidW}
-            height={VID_H}
+            height={vidH}
             onReady={() => setReady(true)}
-            onPlaying={setPlaying}
+            onPlaying={(p) => {
+              setPlaying(p);
+              if (p) setStarted(true);
+            }}
+            onAd={setAd}
           />
-          <Pressable onPress={togglePlay} disabled={!ready} accessibilityLabel={playing ? t("Tạm dừng") : t("Phát")} style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", zIndex: 10 }, !playing && { backgroundColor: "rgba(30,15,21,0.35)" }]}>
-            {!playing && (
+          {!started && !ad && <Image source={{ uri: video.img }} style={[StyleSheet.absoluteFill, { zIndex: 5, elevation: 5 }]} resizeMode="cover" />}
+          <Pressable pointerEvents={ad ? "none" : "auto"} onPress={togglePlay} disabled={!ready} accessibilityLabel={playing ? t("Tạm dừng") : t("Phát")} style={[StyleSheet.absoluteFill, s.shield, !playing && !ad && { backgroundColor: "rgba(30,15,21,0.35)" }]}>
+            {!playing && !ad && (
               <View style={s.bigPlay}>
                 <Play size={26} color={C.cream} fill={C.cream} />
               </View>
             )}
           </Pressable>
+          {full && !ad && line && subIdx !== 3 && (
+            <View pointerEvents="none" style={s.fullSub}>
+              {showEn && (
+                <T f="sansSB" style={[s.fullSubText, { fontSize: 18 }]}>
+                  {line.en}
+                </T>
+              )}
+              {showVi && <T style={[s.fullSubText, { fontSize: showEn ? 14 : 18 }]}>{line.vi}</T>}
+            </View>
+          )}
           {look && !playing && (
             <View style={s.pausedBadge}>
               <Pause size={14} color={C.cream} />
@@ -271,41 +437,30 @@ function Watch({ video, startParam }) {
             </View>
           )}
         </View>
-        <View style={s.controls}>
-          <Press onPress={togglePlay} disabled={!ready} accessibilityLabel={playing ? t("Tạm dừng") : t("Phát")} style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center" }}>
-            {playing ? <Pause size={18} color={C.cream} fill={C.cream} /> : <Play size={18} color={C.cream} fill={C.cream} />}
-          </Press>
-          <T f="sansM" style={s.ctrlText}>
-            {fmtTime(time)}
-          </T>
-          <Scrubber pct={pct} disabled={!ready} onSeek={(f) => seek(Math.round(f * video.duration))} />
-          <T f="sansM" style={s.ctrlText}>
-            {fmtTime(video.duration)}
-          </T>
-          <Press
-            onPress={() => {
-              const next = (speedIdx + 1) % SPEEDS.length;
-              setSpeedIdx(next);
-              playerRef.current?.setRate(SPEEDS[next]);
-            }}
-            accessibilityLabel={t("Tốc độ {speed}×", { speed: SPEEDS[speedIdx] })}
-            style={s.ctrlChip}
-          >
-            <T f="sansSB" style={{ fontSize: 12, color: C.cream }}>
-              {SPEEDS[speedIdx]}×
-            </T>
-          </Press>
-          <Press onPress={() => setSubIdx((i) => (i + 1) % SUB_MODES.length)} accessibilityLabel={t("Phụ đề: {mode}", { mode: t(SUB_MODES[subIdx]) })} style={s.ctrlChip}>
-            <T f="sansSB" numberOfLines={1} style={{ fontSize: 12, color: C.cream }}>
-              {t(SUB_MODES[subIdx])}
-            </T>
-          </Press>
-          {Platform.OS === "web" && (
-            <Press accessibilityLabel={t("Toàn màn hình")} onPress={() => playerRef.current?.fullscreen?.()} style={{ width: 24, height: 24, alignItems: "center", justifyContent: "center" }}>
-              <Maximize size={16} color={C.cream} />
+        <View
+          style={[s.bar, full && { position: "absolute", left: web ? 0 : insets.left, right: web ? 0 : insets.right, bottom: web ? 0 : insets.bottom, paddingBottom: 6 }]}
+          onLayout={(e) => {
+            barBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height;
+            if (full) setBarH(e.nativeEvent.layout.height);
+          }}
+        >
+          <View style={s.controls}>
+            <Press onPress={togglePlay} disabled={!ready} accessibilityLabel={playing ? t("Tạm dừng") : t("Phát")} style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}>
+              {playing ? <Pause size={20} color={C.cream} fill={C.cream} /> : <Play size={20} color={C.cream} fill={C.cream} />}
             </Press>
-          )}
+            <T f="sansM" style={s.ctrlText}>
+              {fmtTime(time)}
+            </T>
+            <Scrubber pct={pct} disabled={!ready} onSeek={(f) => seek(Math.round(f * video.duration))} />
+            <T f="sansM" style={s.ctrlText}>
+              {fmtTime(video.duration)}
+            </T>
+            {gearBtn}
+            {fsBtn}
+          </View>
+          {!full && <Holes style={{ left: 10, right: 10, bottom: 5, height: 7 }} />}
         </View>
+        {full && menuEl}
       </View>
 
       {/* transcript area */}
@@ -437,6 +592,9 @@ function Watch({ video, startParam }) {
         {/* sentence analysis sheet (MH-06) */}
         {sheet && <AnalysisSheet line={line} areaH={areaH.current} vw={vw} onClose={closeSheet} mkSaved={mkSaved} sentenceItem={sentenceItem} isSaved={isSaved} toggleSaved={toggleSaved} />}
       </View>
+
+      {/* speed / subtitle picker, dropped under its chip (inside the box when full screen) */}
+      {!full && menuEl}
     </View>
   );
 }
@@ -566,13 +724,22 @@ function Row({ k, v, last }) {
 }
 
 const s = StyleSheet.create({
-  band: { backgroundColor: C.plum, paddingVertical: 16 },
-  vid: { alignSelf: "center", height: VID_H, overflow: "hidden", borderRadius: 4, backgroundColor: "#000" },
+  vid: { overflow: "hidden", backgroundColor: "#000" },
+  // above the WebView on Android too (elevation), so YouTube never receives a touch
+  shield: { alignItems: "center", justifyContent: "center", zIndex: 10, elevation: 10 },
+  bar: { backgroundColor: C.plum, paddingBottom: 18 },
   bigPlay: { width: 56, height: 56, borderRadius: 28, borderWidth: 2.5, borderColor: C.cream, backgroundColor: "rgba(30,15,21,0.35)", alignItems: "center", justifyContent: "center" },
+  fullSub: { position: "absolute", left: 24, right: 24, bottom: 14, zIndex: 12, elevation: 12, alignItems: "center", gap: 2 },
+  fullSubText: { textAlign: "center", color: C.cream, backgroundColor: "rgba(30,15,21,0.72)", paddingHorizontal: 8, borderRadius: 4 },
   pausedBadge: { position: "absolute", left: 8, top: 8, zIndex: 20, height: 26, flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 13, backgroundColor: "rgba(30,15,21,0.8)", paddingHorizontal: 10 },
-  controls: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingBottom: 4, paddingTop: 10 },
+  controls: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 6, paddingTop: 8 },
   ctrlText: { fontSize: 12.5, color: C.cream },
-  ctrlChip: { height: 24, justifyContent: "center", borderRadius: 5, borderWidth: 1.2, borderColor: C.cream, paddingHorizontal: 6 },
+  ctrlBtn: { width: 30, height: 30, borderRadius: 7, alignItems: "center", justifyContent: "center" },
+  strip: { height: 19, backgroundColor: C.plum },
+  menu: { position: "absolute", zIndex: 31, width: MENU_W, borderRadius: 12, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, padding: 6, ...shadowFloat, elevation: 31 },
+  menuHead: { fontSize: 12, letterSpacing: 0.4, color: C.plumMute, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 4, paddingBottom: 4 },
+  menuBack: { borderBottomWidth: 1, borderBottomColor: C.line, borderRadius: 0, marginBottom: 4 },
+  menuItem: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 8, paddingHorizontal: 10 },
   searchBox: { height: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12 },
   line: { flexDirection: "row", gap: 8, borderRadius: 10, paddingVertical: 9, paddingLeft: 8, paddingRight: 12 },
   saveBtn: { height: 50, width: 52, alignItems: "center", justifyContent: "center", borderRadius: 10, borderWidth: 1.5, borderColor: C.plum },

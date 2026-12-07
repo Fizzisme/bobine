@@ -10,6 +10,11 @@ import { C, IMG, RATIO, shadowFloat } from "./src/theme";
 import { Press, T } from "./src/components/ui";
 import Navigation from "./src/navigation";
 import StreakCelebration from "./src/components/StreakCelebration";
+import { useImmersive } from "./src/lib/immersive";
+import * as ScreenOrientation from "expo-screen-orientation";
+
+// portrait everywhere; the video player turns the screen to landscape for its full-screen mode
+if (Platform.OS !== "web") ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
 
 export default function App() {
   const [fontsLoaded] = useFonts({
@@ -26,20 +31,25 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <StoreProvider>
-        <StatusBar style="dark" />
+        <Bar />
         <Shell fontsLoaded={fontsLoaded} />
       </StoreProvider>
     </SafeAreaProvider>
   );
 }
 
+function Bar() {
+  return <StatusBar style="dark" hidden={useImmersive()} />;
+}
+
 /** Full screen on a phone; on web the app sits in a 430px-wide column like the web version's phone frame. */
 function Shell({ fontsLoaded }) {
   const { ready, toast, hideToast } = useStore();
   const insets = useSafeAreaInsets();
+  const immersive = useImmersive(); // full-screen video: no status-bar gap
   return (
     <View style={s.outer}>
-      <View style={[s.app, { paddingTop: insets.top }]}>
+      <View style={[s.app, { paddingTop: immersive ? 0 : insets.top }]}>
         {ready && fontsLoaded ? (
           <>
             <Navigation />

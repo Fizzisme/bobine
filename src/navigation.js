@@ -16,6 +16,7 @@ import StartScreen from "./screens/StartScreen";
 import HomeScreen from "./screens/HomeScreen";
 import ExploreScreen from "./screens/ExploreScreen";
 import WatchScreen from "./screens/WatchScreen";
+import { useImmersive } from "./lib/immersive";
 import FlashcardsScreen from "./screens/FlashcardsScreen";
 import ReviewScreen from "./screens/ReviewScreen";
 import ResultScreen from "./screens/ResultScreen";
@@ -93,6 +94,7 @@ const NAV = [
 function Nav({ state, navigation }) {
   const insets = useSafeAreaInsets();
   useStore(); // re-render the tab labels when the app language changes
+  if (useImmersive()) return null; // full-screen video
   return (
     <View accessibilityRole="tablist" style={[s.nav, { height: 70 + insets.bottom, paddingBottom: insets.bottom }]}>
       {NAV.map((item, i) => (
