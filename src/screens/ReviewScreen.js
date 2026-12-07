@@ -68,8 +68,7 @@ function Review() {
     setAnswers(next);
     advance(next);
   };
-
-  const common = { card, onAnswer: answer, onSkip: skip, onPrev: idx > 0 ? () => setIdx(idx - 1) : undefined };
+  const common = { card, onAnswer: answer };
 
   return (
     <View style={{ flex: 1 }}>
@@ -133,7 +132,7 @@ function CardChips({ card }) {
   );
 }
 
-function FlipStep({ card, onAnswer, onSkip, onPrev }) {
+function FlipStep({ card, onAnswer }) {
   const { vw } = useVW();
   const [back, setBack] = useState(false);
   const rot = useRef(new Animated.Value(0)).current;
@@ -143,9 +142,14 @@ function FlipStep({ card, onAnswer, onSkip, onPrev }) {
     setBack(!back);
     Animated.timing(rot, { toValue: to, duration: FLIP_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
   };
-  const big = card.text.length > 12;
-  const frontSize = big ? clamp(30, vw(9), 44) : clamp(64, vw(23), 88);
-  const backSize = big ? clamp(28, vw(8), 38) : clamp(52, vw(17), 66);
+  // size by length so a long word (e.g. "reservation") still fits the card on one line
+  const n = card.text.length;
+  const frontSize = n <= 6 ? clamp(52, vw(16), 64) : n <= 10 ? clamp(40, vw(12), 50) : clamp(30, vw(9), 40);
+  const backSize = n <= 6 ? clamp(44, vw(13), 52) : n <= 10 ? clamp(34, vw(10), 42) : clamp(28, vw(8), 36);
+  // a single word stays on one line (shrinks if still too wide) with room for descenders (y, g, p)
+  const oneWord = !card.text.includes(" ");
+  const fit = oneWord ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 } : {};
+  const lh = oneWord ? 1.35 : 1.25; // phrases too: 1.1 clips descenders (y, g, p) on Android
   const hint = (label) => (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
       <RotateCcw size={16} color={C.plumMute} />
@@ -162,7 +166,7 @@ function FlipStep({ card, onAnswer, onSkip, onPrev }) {
               <View style={{ position: "absolute", left: 24, top: 18 }}>
                 <CardChips card={card} />
               </View>
-              <T f="dispB" tight style={{ textAlign: "center", fontSize: frontSize, lineHeight: frontSize * 1.1 }}>
+              <T f="dispB" tight style={{ alignSelf: "stretch", textAlign: "center", fontSize: frontSize, lineHeight: frontSize * lh }} {...fit}>
                 {card.text}
               </T>
               <Speak text={card.text} size={54} />
@@ -175,7 +179,7 @@ function FlipStep({ card, onAnswer, onSkip, onPrev }) {
             <Scallop style={s.card}>
               <ScrollView contentContainerStyle={{ alignItems: "center", gap: 6, paddingHorizontal: 28, paddingVertical: 16 }}>
                 <CardChips card={card} />
-                <T f="dispB" tight style={{ textAlign: "center", fontSize: backSize, lineHeight: backSize * 1.1 }}>
+                <T f="dispB" tight style={{ alignSelf: "stretch", textAlign: "center", fontSize: backSize, lineHeight: backSize * lh }} {...fit}>
                   {card.text}
                 </T>
                 {card.ipa && <T style={{ fontSize: 22 }}>/{card.ipa}/</T>}
@@ -200,20 +204,8 @@ function FlipStep({ card, onAnswer, onSkip, onPrev }) {
           </Pressable>
         </Animated.View>
       </FlipIn>
-      {!back ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <Mascot />
-          <Btn v="out" style={{ flex: 1 }} disabled={!onPrev} onPress={onPrev}>
-            {t("Thẻ trước")}
-          </Btn>
-          <Btn v="out" style={{ flex: 1 }} onPress={onSkip}>
-            {t("Bỏ qua")}
-          </Btn>
-        </View>
-      ) : (
-        // Anki-style answer: how well it was remembered decides when the card comes back (shown under each label)
-        <RateButtons card={card} onAnswer={onAnswer} />
-      )}
+      {/* Anki-style answer, shown from the start: how well it was remembered decides when the card comes back (shown under each label) */}
+      <RateButtons card={card} onAnswer={onAnswer} />
     </>
   );
 }

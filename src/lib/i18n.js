@@ -167,7 +167,6 @@ const EN = {
   "ngạc nhiên": "surprised",
   "nhanh chóng": "quickly",
   "Chạm để lật thẻ": "Tap to flip",
-  "Thẻ trước": "Previous",
   "Bỏ qua": "Skip",
   "Ôn lại": "Review again",
   "Đã nhớ": "Got it",
