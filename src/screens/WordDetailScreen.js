@@ -1,9 +1,10 @@
-import { Image, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ChevronLeft, Film as FilmIcon, Video } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Btn, Header, IconBtn, Press, Speak, T, TChip, clamp, useVW } from "../components/ui";
 import Clip from "../components/Clip";
+import { STAGE_LABEL, fmtDue, isDue, srsOf, stageOf } from "../lib/srs";
 import { fmtTime, useStore } from "../lib/store";
 import { useBack, useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
@@ -14,7 +15,7 @@ export default function WordDetailScreen({ route }) {
   const goBack = useBack();
   const { vw } = useVW();
   const insets = useSafeAreaInsets(); // no tab bar on this page: keep the bottom button clear of the system bar
-  const { saved } = useStore();
+  const { saved, now } = useStore();
   const item = saved.find((x) => x.id === id);
 
   const back = (
@@ -99,6 +100,30 @@ export default function WordDetailScreen({ route }) {
           <T style={{ marginTop: 4, fontSize: 16 }}>{item.sentenceVi}</T>
         </View>
 
+        {/* lịch ôn: where this card is in its review schedule */}
+        <View accessibilityLabel={t("Lịch ôn")} style={st.card}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: STAGE_DOT[stageOf(item)] }} />
+            <T f="sansSB" style={{ fontSize: 13, color: STAGE_DOT[stageOf(item)] }}>
+              {t(STAGE_LABEL[stageOf(item)])}
+            </T>
+          </View>
+          <View style={{ marginTop: 8, flexDirection: "row" }}>
+            {[
+              [t("Lần ôn tới"), fmtDue(item, now)],
+              [t("Đã ôn"), t("{n} lần", { n: srsOf(item).reps })],
+              [t("Đã quên"), t("{n} lần", { n: srsOf(item).lapses })],
+            ].map(([k, v], i) => (
+              <View key={k} style={[{ flex: 1, paddingHorizontal: 10 }, i > 0 && { borderLeftWidth: 1, borderLeftColor: C.line }, i === 0 && { paddingLeft: 0 }]}>
+                <T style={{ fontSize: 12, color: C.plumMute }}>{k}</T>
+                <T f="dispSB" style={{ fontSize: 18, color: i === 0 && isDue(item, now) ? C.terra : C.plum }}>
+                  {v}
+                </T>
+              </View>
+            ))}
+          </View>
+        </View>
+
         {/* the clip above is just this line; this opens the whole video, already at this line */}
         <View style={{ flex: 1, minHeight: 8 }} />
         <Btn v="out" block onPress={() => go(`/watch/${item.videoId}?t=${item.time}`)} style={{ gap: 8 }} textStyle={{ fontSize: 19 }}>
@@ -110,3 +135,8 @@ export default function WordDetailScreen({ route }) {
     </View>
   );
 }
+
+const STAGE_DOT = { new: C.apricot, learn: C.terra, review: C.plum2, mature: C.ok };
+const st = StyleSheet.create({
+  card: { borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14, paddingVertical: 12 },
+});

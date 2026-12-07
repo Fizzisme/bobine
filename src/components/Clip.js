@@ -24,7 +24,8 @@ export const clipEnd = (videoId, start) => {
  * One line of a video, cut out on its own: it plays from the line's start to the next line's start and stops there,
  * and its scrubber only covers that piece (shown as 0:00 → its length). Used on the back of a flashcard and on a
  * notebook item's page.
- * - `autoPlay`: play once by itself the first time `active` is true (flashcard back); turning `active` off pauses.
+ * - `autoPlay`: play once by itself the first time `active` is true; turning `active` off (flashcard flipped back to its
+ *   front) always pauses, so no sound plays behind the card.
  * - tap the picture: play / pause; at the end it shows ↻ and plays the line again from its start.
  */
 export default function Clip({ videoId, start, thumb, active = true, autoPlay = false, style }) {
@@ -66,7 +67,7 @@ export default function Clip({ videoId, start, thumb, active = true, autoPlay = 
     if (active && autoPlay && !played.current) {
       played.current = true;
       play();
-    } else if (!active && want.current) pause();
+    } else if (!active && phase !== "idle") pause(phase === "done" ? "done" : "paused");
   }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // follow the player while it plays, and stop at the end of the line
@@ -110,7 +111,17 @@ export default function Clip({ videoId, start, thumb, active = true, autoPlay = 
               ready.current = true;
               if (want.current) go();
             }}
-            onPlaying={(on) => on && want.current && setPhase("playing")}
+            // keep the UI in step with the real player: if it starts when nobody asked (a pause tapped while it was
+            // still loading, or the card already flipped away), stop it at once so no sound leaks out
+            onPlaying={(on) => {
+              if (on) {
+                if (want.current) setPhase("playing");
+                else ref.current?.pause();
+              } else if (want.current) {
+                want.current = false;
+                setPhase("paused");
+              }
+            }}
             onAd={setAd}
           />
         )}

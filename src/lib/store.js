@@ -3,6 +3,7 @@ import { authenticate, registerAccount } from "./auth";
 import { BASE_SAVED, WEEK_SEED, fixSentence, seedSaved } from "./data";
 import { initStorage, profileRepository, progressRepository, savedWordRepository, settingsRepository, storage, userRepository } from "./db";
 import { setLang, t } from "./i18n";
+import { DAY, isDue, schedule, withSrs } from "./srs";
 
 const KEY = "bobine:v2";
 /** App language is a device preference (not per account), so it lives under its own key. */
@@ -42,7 +43,14 @@ const defaults = () => ({
   streak: { count: 0, last: null },
   /** streak number to celebrate on screen (set by the daily check-in), null when nothing to show */
   streakCelebrate: null,
+  /** dev tool: days added to the clock, to watch the review schedule move without waiting (0 = real time) */
+  dayOffset: 0,
 });
+
+/** "Now" for the review schedule: the real clock plus the dev time-travel offset. */
+const nowOf = (s) => Date.now() + (s.dayOffset || 0) * DAY;
+/** Notebook items as stored: right sentence (fixSentence) and a review schedule (withSrs). */
+const prepSaved = (list, now = Date.now()) => list.map((x) => withSrs(fixSentence(x), now));
 
 /** State of a signed-in account, read from the mock tables. */
 function accountState(user) {
@@ -63,7 +71,7 @@ function accountState(user) {
     readNotifs,
     streak: streak ?? (id === DEMO_USER_ID ? demoStreak() : { count: 0, last: null }),
     settings: { showEn, showVi, autoPause, remind, remindAt },
-    saved: savedWordRepository.findByUserId(id).map(fixSentence),
+    saved: prepSaved(savedWordRepository.findByUserId(id)),
     progress: Object.fromEntries(progressRepository.findByUserId(id).map((p) => [p.videoId, p.seconds])),
   };
 }
@@ -80,7 +88,7 @@ function saveAccount(s) {
 }
 
 /** State of a visitor without an account. */
-const guestState = () => ({ ...defaults(), saved: seedSaved() });
+const guestState = () => ({ ...defaults(), saved: prepSaved(seedSaved()) });
 
 const Ctx = createContext(null);
 
@@ -111,13 +119,13 @@ export function StoreProvider({ children }) {
         if (raw) {
           const stored = JSON.parse(raw);
           next = { ...next, ...stored };
-          next.saved = (next.saved ?? []).map(fixSentence);
+          next.saved = prepSaved(next.saved ?? [], nowOf(next));
           // states saved before streaks existed: take the account's streak from its profile
           if (next.user && !stored.streak) next.streak = accountState(next.user).streak;
         }
-        else next.saved = seedSaved();
+        else next.saved = prepSaved(seedSaved());
       } catch {
-        next.saved = seedSaved();
+        next.saved = prepSaved(seedSaved());
       }
       setState(next);
       const savedLang = storage.getItem(LANG_KEY);
@@ -161,7 +169,7 @@ export function StoreProvider({ children }) {
   }, []);
 
   const save = useCallback((item) => {
-    const stamped = { ...item, savedAt: item.savedAt || Date.now() };
+    const stamped = withSrs({ ...item, savedAt: item.savedAt || Date.now() }, Date.now());
     setState((s) => (s.saved.some((x) => x.id === stamped.id) ? s : { ...s, saved: [stamped, ...s.saved] }));
   }, []);
 
@@ -183,7 +191,8 @@ export function StoreProvider({ children }) {
       toast,
       hideToast,
       baseSaved: BASE_SAVED,
-      dueCards: state.saved.filter((x) => x.due),
+      now: nowOf(state),
+      dueCards: state.saved.filter((x) => isDue(x, nowOf(state))),
       isSaved: (id) => state.saved.some((x) => x.id === id),
       save,
       unsave,
@@ -215,21 +224,38 @@ export function StoreProvider({ children }) {
       markAllRead: (ids) => setState((s) => ({ ...s, readNotifs: [...new Set([...s.readNotifs, ...ids])] })),
       setReviewMode: (m) => setState((s) => ({ ...s, reviewMode: m })),
       startSession: (mode, ids) => setState((s) => ({ ...s, session: { mode, ids } })),
+      /**
+       * answers: id → "again" | "hard" | "good" | "easy" (quiz / fill send true / false = good / again).
+       * Skipped cards have no answer and keep their schedule.
+       */
       finishSession: (answers) =>
         setState((s) => {
-          const ids = s.session?.ids ?? Object.keys(answers);
-          const wrongIds = ids.filter((id) => !answers[id]);
+          const now = nowOf(s);
+          const rated = Object.fromEntries(Object.entries(answers).map(([id, a]) => [id, a === true ? "good" : a === false ? "again" : a]));
+          const ids = Object.keys(rated);
+          const againIds = ids.filter((id) => rated[id] === "again");
+          const counts = { again: 0, hard: 0, good: 0, easy: 0 };
+          ids.forEach((id) => (counts[rated[id]] += 1));
           const week = [...s.week];
-          const today = (new Date().getDay() + 6) % 7; // Monday = 0
+          const today = (new Date(now).getDay() + 6) % 7; // Monday = 0
           week[today] = Math.min(100, week[today] + 12);
           return {
             ...s,
             week,
-            saved: s.saved.map((x) => (answers[x.id] ? { ...x, due: false } : x)),
-            result: { total: ids.length, correct: ids.length - wrongIds.length, wrongIds, mode: s.session?.mode ?? "mix" },
+            saved: s.saved.map((x) => (rated[x.id] ? schedule(x, rated[x.id], now) : x)),
+            result: {
+              total: ids.length,
+              correct: ids.length - againIds.length,
+              wrongIds: againIds,
+              skipped: (s.session?.ids.length ?? ids.length) - ids.length,
+              counts,
+              mode: s.session?.mode ?? "mix",
+            },
           };
         }),
-      resetDue: () => setState((s) => ({ ...s, saved: s.saved.map((x) => ({ ...x, due: true })) })),
+      /* dev: move the clock a day forward / back to real time, to watch cards come due */
+      devNextDay: () => setState((s) => ({ ...s, dayOffset: (s.dayOffset || 0) + 1 })),
+      devRealTime: () => setState((s) => ({ ...s, dayOffset: 0 })),
     }),
     [state, ready, lang, changeLang, toast, hideToast, save, unsave, showToast],
   );

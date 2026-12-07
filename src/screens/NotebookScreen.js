@@ -6,7 +6,8 @@ import { C, IMG, RATIO } from "../theme";
 import { Body, Film, Header, Holes, Press, SearchField, T, TChip, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
 import { POS_FILTERS, normalize, posOf } from "../lib/data";
-import { fmtSaved, useStore } from "../lib/store";
+import { useStore } from "../lib/store";
+import { fmtDue, isDue, stageOf } from "../lib/srs";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 
@@ -21,7 +22,7 @@ const CHIP = { word: "Từ", phrase: "Cụm từ", sentence: "Câu" };
 export default function NotebookScreen() {
   const go = useGo();
   const { vw } = useVW();
-  const { user, saved, unsave } = useStore();
+  const { user, saved, unsave, now } = useStore();
   const [q, setQ] = useState("");
   const [tab, setTab] = useState("all");
   // word-class filter: only under "Từ" and "Cụm từ" (a whole sentence has no word class, and "Tất cả" mixes kinds)
@@ -120,7 +121,10 @@ export default function NotebookScreen() {
                     <View style={{ marginTop: 2, flexDirection: "row", alignItems: "center", gap: 6 }}>
                       <TChip>{t(CHIP[x.kind])}</TChip>
                       {posOf(x) && posOf(x) !== "Từ vựng" && <TChip style={{ backgroundColor: C.apricot }}>{t(posOf(x))}</TChip>}
-                      <T style={{ fontSize: 12.5, color: C.plumMute }}>{fmtSaved(x.savedAt)}</T>
+                      {/* when it's next reviewed (lịch ôn): due today stands out in terra */}
+                      <T f={isDue(x, now) ? "sansSB" : "sans"} numberOfLines={1} style={{ flexShrink: 1, fontSize: 12.5, color: isDue(x, now) ? C.terra : C.plumMute }}>
+                        {stageOf(x) === "mature" ? `${t("Đã thuộc")} · ${fmtDue(x, now)}` : `${t("Ôn")}: ${fmtDue(x, now)}`}
+                      </T>
                     </View>
                   </View>
                 </Press>

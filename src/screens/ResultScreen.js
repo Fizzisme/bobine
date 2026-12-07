@@ -4,13 +4,15 @@ import { C, IMG, RATIO } from "../theme";
 import { Btn, Header, Holes, T, Ticket, clamp, useVW } from "../components/ui";
 import { Spark } from "../components/icons";
 import { useStore } from "../lib/store";
+import { RATINGS, RATING_LABEL, forecast } from "../lib/srs";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 
 export default function ResultScreen() {
   const go = useGo();
   const { vw, vh } = useVW();
-  const { result, startSession } = useStore();
+  const { result, startSession, saved, now } = useStore();
+  const tomorrow = forecast(saved, now, 2)[1];
 
   useEffect(() => {
     if (!result) go("/flashcards");
@@ -69,6 +71,27 @@ export default function ResultScreen() {
             </T>
           )}
         </Ticket>
+        {result.counts && (
+          // how each card was rated, and what that means for tomorrow
+          <View style={{ alignSelf: "stretch", gap: 8 }}>
+            <View style={{ flexDirection: "row", gap: 6 }}>
+              {RATINGS.map((r) => (
+                <View key={r} style={{ flex: 1, alignItems: "center", borderRadius: 10, paddingVertical: 6, backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.line }}>
+                  <T f="dispB" style={{ fontSize: 22, color: RATE_FG[r] }}>
+                    {result.counts[r]}
+                  </T>
+                  <T f="sansM" style={{ fontSize: 12.5, color: C.plum2 }}>
+                    {t(RATING_LABEL[r])}
+                  </T>
+                </View>
+              ))}
+            </View>
+            <T style={{ textAlign: "center", fontSize: 14, color: C.plum2 }}>
+              {result.skipped ? `${t("Bỏ qua {n} thẻ", { n: result.skipped })} · ` : ""}
+              {t("Ngày mai có {n} thẻ cần ôn", { n: tomorrow })}
+            </T>
+          </View>
+        )}
         <View style={{ marginTop: 4, gap: 10, alignSelf: "stretch" }}>
           {wrong > 0 && (
             <Btn v="plum" block onPress={redo}>
@@ -83,3 +106,5 @@ export default function ResultScreen() {
     </ScrollView>
   );
 }
+
+const RATE_FG = { again: C.bad, hard: C.plum, good: C.terra, easy: C.ok };

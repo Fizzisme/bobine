@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, ChevronUp, Film, Globe, RefreshCw, Wrench } from "lucide-react-native";
 import { C, shadowFloat } from "../theme";
 import { Btn, IconBtn, Press, Radio, Switch, T } from "../components/ui";
@@ -9,7 +10,8 @@ import { t } from "../lib/i18n";
 
 export default function SettingsScreen() {
   const back = useBack();
-  const { settings: st, setSettings, lang, setLanguage, user, devResetNotifs, devReplayCheckIn, showToast } = useStore();
+  const insets = useSafeAreaInsets(); // no tab bar here: keep the last rows clear of the system bar
+  const { settings: st, setSettings, lang, setLanguage, user, devResetNotifs, devReplayCheckIn, devNextDay, devRealTime, dayOffset, dueCards, showToast } = useStore();
   const [picker, setPicker] = useState(false);
 
   return (
@@ -22,7 +24,7 @@ export default function SettingsScreen() {
           {t("Cài đặt học tập")}
         </T>
       </View>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16, paddingBottom: 24, paddingTop: 10 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16, paddingBottom: 24 + insets.bottom, paddingTop: 10 }}>
         <Section icon={<Globe size={24} color={C.plum} />} title={t("Ngôn ngữ")}>
           {[
             { v: "vi", t: "Tiếng Việt" },
@@ -103,6 +105,9 @@ export default function SettingsScreen() {
               {[
                 { label: t("Đánh dấu thông báo là chưa đọc"), run: devResetNotifs, done: t("Đã đặt lại thông báo") },
                 { label: t("Điểm danh lại hôm nay"), run: devReplayCheckIn },
+                // fake the clock a day ahead, so cards scheduled for tomorrow come due (lịch ôn kiểu Anki)
+                { label: dayOffset ? t("Tua lịch ôn thêm 1 ngày (đang +{n})", { n: dayOffset }) : t("Tua lịch ôn sang ngày mai"), run: devNextDay, done: t("Đã tua thêm 1 ngày") },
+                ...(dayOffset ? [{ label: t("Về thời gian thực"), run: devRealTime, done: t("Đã về thời gian thực") }] : []),
               ].map((o, i) => (
                 <Pressable
                   key={o.label}
