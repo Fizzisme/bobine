@@ -5,13 +5,15 @@ import { Btn, Header, Holes, T, Ticket, clamp, useVW } from "../components/ui";
 import { Spark } from "../components/icons";
 import { useStore } from "../lib/store";
 import { RATINGS, RATING_LABEL, forecast } from "../lib/srs";
+import { doneOn } from "../lib/stats";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 
 export default function ResultScreen() {
   const go = useGo();
   const { vw, vh } = useVW();
-  const { result, startSession, saved, now } = useStore();
+  const { result, startSession, saved, now, log, goalCards } = useStore();
+  const today = doneOn(log, now);
   const tomorrow = forecast(saved, now, 2)[1];
 
   useEffect(() => {
@@ -89,6 +91,9 @@ export default function ResultScreen() {
             <T style={{ textAlign: "center", fontSize: 14, color: C.plum2 }}>
               {result.skipped ? `${t("Bỏ qua {n} thẻ", { n: result.skipped })} · ` : ""}
               {t("Ngày mai có {n} thẻ cần ôn", { n: tomorrow })}
+            </T>
+            <T f="sansSB" style={{ textAlign: "center", fontSize: 14, color: today >= goalCards ? C.ok : C.terra }}>
+              {today >= goalCards ? t("Đạt mục tiêu hôm nay: {a}/{b} thẻ", { a: today, b: goalCards }) : t("Mục tiêu hôm nay: {a}/{b} thẻ", { a: today, b: goalCards })}
             </T>
           </View>
         )}

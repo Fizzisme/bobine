@@ -5,6 +5,7 @@ import { Bookmark, ChevronRight, Clapperboard, Flame, LogOut, Settings, X } from
 import { C, IMG } from "../theme";
 import { Header, Holes, Press, T } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
+import ProgressStats from "../components/ProgressStats";
 import { useStore } from "../lib/store";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
@@ -84,6 +85,8 @@ export default function ProfileScreen() {
             </Press>
           </View>
         </View>
+
+        <ProgressStats />
 
         <View>
           <T f="dispSB" style={{ marginBottom: 12, fontSize: 24, lineHeight: 28 }}>

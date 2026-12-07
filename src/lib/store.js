@@ -15,6 +15,25 @@ export const dayKey = (ago = 0) => {
   d.setDate(d.getDate() - ago);
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 };
+/** dayKey of a timestamp (the review clock can run ahead of the real one in dev). */
+export const keyOf = (ts) => {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+};
+/**
+ * Demo history of reviews: dayKey → { done: cards rated, right: not "again" }, for the last 30 days.
+ * The last 6 days match the demo streak; today is part-way to the 20-card goal.
+ */
+const seedLog = () => {
+  const log = {};
+  for (let i = 1; i <= 30; i++) {
+    if (i > 6 && (i * 7) % 5 === 0) continue; // a few days off before the streak
+    const done = 8 + ((i * 13) % 19); // 8…26
+    log[dayKey(i)] = { done, right: Math.round(done * (0.74 + ((i * 11) % 17) / 100)) };
+  }
+  log[dayKey(0)] = { done: 8, right: 7 };
+  return log;
+};
 /** Demo account starts on a 6-day streak that ended yesterday, so its first visit today makes it 7. */
 const DEMO_USER_ID = "u1";
 const demoStreak = () => ({ count: 6, last: dayKey(1) });
@@ -43,6 +62,10 @@ const defaults = () => ({
   streak: { count: 0, last: null },
   /** streak number to celebrate on screen (set by the daily check-in), null when nothing to show */
   streakCelebrate: null,
+  /** daily goal: cards to review per day */
+  goalCards: 20,
+  /** reviews per day (see seedLog) — feeds "Mục tiêu hôm nay", "Tỉ lệ nhớ" */
+  log: {},
   /** dev tool: days added to the clock, to watch the review schedule move without waiting (0 = real time) */
   dayOffset: 0,
 });
@@ -57,7 +80,7 @@ function accountState(user) {
   const base = { ...defaults(), user, started: true };
   const id = userRepository.findByEmail(user.email)?.id;
   if (!id) return base;
-  const { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs = [], streak } = profileRepository.findByUserId(id);
+  const { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs = [], streak, goalCards = 20, log } = profileRepository.findByUserId(id);
   const { showEn, showVi, autoPause, remind, remindAt } = settingsRepository.findByUserId(id);
   return {
     ...base,
@@ -69,6 +92,8 @@ function accountState(user) {
     lastVideo,
     week,
     readNotifs,
+    goalCards,
+    log: log ?? seedLog(),
     streak: streak ?? (id === DEMO_USER_ID ? demoStreak() : { count: 0, last: null }),
     settings: { showEn, showVi, autoPause, remind, remindAt },
     saved: prepSaved(savedWordRepository.findByUserId(id)),
@@ -80,8 +105,8 @@ function accountState(user) {
 function saveAccount(s) {
   const userId = s.user && userRepository.findByEmail(s.user.email)?.id;
   if (!userId) return;
-  const { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs, streak } = s;
-  profileRepository.update(userId, { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs, streak });
+  const { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs, streak, goalCards, log } = s;
+  profileRepository.update(userId, { level, interests, goal, dailyMin, onboarded, lastVideo, week, readNotifs, streak, goalCards, log });
   settingsRepository.update(userId, s.settings);
   savedWordRepository.replaceByUserId(userId, s.saved.map((w) => ({ ...w, userId })));
   Object.entries(s.progress).forEach(([videoId, seconds]) => progressRepository.upsert({ userId, videoId, seconds }));
@@ -122,6 +147,8 @@ export function StoreProvider({ children }) {
           next.saved = prepSaved(next.saved ?? [], nowOf(next));
           // states saved before streaks existed: take the account's streak from its profile
           if (next.user && !stored.streak) next.streak = accountState(next.user).streak;
+          // states saved before review stats existed: give the account its demo history
+          if (next.user && !stored.log) next.log = seedLog();
         }
         else next.saved = prepSaved(seedSaved());
       } catch {
@@ -236,12 +263,16 @@ export function StoreProvider({ children }) {
           const againIds = ids.filter((id) => rated[id] === "again");
           const counts = { again: 0, hard: 0, good: 0, easy: 0 };
           ids.forEach((id) => (counts[rated[id]] += 1));
+          const day = keyOf(now);
+          const was = s.log?.[day] ?? { done: 0, right: 0 };
+          const log = { ...s.log, [day]: { done: was.done + ids.length, right: was.right + ids.length - againIds.length } };
           const week = [...s.week];
           const today = (new Date(now).getDay() + 6) % 7; // Monday = 0
           week[today] = Math.min(100, week[today] + 12);
           return {
             ...s,
             week,
+            log,
             saved: s.saved.map((x) => (rated[x.id] ? schedule(x, rated[x.id], now) : x)),
             result: {
               total: ids.length,

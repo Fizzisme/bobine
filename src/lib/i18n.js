@@ -445,6 +445,28 @@ const EN = {
   "Tên của bạn": "Your name",
   "Ít nhất 8 ký tự": "At least 8 characters",
   "Nhập lại mật khẩu": "Re-enter password",
+  // progress stats & daily goal
+  "Tiến độ": "Progress",
+  "Mục tiêu hôm nay": "Today's goal",
+  "Mục tiêu mỗi ngày": "Daily goal",
+  "Đổi mục tiêu mỗi ngày": "Change daily goal",
+  "Đổi": "Change",
+  "Số thẻ bạn muốn ôn mỗi ngày": "Cards you want to review each day",
+  "{n} thẻ / ngày": "{n} cards / day",
+  "Chăm chỉ": "Serious",
+  "Tăng tốc": "Intense",
+  "Đạt mục tiêu hôm nay rồi! Ôn thêm thì càng nhớ lâu.": "Goal reached today! Extra reviews make it stick even longer.",
+  "Còn {n} thẻ nữa là đạt mục tiêu.": "{n} more cards to reach your goal.",
+  "7 ngày qua: đạt mục tiêu {n}/7 ngày": "Last 7 days: goal met on {n}/7",
+  "Từ đã thuộc": "Words learned",
+  "trên {n} từ": "of {n} words",
+  "Tỉ lệ nhớ": "Recall rate",
+  "khi ôn, 30 ngày": "in reviews, 30 days",
+  "Thẻ đã ôn": "Cards reviewed",
+  "trong 30 ngày": "in 30 days",
+  "Độ thuộc từ": "How well you know them",
+  "Đạt mục tiêu hôm nay: {a}/{b} thẻ": "Today's goal reached: {a}/{b} cards",
+  "Mục tiêu hôm nay: {a}/{b} thẻ": "Today's goal: {a}/{b} cards",
 };
 
 /** Translate a Vietnamese UI string into the current language, filling {placeholders} from `vars`. */
