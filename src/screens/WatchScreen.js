@@ -164,8 +164,12 @@ function Watch({ video, startParam }) {
     resumeAfter.current = false;
     if (playing) pause();
     else {
-      if (clock.get() >= video.duration - 0.5) seek(0);
-      play();
+      if (clock.get() >= video.duration - 0.5) {
+        // replay from the end: let the seek land first — a play that arrives before it leaves the player paused at 0
+        seek(0);
+        setPlaying(true);
+        setTimeout(play, 400);
+      } else play();
     }
   };
 
