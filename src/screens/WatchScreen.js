@@ -1,10 +1,11 @@
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Animated, BackHandler, Image, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, Maximize, Minimize, Pause, Play, ScrollText, Search, Underline, Volume2, X } from "lucide-react-native";
-import { C, F, TAG, shadowFloat, shadowSheet } from "../theme";
+import { C, F, TAG, shadowFloat } from "../theme";
 import { Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import YTPlayer from "../components/YTPlayer";
 import ScriptWheel from "../components/ScriptWheel";
+import AnalysisSheet from "../components/AnalysisSheet";
 import { getVideo, lookup, normalize, stripWord } from "../lib/data";
 import { lookupRemote } from "../lib/lookup";
 import { speak } from "../lib/speech";
@@ -46,7 +47,7 @@ export default function WatchScreen({ route }) {
 
 function Watch({ video, startParam }) {
   const go = useGo();
-  const { width: frameW, vw } = useVW();
+  const { width: frameW } = useVW();
   const { user, settings, progress, setProgress, save, unsave, isSaved, showToast, saved, addContext, removeContext } = useStore();
 
   const [startT] = useState(() => {
@@ -181,8 +182,10 @@ function Watch({ video, startParam }) {
     }
   };
   const openSheet = () => {
-    closeLook();
-    resumeAfter.current = playing;
+    // not closeLook(): that would resume the video right before we pause it again
+    const wasPlaying = playing || resumeAfter.current;
+    setLook(null);
+    resumeAfter.current = wasPlaying;
     pause();
     setSheet(true);
   };
@@ -307,7 +310,7 @@ function Watch({ video, startParam }) {
 
   const sentenceItem = mkSaved("sentence", line.en, line.vi);
   const lookLine = look ? video.lines[look.li] ?? line : line;
-  const phraseItem = look?.tag ? mkSaved(look.text.includes(" ") || look.tag.kind === "gram" ? "phrase" : "word", look.text, look.tag.vi, TAG_POS[look.tag.kind] ? { pos: TAG_POS[look.tag.kind] } : {}, lookLine) : null;
+  const phraseItem = look?.tag ? mkSaved(look.text.includes(" ") || look.tag.kind === "gram" ? "phrase" : "word", look.text, look.tag.vi, look.tag.pos ? { pos: look.tag.pos } : {}, lookLine) : null;
   const wordItem = entry && look && !look.tag ? mkSaved("word", lookKey, entry.vi, { id: `word:${lookKey}`, ipa: entry.ipa, pos: entry.pos }, lookLine) : null;
 
   // latest handlers for the memoized subtitle rows (so a tap only re-renders the rows whose props changed)
@@ -469,11 +472,20 @@ function Watch({ video, startParam }) {
                   <Volume2 size={18} color={C.cream} />
                 </Press>
               </View>
-              <View style={s.tagKind}>
-                <View style={[s.legendBar, { backgroundColor: TAG[look.tag.kind] }]} />
-                <T f="sansSB" style={{ fontSize: 12.5 }}>
-                  {t(TAG_LABEL[look.tag.kind])}
-                </T>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+                <View style={s.tagKind}>
+                  <View style={[s.legendBar, { backgroundColor: TAG[look.tag.kind] }]} />
+                  <T f="sansSB" style={{ fontSize: 12.5 }}>
+                    {t(TAG_LABEL[look.tag.kind])}
+                  </T>
+                </View>
+                {!!look.tag.pos && (
+                  <View style={[s.pos, { marginTop: 8 }]}>
+                    <T f="sansSB" style={{ fontSize: 12.5 }}>
+                      {t(look.tag.pos)}
+                    </T>
+                  </View>
+                )}
               </View>
               <T f="sansSB" style={{ marginTop: 4, fontSize: 19, lineHeight: 23 }}>
                 {look.tag.vi}
@@ -743,8 +755,14 @@ function Watch({ video, startParam }) {
         {!full && lookCard}
 
         {/* sentence analysis sheet (MH-06) */}
-        {sheet && <AnalysisSheet line={line} areaH={areaH.current} vw={vw} onClose={closeSheet} mkSaved={mkSaved} sentenceItem={sentenceItem} isSaved={isSaved} toggleSaved={toggleSaved} />}
       </View>
+
+      {/* sentence analysis sheet (MH-06): the video is paused while it is open; the sheet rises to half-way up the picture so the video still shows above it */}
+      {sheet && (
+        <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: headerH.current + 19 + Math.round(vidH / 2), zIndex: 20, elevation: 20 }}>
+          <AnalysisSheet line={line} areaH={root.h} onClose={closeSheet} mkSaved={mkSaved} sentenceItem={sentenceItem} isSaved={isSaved} toggleSaved={toggleSaved} />
+        </View>
+      )}
 
       {/* speed / subtitle picker, dropped under its chip (inside the box when full screen) */}
       {!full && menuEl}
@@ -801,71 +819,6 @@ function Scrubber({ clock, duration, disabled, onSeek }) {
         <View style={{ position: "absolute", top: -5, marginLeft: -7, left: `${pct}%`, width: 14, height: 14, borderRadius: 7, backgroundColor: C.cream }} />
       </View>
     </View>
-  );
-}
-
-function AnalysisSheet({ line, areaH, vw, onClose, mkSaved, sentenceItem, isSaved, toggleSaved }) {
-  const y = useRef(new Animated.Value(areaH || 600)).current;
-  useEffect(() => {
-    Animated.timing(y, { toValue: 0, duration: 220, useNativeDriver: true }).start();
-  }, [y]);
-  const close = useRef(onClose);
-  close.current = onClose;
-  const pan = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderMove: (_, g) => y.setValue(Math.max(0, g.dy)),
-        onPanResponderRelease: (_, g) => {
-          if (g.dy > 80) close.current();
-          else Animated.timing(y, { toValue: 0, duration: 200, useNativeDriver: true }).start();
-        },
-      }),
-    [y],
-  );
-
-  const item = line.grammar ? mkSaved("phrase", line.grammar.save.text, line.grammar.save.vi) : sentenceItem;
-  const done = isSaved(item.id);
-  const big = clamp(21, vw(6.8), 27);
-
-  return (
-    <Animated.View accessibilityLabel={t("Phân tích câu")} style={[s.sheet, { transform: [{ translateY: y }] }]}>
-      <View {...pan.panHandlers} style={{ marginHorizontal: -16, paddingHorizontal: 16, paddingVertical: 4 }}>
-        <View style={{ alignSelf: "center", height: 5, width: 44, borderRadius: 3, backgroundColor: C.plumMute }} />
-      </View>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Clapperboard size={24} color={C.plum} />
-        <T f="dispB" style={{ flex: 1, fontSize: 28, lineHeight: 31 }}>
-          {t("PHÂN TÍCH CÂU")}
-        </T>
-        <IconBtn accessibilityLabel={t("Đóng")} onPress={onClose} style={{ width: 34, height: 34 }}>
-          <X size={24} color={C.plum} />
-        </IconBtn>
-      </View>
-      <ScrollView style={{ flex: 1 }}>
-        <View style={{ borderRadius: 14, backgroundColor: C.peach2, paddingHorizontal: 10, paddingBottom: 12, paddingTop: 14, alignItems: "center" }}>
-          <Highlight text={line.en} hl={line.grammar?.hl} size={big} />
-          {line.grammar && (
-            <View style={{ marginTop: 8, minHeight: 24, justifyContent: "center", borderRadius: 7, backgroundColor: C.terra, paddingHorizontal: 12, paddingVertical: 2 }}>
-              <T f="sansSB" style={{ fontSize: 13, color: C.cream }}>
-                {line.grammar.label}
-              </T>
-            </View>
-          )}
-        </View>
-        <View style={{ marginTop: 4 }}>
-          {line.grammar && <Row k={t("Cách dùng:")} v={line.grammar.usage} />}
-          <Row k={t("Dịch nghĩa:")} v={line.vi} />
-          {line.grammar ? <Row k={t("Ví dụ:")} v={line.grammar.example} last /> : <Row k={t("Ghi chú:")} v={t("Câu dùng cấu trúc đơn giản, chưa có điểm ngữ pháp đặc biệt cần lưu.")} last />}
-        </View>
-      </ScrollView>
-      <Ribbon variant="video" style={{ height: 52 }} onPress={() => toggleSaved(item)}>
-        <Bookmark size={20} color={C.cream} fill={done ? C.cream : "none"} />
-        {done ? t("Đã lưu") : line.grammar ? t("Lưu cấu trúc") : t("Lưu câu")}
-      </Ribbon>
-    </Animated.View>
   );
 }
 
@@ -926,20 +879,20 @@ const SubLine = memo(function SubLine({ l, i, on, subIdx, tags, lookWi, activeR,
 });
 
 // word class stored on a saved phrase, so the notebook can filter it (grammar / vocabulary tags have none)
-const TAG_POS = { adj: "Tính từ", adv: "Trạng từ" };
-const TAG_LABEL = { gram: "Ngữ pháp", vocab: "Từ vựng", adj: "Tính từ", adv: "Trạng từ" };
+// what to learn (the underline color); a single word's word class is shown as a chip inside the card instead
+const TAG_LABEL = { gram: "Ngữ pháp", vocab: "Từ vựng", phrase: "Cụm từ" };
 
 /** Find each tag's phrase in the sentence, left to right → [{ a, b, kind }] character ranges. */
 function tagRanges(text, tags) {
   const low = text.toLowerCase();
   const out = [];
   let from = 0;
-  for (const [phrase, kind, vi, note] of tags) {
+  for (const [phrase, kind, vi, note, pos] of tags) {
     const p = phrase.toLowerCase();
     let at = low.indexOf(p, from);
     if (at < 0) at = low.indexOf(p);
     if (at < 0) continue;
-    out.push({ a: at, b: at + p.length, kind, vi, note, text: text.slice(at, at + p.length) });
+    out.push({ a: at, b: at + p.length, kind, vi, note, pos, text: text.slice(at, at + p.length) });
     from = at + p.length;
   }
   return out;
@@ -984,7 +937,7 @@ function TaggedWords({ text, tags, size, font, color, onPhrase, activeR = -1, ce
           onPhrase && rg
             ? (e) => {
                 e.persist?.();
-                const fire = (box) => onPhrase(e, first.wi, rg.text, { kind, vi: rg.vi, note: rg.note, r: w.r }, box);
+                const fire = (box) => onPhrase(e, first.wi, rg.text, { kind, vi: rg.vi, note: rg.note, pos: rg.pos, r: w.r }, box);
                 const a = refs.current[first.wi];
                 const b = refs.current[last.wi];
                 const own = refs.current[w.wi];
@@ -1011,40 +964,6 @@ function TaggedWords({ text, tags, size, font, color, onPhrase, activeR = -1, ce
           </View>
         );
       })}
-    </View>
-  );
-}
-
-function Highlight({ text, hl, size }) {
-  const st = { textAlign: "center", fontSize: size, lineHeight: size * 1.25 };
-  const at = hl ? text.toLowerCase().indexOf(hl.toLowerCase()) : -1;
-  if (!hl || at < 0)
-    return (
-      <T f="sansB" style={st}>
-        {text}
-      </T>
-    );
-  return (
-    <T f="sansB" style={st}>
-      {text.slice(0, at)}
-      <T f="sansB" style={{ fontSize: size, color: C.terra, textDecorationLine: "underline" }}>
-        {text.slice(at, at + hl.length)}
-      </T>
-      {text.slice(at + hl.length)}
-    </T>
-  );
-}
-
-function Row({ k, v, last }) {
-  return (
-    <View style={[{ flexDirection: "row", alignItems: "flex-start", gap: 10, paddingVertical: 9 }, !last && { borderBottomWidth: 1, borderBottomColor: C.line }]}>
-      <View style={{ marginTop: 3, height: 18, width: 4 }}>
-        <Holes vertical hole={4} gap={3} color={C.terra} style={{ top: 0, bottom: 0, left: 0, right: 0 }} />
-      </View>
-      <T f="sansB" style={{ width: 92 }}>
-        {k}
-      </T>
-      <T style={{ flex: 1 }}>{v}</T>
     </View>
   );
 }
@@ -1080,5 +999,4 @@ const s = StyleSheet.create({
   speakSm: { height: 30, width: 34, alignItems: "center", justifyContent: "center", borderRadius: 7, backgroundColor: C.terra },
   pos: { marginTop: 6, alignSelf: "flex-start", height: 24, justifyContent: "center", borderRadius: 7, backgroundColor: C.peach, paddingHorizontal: 9 },
   saveWord: { marginTop: 8, height: 38, alignItems: "center", justifyContent: "center", borderRadius: 9 },
-  sheet: { position: "absolute", left: 0, right: 0, top: -18, bottom: 0, zIndex: 9, gap: 10, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: C.cream, paddingHorizontal: 16, paddingBottom: 12, paddingTop: 8, ...shadowSheet },
 });

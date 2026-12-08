@@ -20,13 +20,28 @@ export const C = {
 };
 
 /* Custom fonts need one family per weight (fontWeight is ignored on Android). */
-/* Colored underlines on subtitles (grammar / word-class tags) — mid tones that read on cream and on the dark video */
+/* Colored underlines on subtitles — WHAT TO LEARN, three kinds (word class is shown inside the card, not as a color).
+   Mid tones that read on cream and on the dark video. The same three colors mark the Ngữ pháp / Từ vựng tabs of
+   "Phân tích câu". */
 export const TAG = {
-  gram: "#4a7fc1", // cấu trúc ngữ pháp — xanh phim
-  vocab: "#3f9a6a", // từ vựng / cụm từ — xanh lá
-  adj: "#d99a1e", // tính từ — vàng mù tạt
-  adv: "#9b5fc0", // trạng từ — tím
+  gram: "#4a7fc1", // ngữ pháp: cấu trúc, mẫu có chỗ trống — xanh phim
+  vocab: "#d99a1e", // từ vựng: từ đơn, mọi loại từ — vàng mù tạt
+  phrase: "#3f9a6a", // cụm từ: kết hợp từ, cụm động từ, câu cố định — xanh lá
 };
+
+/* Sentence parts in "Phân tích câu" (diagram, chunks, formulas): one fixed color per part, none shared with TAG.
+   Tinted fill = color + "1A"; small text uses ROLE_INK (darker, readable on the tint). */
+export const ROLE = {
+  s: "#c4453c", // chủ ngữ — đỏ gạch
+  v: "#1f8794", // động từ (gồm trợ động từ, modal) — xanh mòng két
+  o: "#c2407e", // tân ngữ — hồng
+  c: "#a0703a", // bổ ngữ · tính từ — nâu
+  a: "#9b5fc0", // trạng ngữ · trạng từ — tím
+  j: "#5f7189", // liên từ — xám xanh
+  x: "#8c7b82", // thán từ — xám ấm
+  cl: "#5c3a47", // mệnh đề (nhóm) — plum2
+};
+export const ROLE_INK = { ...ROLE, s: "#a8342c", v: "#176a75", o: "#a3305f", c: "#7d5427", a: "#7a43a0", j: "#4b5b70", x: "#6e5f65" };
 
 export const F = {
   sans: "BeVietnamPro_400Regular",
