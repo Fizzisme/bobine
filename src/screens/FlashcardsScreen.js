@@ -76,7 +76,7 @@ export default function FlashcardsScreen() {
           </View>
         </View>
 
-        <Ribbon variant="video" onPress={start} disabled={!n && !saved.length} style={{ alignSelf: "center", marginTop: 8, height: 60, width: "78%" }} textStyle={{ fontSize: 34 }}>
+        <Ribbon variant="video" onPress={start} disabled={!n && !saved.length} style={{ alignSelf: "center", marginTop: 8, height: 60, width: "78%" }} textStyle={{ fontSize: 28 }}>
           {n ? t("Ôn ngay") : t("Ôn lại tất cả")}
           <Play size={22} color={C.cream} fill={C.cream} />
         </Ribbon>
@@ -92,10 +92,11 @@ export default function FlashcardsScreen() {
                     accessibilityRole="radio"
                     accessibilityState={{ checked: on }}
                     onPress={() => setReviewMode(id)}
-                    style={{ flex: 1, height: 50, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 12, paddingHorizontal: 18, ...(on ? { borderWidth: 2, borderColor: C.terra, backgroundColor: C.peach2 } : { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper }) }}
+                    style={{ flex: 1, height: 50, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 12, paddingHorizontal: 14, ...(on ? { borderWidth: 2, borderColor: C.terra, backgroundColor: C.peach2 } : { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper }) }}
                   >
                     <Icon size={20} color={C.plum} />
-                    <T f="dispSB" numberOfLines={1} style={{ fontSize: 18 }}>
+                    {/* shrinks to fit a narrow phone (half-width button) instead of spilling out */}
+                    <T f="dispSB" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1, fontSize: 17 }}>
                       {t(label)}
                     </T>
                   </Press>
