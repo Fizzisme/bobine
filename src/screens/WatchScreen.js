@@ -1,9 +1,10 @@
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Animated, BackHandler, Image, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
-import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, Maximize, Minimize, Pause, Play, Search, Underline, Volume2, X } from "lucide-react-native";
+import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, Maximize, Minimize, Pause, Play, ScrollText, Search, Underline, Volume2, X } from "lucide-react-native";
 import { C, F, TAG, shadowFloat, shadowSheet } from "../theme";
 import { Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import YTPlayer from "../components/YTPlayer";
+import ScriptWheel from "../components/ScriptWheel";
 import { getVideo, lookup, normalize, stripWord } from "../lib/data";
 import { lookupRemote } from "../lib/lookup";
 import { speak } from "../lib/speech";
@@ -75,6 +76,7 @@ function Watch({ video, startParam }) {
   const [ad, setAd] = useState(false); // a YouTube ad is running (it labels itself): its "Skip" button must stay tappable
   const [speed, setSpeed] = useState(1);
   const [full, setFull] = useState(false);
+  const [script, setScript] = useState(false); // full screen: the script wheel on the right
   const [menu, setMenu] = useState(null); // settings menu page: "root" | "speed" | "subs"
   const [tagsOn, setTagsOn] = useState(true); // colored grammar / word-class underlines
   const [subIdx, setSubIdx] = useState(settings.showEn && settings.showVi ? 0 : settings.showEn ? 1 : settings.showVi ? 2 : 3);
@@ -361,8 +363,11 @@ function Watch({ video, startParam }) {
   // phone: the app draws edge to edge, so keep clear of the system bars (on a side or at the bottom in landscape)
   const stageW = full ? (web ? win.width : root.w - insets.left - insets.right) : frameW;
   const stageH = full ? (web ? win.height : root.h - insets.bottom) : 0;
+  // script wheel (full screen only): a column on the right; the picture fits the space left of it
+  const scriptOn = full && script;
+  const panelW = scriptOn ? Math.round(clamp(230, stageW * 0.34, 360)) : 0;
   // full-bleed 16:9 picture; controls sit in the plum bar under it (full screen: letterboxed above the bar)
-  const vidW = full ? Math.min(stageW, ((stageH - barH) * 16) / 9) : frameW;
+  const vidW = full ? Math.min(stageW - panelW, ((stageH - barH) * 16) / 9) : frameW;
   const vidH = Math.round((vidW * 9) / 16);
   const sentenceSaved = isSaved(sentenceItem.id);
 
@@ -520,6 +525,11 @@ function Watch({ video, startParam }) {
       {full ? <Minimize size={18} color={C.cream} /> : <Maximize size={18} color={C.cream} />}
     </Press>
   );
+  const scriptBtn = (
+    <Press accessibilityLabel={script ? t("Ẩn script") : t("Hiện script")} accessibilityState={{ expanded: script }} onPress={() => setScript(!script)} style={[s.ctrlBtn, script && { backgroundColor: C.cream }]}>
+      <ScrollText size={18} color={script ? C.plum : C.cream} />
+    </Press>
+  );
   const gearBtn = (
     <Press accessibilityLabel={t("Cài đặt video")} accessibilityState={{ expanded: !!menu }} onPress={() => setMenu(menu ? null : "root")} style={[s.ctrlBtn, menu && { backgroundColor: C.cream }]}>
       <Settings size={18} color={menu ? C.plum : C.cream} />
@@ -559,7 +569,7 @@ function Watch({ video, startParam }) {
             <Holes style={{ left: 10, right: 10, top: 6, height: 7 }} />
           </View>
         )}
-        <View style={[s.vid, { width: vidW, height: vidH }, full && { alignSelf: "center", marginTop: (stageH - barH - vidH) / 2 }]}>
+        <View style={[s.vid, { width: vidW, height: vidH }, full && { marginTop: (stageH - barH - vidH) / 2 }, full && (scriptOn ? { marginLeft: (web ? 0 : insets.left) + (stageW - panelW - vidW) / 2 } : { alignSelf: "center" })]}>
           <Image source={{ uri: video.img }} style={StyleSheet.absoluteFill} resizeMode="cover" />
           <YTPlayer
             ref={playerRef}
@@ -630,11 +640,25 @@ function Watch({ video, startParam }) {
             <T f="sansM" style={s.ctrlText}>
               {fmtTime(video.duration)}
             </T>
+            {full && scriptBtn}
             {gearBtn}
             {fsBtn}
           </View>
           {!full && <Holes style={{ left: 10, right: 10, bottom: 5, height: 7 }} />}
         </View>
+        {scriptOn && (
+          <View style={{ position: "absolute", top: 0, right: web ? 0 : insets.right }}>
+            <ScriptWheel
+              lines={video.lines}
+              cur={cur}
+              showVi={showVi}
+              width={panelW}
+              height={stageH - barH}
+              onSeek={(i) => seek(video.lines[i].t)}
+              onClose={() => setScript(false)}
+            />
+          </View>
+        )}
         {full && menuEl}
         {full && lookCard}
       </View>
