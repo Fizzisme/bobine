@@ -23,7 +23,7 @@ Nguyên tắc thị giác:
 1. **Nền kem, mực mận.** Không bao giờ nền trắng tinh, chữ đen tuyền.
 2. **Viền mận 1.5px** là "nét vẽ" chính — card, ô nhập, nút outline đều có viền thay vì đổ bóng.
 3. **Đất nung (terra) là màu hành động.** Mỗi màn hình có một CTA terra nổi bật.
-4. **Tiêu đề Oswald đậm, thường VIẾT HOA**, cảm giác bảng hiệu rạp.
+4. **Tiêu đề Nunito đậm (800–900), thường VIẾT HOA**: tròn, thân thiện, vẫn đủ nặng như bảng hiệu rạp.
 5. **Motif rạp phim** (dải phim, vé, ribbon) dùng có chủ đích ở điểm nhấn — không rải khắp nơi.
 
 ---
@@ -81,13 +81,13 @@ Mỗi weight là một family riêng (Android bỏ qua `fontWeight`) — **khôn
 
 | Key | Font | Dùng cho |
 |---|---|---|
-| `sans` | Be Vietnam Pro 400 | Nội dung (mặc định của `<T>`) |
-| `sansM` | Be Vietnam Pro 500 | Label tab chưa chọn, nhấn nhẹ |
-| `sansSB` | Be Vietnam Pro 600 | Link "Xem tất cả", chip, label form, dòng phụ đề active |
-| `sansB` | Be Vietnam Pro 700 | Label tab đang chọn |
-| `disp` | Oswald 500 | Số trên badge thời lượng |
-| `dispSB` | Oswald 600 | **Chữ trên nút**, tiêu đề card, title thanh `SubBar` |
-| `dispB` | Oswald 700 | **Tiêu đề trang/section**, số liệu lớn |
+| `sans` | Nunito 400 | Nội dung (mặc định của `<T>`) |
+| `sansM` | Nunito 500 | Label tab chưa chọn, nhấn nhẹ |
+| `sansSB` | Nunito 600 | Link "Xem tất cả", chip, label form, dòng phụ đề active |
+| `sansB` | Nunito 700 | Label tab đang chọn |
+| `disp` | Nunito 700 | Số trên badge thời lượng |
+| `dispSB` | Nunito 800 | **Chữ trên nút**, tiêu đề card, title thanh `SubBar` |
+| `dispB` | Nunito 900 | **Tiêu đề trang/section**, số liệu lớn |
 | `quote` / `quoteSB` | Literata Italic | Câu ví dụ, trích dẫn |
 
 ### 3.2 Thang cỡ chữ
@@ -109,7 +109,7 @@ Mỗi weight là một family riêng (Android bỏ qua `fontWeight`) — **khôn
 
 ### 3.3 Quy tắc chữ
 
-- **Luôn dùng `<T f="…">`** thay vì `<Text>`. `T` tự nới `lineHeight` tối thiểu (Oswald ×1.4, Literata ×1.3, Be Vietnam ×1.25) để **dấu tiếng Việt trên chữ hoa không bị cắt** trên iOS.
+- **Luôn dùng `<T f="…">`** thay vì `<Text>`. `T` tự nới `lineHeight` tối thiểu (Nunito ×1.25 cho cả tiêu đề và body, Literata ×1.3) để **dấu tiếng Việt trên chữ hoa không bị cắt** trên iOS.
 - Tiêu đề hai tông: dòng 1 màu plum, dòng 2 màu terra bằng `<T>` lồng nhau. Ví dụ: "Chào {name}," / **"xem gì hôm nay?"** (terra); "HỌC TIẾNG ANH" / **"QUA PHIM"** (terra).
 - UPPERCASE: tiêu đề hero, chữ trên `Ribbon`/`ChunkyBtn`, nhãn chế độ (KẾT HỢP, LẬT THẺ…), label ticket. Không viết hoa body.
 - Chữ dưới tiêu đề có thể thêm nét cọ `Brush` (terra) để nhấn.
@@ -208,7 +208,7 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 
 | Component | Ghi chú |
 |---|---|
-| `T` | Text chuẩn (Be Vietnam 15, plum). `f` = key font. Tự nâng line-height tối thiểu (disp 1.4, quote 1.3, sans 1.25) để không cắt dấu tiếng Việt. Thêm `tight` cho chữ **chỉ tiếng Anh** cỡ lớn (từ chính ở Sổ từ, mặt thẻ Flashcard): cho phép 1.1 để các dòng không bị xa nhau khi xuống dòng. |
+| `T` | Text chuẩn (Nunito 15, plum). `f` = key font. Tự nâng line-height tối thiểu (disp/sans 1.25, quote 1.3) để không cắt dấu tiếng Việt. Thêm `tight` cho chữ **chỉ tiếng Anh** cỡ lớn (từ chính ở Sổ từ, mặt thẻ Flashcard): cho phép 1.1 để các dòng không bị xa nhau khi xuống dòng. |
 | `Press` | Pressable có phản hồi nhấn (scale .95, opacity .85). `noFeedback` để tắt. |
 | `Pop k={…}` | Fade + trượt lên 160ms, chạy lại khi `k` đổi. |
 | `Header` | Logo + tagline "HỌC TIẾNG ANH / QUA PHIM" (bỏ bằng `tag={false}`), slot bên phải. |
@@ -246,7 +246,7 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 - **Tab dải phim:** khung plum có `Holes` trên-dưới, tab tắt nền cream chữ plum, tab bật nền terra chữ kem (Sổ từ, Thông báo). Badge số: pill h18 — terra/kem khi tắt, kem/terra khi bật.
 - **Lọc loại từ (Sổ từ):** chỉ có ở tab "Từ" và "Cụm từ" (câu không có loại từ; "Tất cả" trộn nhiều loại nên không lọc). Dưới tab dải phim là một hàng pill cuộn ngang (h32, radius 16, viền plum 1.5, nền paper; pill đang chọn nền plum chữ cream; nhãn sansSB 13.5 kèm số lượng sansSB 12 màu plumMute, hoặc peach khi đang chọn): "Tất cả", rồi chỉ những loại mà tab đó đang có (thứ tự theo `POS_FILTERS` trong data.js: Danh từ, Động từ, Tính từ, Trạng từ). Không có loại nào thì ẩn cả hàng. Đổi tab thì bộ lọc về "Tất cả". Loại từ của một mục lấy bằng `posOf()` (trường `pos`, hoặc từ điển có sẵn cho từ đơn). Ở mọi tab, mỗi dòng có thêm chip loại từ nền `C.apricot` cạnh chip Từ / Cụm từ. ScrollView ngang nằm trong trang phải có `flexGrow: 0`, nếu không nó giãn ra và đẩy danh sách xuống đáy.
 - **Thẻ lật (Flashcard):** chạm vào thẻ để lật, chạm lần nữa để lật lại, bao nhiêu lần cũng được. Thẻ quay 180° quanh trục dọc (460ms, ease in-out), mỗi mặt chỉ hiện ở nửa vòng quay của nó. Mặt trước ghi "Chạm để lật thẻ", mặt sau ghi "Chạm để lật lại". Cả hai mặt có chip loại mục, kèm chip loại từ (nền apricot) nếu biết. Ở mặt sau, chỗ ảnh phim là **đoạn video của đúng câu đó** (`Clip`, xem bên dưới), tự phát lần đầu lật sang mặt sau; lật về mặt trước thì video dừng.
-- **Đoạn video một câu** ([Clip](src/components/Clip.js)): cắt riêng một câu của video, từ lúc câu bắt đầu đến lúc câu kế tiếp bắt đầu (`clipEnd`). Khung plum có `Holes` trên dưới, hình 16:9, bên dưới hình là thanh điều khiển: nút tròn terra 28 (Play / Pause / ↻), thanh tua (track `#896f73`, phần đã chạy và núm cream 14) **chỉ trong khúc câu**, và thời gian tính từ đầu khúc ("0:01 / 0:03", Oswald 13.5 cream). Chạm vào hình để phát / dừng. Phát tới cuối câu thì tự dừng, hiện ↻ và lớp plum mờ, bấm lại thì phát lại từ đầu câu. Khi chưa phát lần nào thì hiện thumbnail + nút tròn terra 48 (viền cream 2.5) có Play; lúc đang tải thì thay bằng vòng xoay. Khi YouTube chen quảng cáo thì ẩn nút giữa và cho chạm xuyên xuống để bấm "Bỏ qua". Dùng ở mặt sau flashcard (`autoPlay`) và trang chi tiết mục trong Sổ từ (không tự phát). Dưới câu ví dụ của trang chi tiết có nút viền `Btn v="out"` full width, icon Film + "Xem cả video từ 00:07", mở trang xem video đầy đủ tại đúng câu đó; trang này không có tab bar nên thêm `paddingBottom` theo safe-area để nút không bị thanh hệ thống che.
+- **Đoạn video một câu** ([Clip](src/components/Clip.js)): cắt riêng một câu của video, từ lúc câu bắt đầu đến lúc câu kế tiếp bắt đầu (`clipEnd`). Khung plum có `Holes` trên dưới, hình 16:9, bên dưới hình là thanh điều khiển: nút tròn terra 28 (Play / Pause / ↻), thanh tua (track `#896f73`, phần đã chạy và núm cream 14) **chỉ trong khúc câu**, và thời gian tính từ đầu khúc ("0:01 / 0:03", Nunito 13.5 cream). Chạm vào hình để phát / dừng. Phát tới cuối câu thì tự dừng, hiện ↻ và lớp plum mờ, bấm lại thì phát lại từ đầu câu. Khi chưa phát lần nào thì hiện thumbnail + nút tròn terra 48 (viền cream 2.5) có Play; lúc đang tải thì thay bằng vòng xoay. Khi YouTube chen quảng cáo thì ẩn nút giữa và cho chạm xuyên xuống để bấm "Bỏ qua". Dùng ở mặt sau flashcard (`autoPlay`) và trang chi tiết mục trong Sổ từ (không tự phát). Dưới câu ví dụ của trang chi tiết có nút viền `Btn v="out"` full width, icon Film + "Xem cả video từ 00:07", mở trang xem video đầy đủ tại đúng câu đó; trang này không có tab bar nên thêm `paddingBottom` theo safe-area để nút không bị thanh hệ thống che.
 - **Chuông `NotifBell`:** chấm cam khi còn thông báo chưa đọc. `active` (trên trang Thông báo) = không nền, thân chuông tô cam + nét mực dày hơn, nảy như icon tab rồi lắc chuông ±16°.
 - **Chúc mừng chuỗi ngày** ([StreakCelebration](src/components/StreakCelebration.js)): màn phủ toàn màn hình nền cream, `Perf` ở trên. Lần mở app đầu tiên mỗi ngày (đã đăng nhập + xong khảo sát) tự hiện; chạm chip "🔥 n ngày" ở Trang chủ để xem lại. Thứ tự: nhãn "ĐIỂM DANH HÔM NAY" → `mascotCheer` + `Spark` → số chuỗi dispB rất lớn (terra) + "NGÀY / LIÊN TIẾP" → dải phim 7 ô (7 ngày gần nhất, ngày đã giữ chuỗi = nền peach2 + dấu ✓ tròn terra, ngày chưa = vòng đứt nét màu line) → con dấu "+1 HÔM NAY" đóng lên ô hôm nay → lời chúc + `Ribbon` "TIẾP TỤC HỌC".
 - **Popover tra từ:** card viền plum radius 14 + `shadowFloat` + mũi tên xoay 45°. Rộng cố định 184 (`POP_W`); riêng card cụm từ, nếu cụm dài tới mức phải xuống dòng thì card giãn rộng ra cho cụm nằm trên một dòng (tối đa bằng bề ngang vùng phụ đề trừ 8 mỗi bên, quá nữa mới xuống dòng). Mũi tên vẫn chỉ vào cụm đã chạm.
@@ -263,6 +263,7 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 
 - **Nhấn:** `Press` → scale 0.95 + opacity 0.85 (tức thì). Option lớn: scale 0.99.
 - **Xuất hiện:** `Pop` — 160ms, opacity 0→1, translateY 6→0, scale 0.97→1.
+- **Chuyển tab:** màn hình mới mờ dần vào và trượt 24px từ phía của tab (tab bên phải → trượt từ phải), màn hình cũ mờ ra phía ngược lại; 220ms, ease-out cubic (`tabTransition` trong `navigation.js`).
 - **Tab bar:** icon nảy khi active (0.82 → 1.04 → 0.98 → 1, ~320ms), bóp 0.72 khi nhấn; icon active phóng 1.1.
 - **ChunkyBtn:** cạnh dưới 3–4px, lún xuống 1px khi nhấn.
 - **Lắc chuông:** sau cú nảy, xoay quanh đỉnh chuông −16° → 14° → −10° → 6° → −2° → 0 (~520ms).

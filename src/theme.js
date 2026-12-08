@@ -28,13 +28,13 @@ export const TAG = {
 };
 
 export const F = {
-  sans: "BeVietnamPro_400Regular",
-  sansM: "BeVietnamPro_500Medium",
-  sansSB: "BeVietnamPro_600SemiBold",
-  sansB: "BeVietnamPro_700Bold",
-  disp: "Oswald_500Medium",
-  dispSB: "Oswald_600SemiBold",
-  dispB: "Oswald_700Bold",
+  sans: "Nunito_400Regular",
+  sansM: "Nunito_500Medium",
+  sansSB: "Nunito_600SemiBold",
+  sansB: "Nunito_700Bold",
+  disp: "Nunito_700Bold",
+  dispSB: "Nunito_800ExtraBold",
+  dispB: "Nunito_900Black",
   quote: "Literata_500Medium_Italic",
   quoteSB: "Literata_600SemiBold_Italic",
 };

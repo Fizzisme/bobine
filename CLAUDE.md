@@ -28,7 +28,7 @@ Expo + React Native (JS, không TypeScript), chạy iOS/Android/web. Port từ b
 Tóm tắt không được vi phạm:
 
 - Nền `C.cream`, card `C.paper` + viền `1.5px C.plum` + radius 14; CTA màu `C.terra`.
-- Chữ luôn dùng `<T f="…">` (không `<Text>`, không `fontWeight`); tiêu đề Oswald (`dispB`/`dispSB`), body Be Vietnam Pro (`sans*`).
+- Chữ luôn dùng `<T f="…">` (không `<Text>`, không `fontWeight`); toàn app dùng Nunito: tiêu đề `dispB`/`dispSB` (900/800), body `sans*` (400–700).
 - Không hex mới tuỳ tiện — dùng `C.*`; thêm token thì thêm vào `theme.js` và cập nhật `DESIGN.md`.
 - Mọi chuỗi hiển thị qua `t()` và thêm bản EN vào `i18n.js`.
 - Ưu tiên component có sẵn trong `ui.js`.
