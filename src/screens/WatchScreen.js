@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Animated, BackHandler, Image, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
+import { Animated, BackHandler, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, Maximize, Minimize, Pause, Play, ScrollText, Search, Underline, Volume2, X } from "lucide-react-native";
 import { C, F, TAG, shadowFloat } from "../theme";
 import { Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
@@ -315,7 +315,26 @@ function Watch({ video, startParam }) {
 
   // latest handlers for the memoized subtitle rows (so a tap only re-renders the rows whose props changed)
   const act = useRef({});
-  act.current = { seek, onWord, lineY };
+  // tapping a line plays from it. From a search result: close the search, show the whole script again scrolled to
+  // that line, and keep the video going from there
+  const pickLine = (x, i) => {
+    seek(x);
+    if (!term) return;
+    Keyboard.dismiss();
+    setSearchOpen(false);
+    setQuery("");
+    play();
+    jumpTo.current = i; // scrolled to once the whole script is laid out again (onContentSizeChange below)
+  };
+  const jumpTo = useRef(-1);
+  const afterJump = () => {
+    const i = jumpTo.current;
+    const y = lineY.current[i];
+    if (i < 0 || !y) return;
+    jumpTo.current = -1;
+    listRef.current?.scrollTo({ y: Math.max(0, y.y - listH.current / 2 + y.h / 2), animated: false });
+  };
+  act.current = { pickLine, onWord, lineY };
 
   const term = normalize(query.replace(/\s+/g, ""));
   const visible = video.lines.map((l, i) => ({ l, i })).filter(({ l }) => !term || normalize(`${l.en}${l.vi}`.replace(/\s+/g, "")).includes(term));
@@ -561,9 +580,6 @@ function Watch({ video, startParam }) {
     <View style={{ flex: 1 }} onLayout={(e) => setRoot({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       <View onLayout={(e) => (headerH.current = e.nativeEvent.layout.height)}>
       <Header>
-        <Press onPress={() => go("/notebook")} accessibilityLabel={t("Mở Sổ từ")} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
-          <Bookmark size={24} color={C.plum} />
-        </Press>
         <IconBtn
           accessibilityLabel={t("Tìm trong phụ đề")}
           accessibilityState={{ selected: searchOpen }}
@@ -714,7 +730,7 @@ function Watch({ video, startParam }) {
             </View>
           )}
 
-          <ScrollView ref={listRef} onLayout={(e) => (listH.current = e.nativeEvent.layout.height)} style={{ flex: 1, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 2 }} accessibilityLabel={t("Phụ đề")}>
+          <ScrollView ref={listRef} keyboardShouldPersistTaps="handled" onContentSizeChange={() => setTimeout(afterJump, 0)} onLayout={(e) => (listH.current = e.nativeEvent.layout.height)} style={{ flex: 1, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 2 }} accessibilityLabel={t("Phụ đề")}>
             {visible.length === 0 && <T style={{ paddingVertical: 24, textAlign: "center", fontSize: 14, color: C.plumMute }}>{t("Không có câu nào khớp.")}</T>}
             {visible.map(({ l, i }) => (
               <SubLine
@@ -849,7 +865,7 @@ const SubLine = memo(function SubLine({ l, i, on, subIdx, tags, lookWi, activeR,
   const font = on ? "sansSB" : "sans";
   const color = on ? C.plum : C.plumMute;
   return (
-    <Pressable onPress={() => act.current.seek(l.t)} onLayout={(e) => (act.current.lineY.current[i] = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })} style={[s.line, on && { backgroundColor: C.peach2 }]}>
+    <Pressable onPress={() => act.current.pickLine(l.t, i)} onLayout={(e) => (act.current.lineY.current[i] = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })} style={[s.line, on && { backgroundColor: C.peach2 }]}>
       <View style={{ width: 16, paddingTop: 4 }}>{on && <Play size={14} color={C.terra} fill={C.terra} />}</View>
       <View style={{ flex: 1, minWidth: 0 }}>
         {subIdx === 3 && <T style={{ color: C.plumMute }}>• • •</T>}

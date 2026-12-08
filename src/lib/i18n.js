@@ -98,7 +98,6 @@ const EN = {
   "Khi có thẻ cần ôn hay video hợp gu, Bobine sẽ báo bạn nhé.": "Bobine will let you know when cards are due or a video fits your taste.",
   "Đăng nhập để nhận nhắc ôn từ và gợi ý video hợp với bạn.": "Log in to get review reminders and video picks made for you.",
   "Nghe phát âm: {text}": "Listen: {text}",
-  "Mở Sổ từ": "Open Notebook",
   "Khám phá video": "Explore videos",
 
   // topics
