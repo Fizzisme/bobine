@@ -43,7 +43,7 @@ export default function WordDetailScreen({ route }) {
 
   const long = item.text.length > 12;
   const at = item.kind === "sentence" ? -1 : item.sentence.toLowerCase().indexOf(item.text.toLowerCase());
-  const titleSize = long ? clamp(32, vw(10), 44) : clamp(60, vw(21), 84);
+  const titleSize = long ? clamp(30, vw(9), 38) : clamp(44, vw(13), 56);
   const quote = clamp(24, vw(7.6), 30);
 
   return (
@@ -88,7 +88,8 @@ export default function WordDetailScreen({ route }) {
               <>
                 {item.sentence.slice(0, at)}
                 <T f="dispB" style={{ fontSize: quote, backgroundColor: C.peach }}>
-                  {` ${item.sentence.slice(at, at + item.text.length)} `}
+                  {/* no padding spaces (the sentence has its own); a short phrase stays on one line so its highlight isn't split */}
+                  {long ? item.sentence.slice(at, at + item.text.length) : item.sentence.slice(at, at + item.text.length).replace(/ /g, " ")}
                 </T>
                 {item.sentence.slice(at + item.text.length)}
               </>
