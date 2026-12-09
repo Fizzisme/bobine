@@ -59,7 +59,9 @@ const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, o
   const state = useRef("unstarted");
   const adTimer = useRef(null);
   const [ad, setAd] = useState(false);
+  const adRef = useRef(false);
   const adMode = (on) => {
+    adRef.current = on;
     setAd(on);
     onAd?.(on);
   };
@@ -69,7 +71,8 @@ const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, o
   // to the library in flight, and let callers stop waiting after 1s (the request stays shared until it answers).
   const inFlight = useRef(null);
   const currentTime = () => {
-    if (!inner.current?.getCurrentTime || !["playing", "paused", "buffering", "ended", "video cued"].includes(state.current)) return Promise.resolve(NaN);
+    // during an ad the player reports the ad's clock (sometimes as "buffering"): not the video's time
+    if (adRef.current || !inner.current?.getCurrentTime || !["playing", "paused", "buffering", "ended", "video cued"].includes(state.current)) return Promise.resolve(NaN);
     if (!inFlight.current)
       inFlight.current = inner.current.getCurrentTime().finally(() => {
         inFlight.current = null;
@@ -111,8 +114,6 @@ const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, o
           play={play}
           playbackRate={rate}
           initialPlayerParams={{ controls: false, start: Math.floor(start), rel: false, modestbranding: true, iv_load_policy: 3, preventFullScreen: true, showClosedCaptions: false }}
-          // Android WebView refuses to start media without a tap inside it; the library's UA switch lifts that
-          forceAndroidAutoplay
           onReady={onReady}
           onChangeState={(e) => {
             state.current = e;
@@ -127,6 +128,9 @@ const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, o
               onPlaying(false);
             }
           }}
+          // No forceAndroidAutoplay: its fake desktop user agent fails YouTube's stream protection (the WebView is not
+          // the Mac Chrome it claims to be), so YouTube stopped serving the video after ~60s ("ump.spsrejectfailure":
+          // black picture, play ignored). Playing without a tap works anyway (mediaPlaybackRequiresUserAction: false).
           webViewProps={{ allowsInlineMediaPlayback: true, mediaPlaybackRequiresUserAction: false, injectedJavaScript: INJECT, scrollEnabled: false }}
         />
       </View>

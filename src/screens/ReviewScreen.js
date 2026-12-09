@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { Check, CircleX, RotateCcw, Volume2, X } from "lucide-react-native";
-import { C, F, IMG, RATIO } from "../theme";
+import { C, F } from "../theme";
 import { Btn, Dur, Film, Header, Holes, Perf, Pop, Press, Scallop, Speak, SubBar, T, TChip, clamp, useVW } from "../components/ui";
 import { speak } from "../lib/speech";
 import { fmtTime, useStore } from "../lib/store";
@@ -10,8 +10,10 @@ import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 import { posOf } from "../lib/data";
 import Clip from "../components/Clip";
+import RateButtons from "../components/RateButtons";
+import { DictateStep, ShadowStep } from "../components/PracticeSteps";
 
-const TITLE = { flip: "Lật thẻ", quiz: "Trắc nghiệm", fill: "Điền từ" };
+const TITLE = { flip: "Lật thẻ", quiz: "Trắc nghiệm", fill: "Điền từ", dictate: "Nghe chép", shadow: "Nhại theo" };
 const KIND_TAG = { word: "Từ vựng", phrase: "Cụm từ", sentence: "Câu" };
 const FILLER = ["chờ đợi", "quay lại", "học thuộc", "đi bộ", "ngạc nhiên", "nhanh chóng"];
 
@@ -45,17 +47,27 @@ function Review() {
     return st === "fill" && !canFill(card) ? "quiz" : st;
   })();
 
-  const answer = (ok) => {
-    const next = { ...answers, [card.id]: ok };
-    setAnswers(next);
+  const advance = (next) => {
     if (idx + 1 < cards.length) setIdx(idx + 1);
     else {
       finishSession(next);
       go("/flashcards/result");
     }
   };
-
-  const common = { card, onAnswer: answer, onPrev: idx > 0 ? () => setIdx(idx - 1) : undefined };
+  // a = "again" | "hard" | "good" | "easy" (flip card), or true / false (quiz, fill-in: good / again)
+  const answer = (a) => {
+    const next = { ...answers, [card.id]: a };
+    setAnswers(next);
+    advance(next);
+  };
+  // skipping leaves the card's schedule as it was (it stays due); offered where the task is long (dictation, shadowing)
+  const skip = () => {
+    const next = { ...answers };
+    delete next[card.id];
+    setAnswers(next);
+    advance(next);
+  };
+  const common = { card, onAnswer: answer };
 
   return (
     <View style={{ flex: 1 }}>
@@ -66,12 +78,13 @@ function Review() {
         {step === "flip" && <FlipStep key={`${idx}-${card.id}`} {...common} />}
         {step === "quiz" && <QuizStep key={`${idx}-${card.id}`} {...common} all={saved} />}
         {step === "fill" && <FillStep key={`${idx}-${card.id}`} {...common} />}
+        {step === "dictate" && <DictateStep key={`${idx}-${card.id}`} {...common} onSkip={skip} />}
+        {step === "shadow" && <ShadowStep key={`${idx}-${card.id}`} {...common} onSkip={skip} />}
       </View>
     </View>
   );
 }
 
-const Mascot = ({ w = 46 }) => <Image source={IMG.mascotPeek} style={{ width: w, height: w / RATIO.mascotPeek }} resizeMode="contain" />;
 
 /** `.flip-in`: the card turns in from 70° around the Y axis. */
 function FlipIn({ k, style, children }) {
@@ -117,7 +130,7 @@ function CardChips({ card }) {
   );
 }
 
-function FlipStep({ card, onAnswer, onPrev }) {
+function FlipStep({ card, onAnswer }) {
   const { vw } = useVW();
   const [back, setBack] = useState(false);
   const rot = useRef(new Animated.Value(0)).current;
@@ -127,9 +140,14 @@ function FlipStep({ card, onAnswer, onPrev }) {
     setBack(!back);
     Animated.timing(rot, { toValue: to, duration: FLIP_MS, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
   };
-  const big = card.text.length > 12;
-  const frontSize = big ? clamp(30, vw(9), 44) : clamp(64, vw(23), 88);
-  const backSize = big ? clamp(28, vw(8), 38) : clamp(52, vw(17), 66);
+  // size by length so a long word (e.g. "reservation") still fits the card on one line
+  const n = card.text.length;
+  const frontSize = n <= 6 ? clamp(52, vw(16), 64) : n <= 10 ? clamp(40, vw(12), 50) : clamp(30, vw(9), 40);
+  const backSize = n <= 6 ? clamp(44, vw(13), 52) : n <= 10 ? clamp(34, vw(10), 42) : clamp(28, vw(8), 36);
+  // a single word stays on one line (shrinks if still too wide) with room for descenders (y, g, p)
+  const oneWord = !card.text.includes(" ");
+  const fit = oneWord ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.6 } : {};
+  const lh = oneWord ? 1.35 : 1.25; // phrases too: 1.1 clips descenders (y, g, p) on Android
   const hint = (label) => (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
       <RotateCcw size={16} color={C.plumMute} />
@@ -146,7 +164,7 @@ function FlipStep({ card, onAnswer, onPrev }) {
               <View style={{ position: "absolute", left: 24, top: 18 }}>
                 <CardChips card={card} />
               </View>
-              <T f="dispB" tight style={{ textAlign: "center", fontSize: frontSize, lineHeight: frontSize * 1.1 }}>
+              <T f="dispB" tight style={{ alignSelf: "stretch", textAlign: "center", fontSize: frontSize, lineHeight: frontSize * lh }} {...fit}>
                 {card.text}
               </T>
               <Speak text={card.text} size={54} />
@@ -159,7 +177,7 @@ function FlipStep({ card, onAnswer, onPrev }) {
             <Scallop style={s.card}>
               <ScrollView contentContainerStyle={{ alignItems: "center", gap: 6, paddingHorizontal: 28, paddingVertical: 16 }}>
                 <CardChips card={card} />
-                <T f="dispB" tight style={{ textAlign: "center", fontSize: backSize, lineHeight: backSize * 1.1 }}>
+                <T f="dispB" tight style={{ alignSelf: "stretch", textAlign: "center", fontSize: backSize, lineHeight: backSize * lh }} {...fit}>
                   {card.text}
                 </T>
                 {card.ipa && <T style={{ fontSize: 22 }}>/{card.ipa}/</T>}
@@ -177,35 +195,15 @@ function FlipStep({ card, onAnswer, onPrev }) {
                     {card.sentence}
                   </T>
                 )}
-                <Clip videoId={card.videoId} start={card.time} thumb={card.thumb} active={back} autoPlay />
+                <Clip videoId={card.videoId} start={card.time} thumb={card.thumb} active={back} />
                 <View style={{ marginTop: 6 }}>{hint(t("Chạm để lật lại"))}</View>
               </ScrollView>
             </Scallop>
           </Pressable>
         </Animated.View>
       </FlipIn>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <Mascot />
-        {!back ? (
-          <>
-            <Btn v="out" style={{ flex: 1 }} disabled={!onPrev} onPress={onPrev}>
-              {t("Thẻ trước")}
-            </Btn>
-            <Btn v="out" style={{ flex: 1 }} onPress={() => onAnswer(false)}>
-              {t("Bỏ qua")}
-            </Btn>
-          </>
-        ) : (
-          <>
-            <Btn v="out" style={{ flex: 1 }} textStyle={{ fontSize: 22 }} onPress={() => onAnswer(false)}>
-              {t("Ôn lại")}
-            </Btn>
-            <Btn style={{ flex: 1 }} textStyle={{ fontSize: 22 }} onPress={() => onAnswer(true)}>
-              {t("Đã nhớ")}
-            </Btn>
-          </>
-        )}
-      </View>
+      {/* Anki-style answer, shown from the start: how well it was remembered decides when the card comes back (shown under each label) */}
+      <RateButtons card={card} onAnswer={onAnswer} />
     </>
   );
 }
@@ -222,7 +220,29 @@ function QuizStep({ card, onAnswer, all }) {
   const [checked, setChecked] = useState(false);
   const right = options.indexOf(card.vi);
   const ok = sel === right;
+  // picking the meaning out of 4 is easier than recalling it, so a right answer only counts as "Khó" (Anki: hard)
+  const rating = ok ? "hard" : "again";
   const long = card.text.length > 10;
+  // on "Kiểm tra": the ✓ / ✗ mark is stamped into the answer's empty circle; then a right pick bumps, a wrong one tilts up and down (~0.3s)
+  const stamp = useRef(new Animated.Value(0)).current;
+  const jolt = useRef(new Animated.Value(0)).current;
+  const check = () => {
+    setChecked(true);
+    Animated.timing(stamp, { toValue: 1, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }).start();
+    const step = (v) => Animated.timing(jolt, { toValue: v, duration: 50, easing: Easing.linear, useNativeDriver: true });
+    Animated.sequence(ok ? [Animated.delay(180), step(1), step(0)] : [Animated.delay(180), step(1), step(-1), step(0.6), step(0)]).start();
+  };
+  // stamp: comes down big and tilted, thuds into the circle, a quick overshoot settles it
+  const stampStyle = {
+    opacity: stamp.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] }),
+    transform: [
+      { scale: stamp.interpolate({ inputRange: [0, 0.7, 0.85, 1], outputRange: [2.6, 0.88, 1.08, 1] }) },
+      { rotate: stamp.interpolate({ inputRange: [0, 0.7, 1], outputRange: ["-25deg", "0deg", "0deg"] }) },
+    ],
+  };
+  const joltStyle = ok
+    ? { transform: [{ scale: jolt.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] }
+    : { transform: [{ rotate: jolt.interpolate({ inputRange: [-1, 1], outputRange: ["-1.6deg", "1.6deg"] }) }] }; // a small tilt, not a side-to-side shake
 
   return (
     <Pop k={card.id} style={{ flex: 1 }}>
@@ -231,11 +251,11 @@ function QuizStep({ card, onAnswer, all }) {
         <View style={s.quizWord}>
           <Holes style={{ left: 6, right: 6, top: 5, height: 5 }} />
           <Holes style={{ left: 6, right: 6, bottom: 5, height: 5 }} />
-          <T f="dispB" style={{ color: C.cream, fontSize: long ? 26 : clamp(34, vw(11), 46), lineHeight: (long ? 26 : clamp(34, vw(11), 46)) * 1.2 }}>
+          <T f="dispB" style={{ color: C.cream, fontSize: long ? clamp(22, vw(6.6), 28) : clamp(26, vw(8), 34), lineHeight: (long ? clamp(22, vw(6.6), 28) : clamp(26, vw(8), 34)) * 1.3 }}>
             {card.text}
           </T>
         </View>
-        <T f="dispB" style={{ fontSize: clamp(30, vw(9.6), 40), lineHeight: clamp(30, vw(9.6), 40) * 1.2 }}>
+        <T f="dispB" style={{ fontSize: clamp(24, vw(7.4), 30), lineHeight: clamp(24, vw(7.4), 30) * 1.3 }}>
           {t("nghĩa là gì?")}
         </T>
       </View>
@@ -251,36 +271,33 @@ function QuizStep({ card, onAnswer, all }) {
             wrong: { borderWidth: 2.5, borderColor: C.bad, backgroundColor: C.bad100 },
           }[state];
           return (
-            <Pressable key={o} accessibilityRole="radio" accessibilityState={{ checked: picked }} disabled={checked} onPress={() => setSel(i)} style={[s.option, box]}>
+            <Animated.View key={o} style={checked && picked ? joltStyle : null}>
+            <Pressable accessibilityRole="radio" accessibilityState={{ checked: picked }} disabled={checked} onPress={() => setSel(i)} style={[s.option, box]}>
               {state === "idle" && <View style={s.dot} />}
               {state === "pick" && (
                 <View style={[s.mark, { backgroundColor: C.plum }]}>
                   <Check size={16} color={C.cream} />
                 </View>
               )}
-              {state === "right" && (
-                <View style={[s.mark, { backgroundColor: C.ok }]}>
-                  <Check size={16} color="#fff" />
+              {(state === "right" || state === "wrong") && (
+                <View style={s.markSlot}>
+                  <View style={s.dot} />
+                  <Animated.View style={[s.mark, s.stamped, { backgroundColor: state === "right" ? C.ok : C.bad }, stampStyle]}>
+                    {state === "right" ? <Check size={16} color="#fff" strokeWidth={3} /> : <X size={16} color="#fff" strokeWidth={3} />}
+                  </Animated.View>
                 </View>
               )}
-              {state === "wrong" && (
-                <View style={[s.mark, { backgroundColor: C.bad }]}>
-                  <X size={16} color="#fff" />
-                </View>
-              )}
-              <T f={picked || state === "right" ? "sansSB" : "sansM"} style={{ flex: 1, fontSize: 20 }}>
+              <T f={picked || state === "right" ? "sansSB" : "sansM"} style={{ flex: 1, fontSize: 17, lineHeight: 23 }}>
                 {o}
               </T>
             </Pressable>
+            </Animated.View>
           );
         })}
       </View>
 
       <View style={{ flex: 1, minHeight: 8 }} />
-      <T f="sansSB" accessibilityRole="text" style={{ marginBottom: -4, textAlign: "center", fontSize: 14, color: ok ? C.ok : C.bad, opacity: checked ? 1 : 0 }}>
-        {checked ? (ok ? t("Chính xác!") : t("Chưa đúng — đáp án: {answer}", { answer: card.vi })) : "."}
-      </T>
-      <Btn block style={{ height: 56 }} textStyle={{ fontSize: 26 }} disabled={sel === null} onPress={() => (checked ? onAnswer(ok) : setChecked(true))}>
+      <Btn block style={{ height: 56 }} textStyle={{ fontSize: 26 }} disabled={sel === null} onPress={() => (checked ? onAnswer(rating) : check())}>
         {checked ? t("Tiếp tục") : t("Kiểm tra")}
       </Btn>
      </ScrollView>
@@ -289,15 +306,46 @@ function QuizStep({ card, onAnswer, all }) {
 }
 
 /* ---------- MH-12 ---------- */
+const FILL_LABEL = { again: "Chưa thuộc", hard: "Gõ nhầm thôi" };
+
+/**
+ * Fill in the missing word. A wrong try only shakes the box and stays editable (people often mistype);
+ * "Xem đáp án" shows the word and lets the learner say whether they knew it ("Gõ nhầm thôi") or not.
+ * Right on the first try = Nhớ, right after a wrong try = Khó.
+ */
 function FillStep({ card, onAnswer }) {
   const { vw, vh } = useVW();
   const [val, setVal] = useState("");
-  const [checked, setChecked] = useState(false);
+  const [state, setState] = useState("typing"); // typing | wrong | right | revealed
+  const [tries, setTries] = useState(0); // wrong attempts
+  const shake = useRef(new Animated.Value(0)).current;
+  const bump = useRef(new Animated.Value(0)).current;
   const at = card.sentence.toLowerCase().indexOf(card.text.toLowerCase());
-  const ok = val.trim().toLowerCase() === card.text.toLowerCase();
-  const submit = () => (checked ? onAnswer(ok) : val.trim() && setChecked(true));
+  const done = state === "right" || state === "revealed";
   const fs = clamp(24, vw(7.4), 34);
   const blank = "_".repeat(Math.max(3, card.text.length));
+
+  const check = () => {
+    const v = val.trim();
+    if (!v || done) return;
+    if (v.toLowerCase() === card.text.toLowerCase()) {
+      setState("right");
+      Animated.sequence([
+        Animated.timing(bump, { toValue: 1, duration: 110, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+        Animated.spring(bump, { toValue: 0, friction: 4, tension: 160, useNativeDriver: true }),
+      ]).start();
+    } else {
+      setState("wrong");
+      setTries((n) => n + 1);
+      const step = (to) => Animated.timing(shake, { toValue: to, duration: 45, easing: Easing.linear, useNativeDriver: true });
+      Animated.sequence([step(1), step(-1), step(0.6), step(-0.6), step(0)]).start();
+    }
+  };
+  const edit = (v) => {
+    setVal(v);
+    if (state === "wrong") setState("typing");
+  };
+  const tone = state === "right" ? C.ok : state === "wrong" ? C.bad : state === "revealed" ? C.terra : C.plum;
 
   return (
     <Pop k={card.id} style={{ flex: 1, gap: 12 }}>
@@ -308,24 +356,41 @@ function FillStep({ card, onAnswer }) {
             <Volume2 size={20} color={C.cream} />
           </Press>
         </View>
-        <T f="dispB" style={{ marginTop: 18, textAlign: "center", fontSize: fs, lineHeight: fs * 1.2 }}>
+        <T f="dispB" style={{ marginTop: 18, textAlign: "center", fontSize: fs, lineHeight: fs * 1.3 }}>
           “ {card.sentence.slice(0, at)}
-          <T f="dispB" style={{ fontSize: fs, color: checked ? (ok ? C.ok : C.bad) : C.plum, textDecorationLine: checked ? "underline" : "none" }}>
-            {checked ? (ok ? card.text : val.trim() || blank) : blank}
+          {/* the blank shows what is being typed, in green, so it reads as "this goes here" */}
+          <T f="dispB" style={{ fontSize: fs, color: done || state === "wrong" ? tone : val.trim() ? C.ok : C.plum, textDecorationLine: done || val.trim() ? "underline" : "none" }}>
+            {done ? card.text : val.trim() || blank}
           </T>
           {card.sentence.slice(at + card.text.length)} ”
         </T>
         <T f="quote" style={{ marginTop: -4, textAlign: "center", fontSize: 17, color: C.plum2 }}>
           {card.sentenceVi}
         </T>
+        {/* what kind of word is missing: a hint before typing */}
+        <View style={{ alignItems: "center" }}>
+          <CardChips card={card} />
+        </View>
 
-        <View style={[s.fill, !checked ? { borderWidth: 1.5, borderColor: C.plum } : { borderWidth: 2, borderColor: ok ? C.ok : C.bad }]}>
+        <Animated.View
+          style={[
+            s.fill,
+            { borderWidth: state === "typing" ? 1.5 : 2, borderColor: state === "typing" ? C.plum : tone },
+            state === "right" && { backgroundColor: C.ok100 },
+            {
+              transform: [
+                { translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-8, 8] }) },
+                { scale: bump.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }) },
+              ],
+            },
+          ]}
+        >
           <TextInput
             autoFocus
             value={val}
-            onChangeText={setVal}
-            onSubmitEditing={submit}
-            editable={!checked}
+            onChangeText={edit}
+            onSubmitEditing={check}
+            editable={!done}
             autoCapitalize="none"
             autoCorrect={false}
             spellCheck={false}
@@ -334,27 +399,43 @@ function FillStep({ card, onAnswer }) {
             accessibilityLabel={t("Từ còn thiếu")}
             returnKeyType="done"
             blurOnSubmit={false}
-            style={{ flex: 1, minWidth: 0, fontSize: val ? 24 : 16, fontFamily: F.sansM, color: C.plum, paddingVertical: 0, ...(Platform.OS === "web" ? { outlineStyle: "none" } : null) }}
+            // one size while typing (no jump from the placeholder), and the full box height so y / g / p are not cut
+            style={{ flex: 1, minWidth: 0, height: "100%", fontSize: 19, fontFamily: F.sansM, color: state === "right" ? C.ok : C.plum, paddingVertical: 0, ...(state === "revealed" && val.trim() && { color: C.bad, textDecorationLine: "line-through" }), textAlignVertical: "center", ...(Platform.OS === "web" ? { outlineStyle: "none" } : null) }}
           />
-          {!!val && !checked && (
-            <Press accessibilityLabel={t("Xoá")} onPress={() => setVal("")}>
+          {!!val && !done && (
+            <Press accessibilityLabel={t("Xoá")} onPress={() => edit("")}>
               <CircleX size={22} color={C.plumMute} />
             </Press>
           )}
-        </View>
-        {checked && (
-          <T f="sansSB" style={{ textAlign: "center", fontSize: 14, color: ok ? C.ok : C.bad }}>
-            {ok ? t("Chính xác!") : t("Chưa đúng — đáp án: {answer}", { answer: card.text })}
-          </T>
-        )}
+          {state === "right" && (
+            <View style={[s.mark, { backgroundColor: C.ok }]}>
+              <Check size={16} color="#fff" strokeWidth={3} />
+            </View>
+          )}
+        </Animated.View>
       </ScrollView>
 
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <Mascot w={66} />
-        <Btn style={{ flex: 1, height: 52 }} textStyle={{ fontSize: 26 }} disabled={!val.trim()} onPress={submit}>
-          {checked ? t("Tiếp tục") : t("Kiểm tra")}
+      {state === "revealed" ? (
+        <View style={{ gap: 8 }}>
+          <T f="sansSB" style={{ textAlign: "center", fontSize: 14, color: C.plum2 }}>
+            {t("Bạn thuộc từ này chưa?")}
+          </T>
+          <RateButtons card={card} onAnswer={onAnswer} ratings={["again", "hard"]} labels={FILL_LABEL} title="Bạn thuộc từ này chưa?" />
+        </View>
+      ) : state === "right" ? (
+        <Btn block style={{ height: 52 }} textStyle={{ fontSize: 26 }} onPress={() => onAnswer(tries ? "hard" : "good")}>
+          {t("Tiếp tục")}
         </Btn>
-      </View>
+      ) : (
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <Btn v="out" style={{ flex: 1, height: 52 }} textStyle={{ fontSize: 20 }} onPress={() => setState("revealed")}>
+            {t("Xem đáp án")}
+          </Btn>
+          <Btn style={{ flex: 1.3, height: 52 }} textStyle={{ fontSize: 26 }} disabled={!val.trim()} onPress={check}>
+            {t("Kiểm tra")}
+          </Btn>
+        </View>
+      )}
     </Pop>
   );
 }
@@ -363,8 +444,11 @@ const s = StyleSheet.create({
   cardShadow: { shadowColor: "#3a1b28", shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   card: { flex: 1, borderRadius: 6, backgroundColor: C.paper },
   quizWord: { maxWidth: "100%", transform: [{ rotate: "-3deg" }], borderRadius: 4, backgroundColor: C.terra, paddingHorizontal: 14, paddingVertical: 16 },
-  option: { height: 58, flexDirection: "row", alignItems: "center", gap: 14, borderRadius: 14, paddingHorizontal: 16 },
+  // grows with the answer: a 2-line answer keeps the same space above and below
+  option: { minHeight: 54, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, paddingHorizontal: 16 },
   dot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: C.plumMute, backgroundColor: C.paper },
+  markSlot: { width: 24, height: 24, alignItems: "center", justifyContent: "center" },
+  stamped: { position: "absolute", left: 0, top: 0 },
   mark: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
   listen: { position: "absolute", bottom: -23, left: "50%", marginLeft: -25, width: 50, height: 50, borderRadius: 25, backgroundColor: C.terra, alignItems: "center", justifyContent: "center", borderWidth: 3, borderColor: C.cream },
   fill: { height: 54, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, backgroundColor: C.paper, paddingHorizontal: 14 },

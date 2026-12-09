@@ -1,4 +1,4 @@
-import { getVideo, thumb } from "./videos";
+import { VIDEOS, getVideo, thumb } from "./videos";
 export { VIDEOS, TOPICS, getVideo, thumb } from "./videos";
 const D = [
     ["good", "ɡʊd", "Tính từ", "tốt", "That's a good idea."],
@@ -267,3 +267,35 @@ export const fixSentence = (x) => {
     const l = lines.reduce((a, b) => (Math.abs(b.t - x.time) < Math.abs(a.t - x.time) ? b : a));
     return { ...x, sentence: l.en, sentenceVi: l.vi, time: l.t };
 };
+/**
+ * "Gặp ở video khác": every other subtitle line, in any video, that uses this word / phrase (plural / -ed / -ing forms
+ * count too). The line the item was saved from is left out.
+ * Order: the contexts the learner saved with the item (x.contexts, `mine`) first, in the order they were added; then
+ * lines from other videos, one per video before a second from the same video; then the other lines of its own video.
+ * Each hit: { video, line, at, len, other, mine } — at/len = where the word sits in line.en, for highlighting (-1 if
+ * a saved line doesn't spell it the same way).
+ */
+export function contextsOf(x) {
+    if (!x || x.kind === "sentence")
+        return [];
+    const esc = x.text.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/'/g, "['’]");
+    const re = new RegExp(`(^|[^A-Za-z])(${esc}(?:s|es|d|ed|ing)?)(?![A-Za-z])`, "i");
+    const mineAt = (v, l) => (x.contexts ?? []).findIndex((c) => c.videoId === v.id && c.time === l.t);
+    const hit = (video, line, m) => {
+        const mi = mineAt(video, line);
+        return { video, line, at: m ? m.index + m[1].length : -1, len: m ? m[2].length : 0, other: video.id !== x.videoId, mine: mi >= 0, mi };
+    };
+    const hits = [];
+    for (const video of VIDEOS)
+        for (const line of video.lines) {
+            if (video.id === x.videoId && line.t === x.time)
+                continue;
+            const m = re.exec(line.en);
+            if (m || mineAt(video, line) >= 0)
+                hits.push(hit(video, line, m));
+        }
+    // spread over videos: rank = how many earlier hits share the video
+    const seen = {};
+    hits.forEach((h) => (h.rank = (seen[h.video.id] = (seen[h.video.id] ?? -1) + 1)));
+    return hits.sort((a, b) => b.mine - a.mine || (a.mine && b.mine ? a.mi - b.mi : 0) || b.other - a.other || a.rank - b.rank);
+}

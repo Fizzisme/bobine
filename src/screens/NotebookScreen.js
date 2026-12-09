@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 import { Image, ScrollView, View } from "react-native";
-import { Bookmark, Search, Video } from "lucide-react-native";
+import { Bookmark, Search } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Film, Header, Holes, Press, SearchField, T, TChip, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
 import { POS_FILTERS, normalize, posOf } from "../lib/data";
-import { fmtSaved, useStore } from "../lib/store";
+import { useStore } from "../lib/store";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 
@@ -46,11 +46,7 @@ export default function NotebookScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header>
-        <Press onPress={() => go("/explore")} accessibilityLabel={t("Khám phá video")} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
-          <Video size={24} color={C.plum} />
-        </Press>
-      </Header>
+      <Header />
       <Body contentStyle={{ paddingTop: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -117,10 +113,13 @@ export default function NotebookScreen() {
                     <T f="dispSB" numberOfLines={1} style={{ fontSize: x.kind === "sentence" ? 21 : 23, lineHeight: (x.kind === "sentence" ? 21 : 23) * 1.2 }}>
                       {x.text}
                     </T>
-                    <View style={{ marginTop: 2, flexDirection: "row", alignItems: "center", gap: 6 }}>
+                    {/* the word and its meaning come first; tags after (the review schedule lives on the item's page) */}
+                    <T f="sansM" numberOfLines={1} style={{ fontSize: 15, lineHeight: 20, color: C.plum2 }}>
+                      {x.vi}
+                    </T>
+                    <View style={{ marginTop: 5, flexDirection: "row", alignItems: "center", gap: 6 }}>
                       <TChip>{t(CHIP[x.kind])}</TChip>
                       {posOf(x) && posOf(x) !== "Từ vựng" && <TChip style={{ backgroundColor: C.apricot }}>{t(posOf(x))}</TChip>}
-                      <T style={{ fontSize: 12.5, color: C.plumMute }}>{fmtSaved(x.savedAt)}</T>
                     </View>
                   </View>
                 </Press>
