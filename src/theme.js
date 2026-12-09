@@ -44,13 +44,13 @@ export const ROLE = {
 export const ROLE_INK = { ...ROLE, s: "#a8342c", v: "#176a75", o: "#a3305f", c: "#7d5427", a: "#7a43a0", j: "#4b5b70", x: "#6e5f65" };
 
 export const F = {
-  sans: "BeVietnamPro_400Regular",
-  sansM: "BeVietnamPro_500Medium",
-  sansSB: "BeVietnamPro_600SemiBold",
-  sansB: "BeVietnamPro_700Bold",
-  disp: "Oswald_500Medium",
-  dispSB: "Oswald_600SemiBold",
-  dispB: "Oswald_700Bold",
+  sans: "Nunito_400Regular",
+  sansM: "Nunito_500Medium",
+  sansSB: "Nunito_600SemiBold",
+  sansB: "Nunito_700Bold",
+  disp: "Nunito_700Bold",
+  dispSB: "Nunito_800ExtraBold",
+  dispB: "Nunito_900Black",
   quote: "Literata_500Medium_Italic",
   quoteSB: "Literata_600SemiBold_Italic",
 };

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Animated, Pressable, StyleSheet, View } from "react-native";
+import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
 import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -45,6 +45,17 @@ const FlashStack = createNativeStackNavigator();
 const stackOpts = { headerShown: false, contentStyle: { backgroundColor: C.cream } };
 const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: C.cream, card: C.cream } };
 
+/* Tab switch: cross-fade + a small slide toward the tab's side (progress is -1 for a tab on the left, 1 on the right). */
+const tabTransition = {
+  transitionSpec: { animation: "timing", config: { duration: 220, easing: Easing.out(Easing.cubic) } },
+  sceneStyleInterpolator: ({ current }) => ({
+    sceneStyle: {
+      opacity: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [0, 1, 0] }),
+      transform: [{ translateX: current.progress.interpolate({ inputRange: [-1, 0, 1], outputRange: [-24, 0, 24] }) }],
+    },
+  }),
+};
+
 function VideoTab() {
   return (
     <VideoStack.Navigator screenOptions={stackOpts}>
@@ -65,7 +76,7 @@ function FlashTab() {
 
 function TabsScreen() {
   return (
-    <Tabs.Navigator screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.cream } }} tabBar={(p) => <Nav {...p} />}>
+    <Tabs.Navigator screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.cream }, ...tabTransition }} tabBar={(p) => <Nav {...p} />}>
       <Tabs.Screen name="HomeTab" component={HomeScreen} />
       <Tabs.Screen name="VideoTab" component={VideoTab} />
       <Tabs.Screen name="NotebookTab" component={NotebookScreen} />

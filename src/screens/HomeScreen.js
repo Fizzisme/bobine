@@ -1,4 +1,5 @@
-import { Image, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
+import { useMemo, useRef, useState } from "react";
+import { Animated, Image, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { ChevronRight, Flame, MessagesSquare, Play } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Dur, Film, Header, NotifBell, Perf, Press, T, TChip, Ticket } from "../components/ui";
@@ -7,6 +8,8 @@ import { LEVELS, TOPICS, VIDEOS, getVideo } from "../lib/data";
 import { fmtTime, useStore } from "../lib/store";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
+
+const DOT_STEP = 16; // distance between the carousel dots
 
 export default function HomeScreen() {
   const go = useGo();
@@ -20,31 +23,71 @@ export default function HomeScreen() {
   const dist = (l) => Math.abs(LEVELS.indexOf(l) - LEVELS.indexOf(level));
   const picks = VIDEOS.filter((v) => !user || v.id !== hero.id).sort((a, b) => Number(interests.includes(b.topic)) - Number(interests.includes(a.topic)) || dist(a.level) - dist(b.level));
   const cardW = Math.min(270, Math.min(width, 430) * 0.72);
+  /* "Dành cho bạn" dots: the indicator follows the finger (scroll position, native driver) instead of jumping per card */
+  const step = cardW + 16;
+  const scrollX = useRef(new Animated.Value(0)).current;
+  const [pick, setPick] = useState(0); // card in view, for screen readers
+  const [viewW, setViewW] = useState(0);
+  const [contentW, setContentW] = useState(0);
+  const last = picks.length - 1;
+  // the last card can't snap to the left edge (the list ends first), so its stop is the end of the list
+  const endX = Math.max(contentW - viewW, (last - 1) * step + 1);
+  // spring/worm: at rest the current card is one terra dot; while swiping, its head reaches the next dot first
+  // (first half of the swipe), then its tail catches up (second half), so it stretches across both dots and snaps back to a dot.
+  // Built once per carousel size: rebuilding these nodes mid-swipe (pick changes re-render) would stutter.
+  const worm = useMemo(() => {
+    if (last < 1 || !contentW) return { headX: 0, tailX: 0, barX: 0, barW: 0.01 };
+    const stops = Array.from({ length: last + 1 }, (_, i) => (i < last ? i * step : endX));
+    const between = stops.flatMap((x, i) => (i < last ? [x, (x + stops[i + 1]) / 2] : [x]));
+    const ends = (head) => between.map((_, k) => (k % 2 ? ((k - 1) / 2 + (head ? 1 : 0)) * DOT_STEP : (k / 2) * DOT_STEP));
+    const headX = scrollX.interpolate({ inputRange: between, outputRange: ends(true), extrapolate: "clamp" });
+    const tailX = scrollX.interpolate({ inputRange: between, outputRange: ends(false), extrapolate: "clamp" });
+    return {
+      headX,
+      tailX,
+      barX: Animated.multiply(Animated.add(headX, tailX), 0.5), // the bar joins the two dot centres
+      barW: Animated.add(Animated.subtract(headX, tailX), 0.01), // never scale to exactly 0
+    };
+  }, [last, contentW, step, endX, scrollX]);
+  const onPicksScroll = useMemo(
+    () =>
+      Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
+        useNativeDriver: true,
+        listener: ({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => {
+          const x = contentOffset.x;
+          setPick(x >= contentSize.width - layoutMeasurement.width - 4 ? last : Math.round(x / step));
+        },
+      }),
+    [scrollX, last, step],
+  );
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 40 }}>
       <Header logoH={44} tag={false}>
-        <NotifBell />
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          {/* streak sits up here so the greeting below gets the full width */}
+          {user && (
+            <Press onPress={showStreak} accessibilityLabel={t("Chuỗi {n} ngày liên tiếp", { n: streak.count })} style={s.streak}>
+              <Flame size={16} color={C.terra} fill={C.terra} />
+              <T f="dispSB" style={{ fontSize: 16 }}>
+                {t("{n} ngày", { n: streak.count })}
+              </T>
+            </Press>
+          )}
+          <NotifBell />
+        </View>
       </Header>
 
       <View style={{ gap: 36, paddingHorizontal: 16, paddingTop: 16 }}>
         {user ? (
           <>
             {/* greeting */}
-            <View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: 12 }}>
-              <T f="dispB" style={{ flex: 1, fontSize: 34, lineHeight: 39 }}>
-                {t("Chào {name},\n", { name: user.name })}
-                <T f="dispB" style={{ color: C.terra, fontSize: 34 }}>
-                  {t("xem gì hôm nay?")}
-                </T>
+            <T f="dispB" style={{ fontSize: 34, lineHeight: 39 }}>
+              {t("Chào {name},\n", { name: user.name })}
+              <T f="dispB" style={{ color: C.terra, fontSize: 34 }}>
+                {t("xem gì hôm nay?")}
               </T>
-              <Press onPress={showStreak} accessibilityLabel={t("Chuỗi {n} ngày liên tiếp", { n: streak.count })} style={s.streak}>
-                <Flame size={16} color={C.terra} fill={C.terra} />
-                <T f="dispSB" style={{ fontSize: 16 }}>
-                  {t("{n} ngày", { n: streak.count })}
-                </T>
-              </Press>
-            </View>
+            </T>
 
             {/* today: continue watching + daily review */}
             <View style={{ marginTop: -12, gap: 16 }}>
@@ -143,7 +186,7 @@ export default function HomeScreen() {
                     <T f="dispSB" style={{ fontSize: 18, lineHeight: 22 }}>
                       {t(topic)}
                     </T>
-                    <T style={{ marginTop: 4, fontSize: 12.5, color: C.plumMute }}>{t("{n} video", { n })}</T>
+                    <T style={{ marginTop: 0, fontSize: 12.5, color: C.plumMute }}>{t("{n} video", { n })}</T>
                   </View>
                 </Press>
               );
@@ -164,7 +207,18 @@ export default function HomeScreen() {
               <ChevronRight size={16} color={C.terra} />
             </Press>
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={cardW + 16} decelerationRate="fast" style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 16 }}>
+          <Animated.ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={step}
+            decelerationRate="fast"
+            onScroll={onPicksScroll}
+            scrollEventThrottle={16}
+            onLayout={(e) => setViewW(e.nativeEvent.layout.width)}
+            onContentSizeChange={(w) => setContentW(w)}
+            style={{ marginHorizontal: -16 }}
+            contentContainerStyle={{ paddingHorizontal: 16, gap: 16 }}
+          >
             {picks.map((v) => (
               <Press key={v.id} onPress={() => go(`/watch/${v.id}`)} style={{ width: cardW }}>
                 <View style={{ aspectRatio: 16 / 9 }}>
@@ -182,7 +236,19 @@ export default function HomeScreen() {
                 </T>
               </Press>
             ))}
-          </ScrollView>
+          </Animated.ScrollView>
+          {picks.length > 1 && (
+            <View accessibilityLabel={t("Video {i} / {n}", { i: pick + 1, n: picks.length })} style={s.dotsWrap}>
+              <View style={s.dots}>
+                {picks.map((v) => (
+                  <View key={v.id} style={s.dot} />
+                ))}
+                <Animated.View style={[s.wormBar, { transform: [{ translateX: worm.barX }, { scaleX: worm.barW }] }]} />
+                <Animated.View style={[s.wormDot, { transform: [{ translateX: worm.tailX }] }]} />
+                <Animated.View style={[s.wormDot, { transform: [{ translateX: worm.headX }] }]} />
+              </View>
+            </View>
+          )}
         </View>
       </View>
     </ScrollView>
@@ -190,7 +256,13 @@ export default function HomeScreen() {
 }
 
 const s = StyleSheet.create({
-  streak: { marginBottom: 4, flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 10, paddingVertical: 4 },
+  streak: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 10, paddingVertical: 4 },
+  dotsWrap: { marginTop: 16, alignItems: "center" },
+  dots: { flexDirection: "row", gap: DOT_STEP - 6 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: C.line },
+  // the moving indicator: two terra dots (head, tail) over the grey ones, joined by a 1px bar scaled to their distance
+  wormDot: { position: "absolute", top: 0, left: 0, width: 6, height: 6, borderRadius: 3, backgroundColor: C.terra },
+  wormBar: { position: "absolute", top: 0, left: 2.5, width: 1, height: 6, backgroundColor: C.terra },
   card: { borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, padding: 16 },
   track: { flex: 1, height: 6, borderRadius: 3, backgroundColor: C.line, overflow: "hidden" },
   fill: { position: "absolute", left: 0, top: 0, bottom: 0, borderRadius: 3, backgroundColor: C.terra },

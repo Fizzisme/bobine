@@ -2,8 +2,7 @@ import { Image, Platform, StyleSheet, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
-import { BeVietnamPro_400Regular, BeVietnamPro_500Medium, BeVietnamPro_600SemiBold, BeVietnamPro_700Bold } from "@expo-google-fonts/be-vietnam-pro";
-import { Oswald_500Medium, Oswald_600SemiBold, Oswald_700Bold } from "@expo-google-fonts/oswald";
+import { Nunito_400Regular, Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from "@expo-google-fonts/nunito";
 import { Literata_500Medium_Italic, Literata_600SemiBold_Italic } from "@expo-google-fonts/literata";
 import { StoreProvider, useStore } from "./src/lib/store";
 import { C, IMG, RATIO, shadowFloat } from "./src/theme";
@@ -18,13 +17,12 @@ if (Platform.OS !== "web") ScreenOrientation.lockAsync(ScreenOrientation.Orienta
 
 export default function App() {
   const [fontsLoaded] = useFonts({
-    BeVietnamPro_400Regular,
-    BeVietnamPro_500Medium,
-    BeVietnamPro_600SemiBold,
-    BeVietnamPro_700Bold,
-    Oswald_500Medium,
-    Oswald_600SemiBold,
-    Oswald_700Bold,
+    Nunito_400Regular,
+    Nunito_500Medium,
+    Nunito_600SemiBold,
+    Nunito_700Bold,
+    Nunito_800ExtraBold,
+    Nunito_900Black,
     Literata_500Medium_Italic,
     Literata_600SemiBold_Italic,
   });

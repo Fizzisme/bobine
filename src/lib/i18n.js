@@ -135,6 +135,7 @@ const EN = {
   "Chủ đề hằng ngày": "Everyday topics",
   "{n} video": "{n} videos",
   "Dành cho bạn": "For you",
+  "Video {i} / {n}": "Video {i} of {n}",
   "Xem tất cả": "See all",
 
   // profile

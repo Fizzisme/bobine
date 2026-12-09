@@ -23,7 +23,7 @@ Nguyên tắc thị giác:
 1. **Nền kem, mực mận.** Không bao giờ nền trắng tinh, chữ đen tuyền.
 2. **Viền mận 1.5px** là "nét vẽ" chính — card, ô nhập, nút outline đều có viền thay vì đổ bóng.
 3. **Đất nung (terra) là màu hành động.** Mỗi màn hình có một CTA terra nổi bật.
-4. **Tiêu đề Oswald đậm, thường VIẾT HOA**, cảm giác bảng hiệu rạp.
+4. **Tiêu đề Nunito đậm (800–900), thường VIẾT HOA**: tròn, thân thiện, vẫn đủ nặng như bảng hiệu rạp.
 5. **Motif rạp phim** (dải phim, vé, ribbon) dùng có chủ đích ở điểm nhấn — không rải khắp nơi.
 
 ---
@@ -83,13 +83,13 @@ Mỗi weight là một family riêng (Android bỏ qua `fontWeight`) — **khôn
 
 | Key | Font | Dùng cho |
 |---|---|---|
-| `sans` | Be Vietnam Pro 400 | Nội dung (mặc định của `<T>`) |
-| `sansM` | Be Vietnam Pro 500 | Label tab chưa chọn, nhấn nhẹ |
-| `sansSB` | Be Vietnam Pro 600 | Link "Xem tất cả", chip, label form, dòng phụ đề active |
-| `sansB` | Be Vietnam Pro 700 | Label tab đang chọn |
-| `disp` | Oswald 500 | Số trên badge thời lượng |
-| `dispSB` | Oswald 600 | **Chữ trên nút**, tiêu đề card, title thanh `SubBar` |
-| `dispB` | Oswald 700 | **Tiêu đề trang/section**, số liệu lớn |
+| `sans` | Nunito 400 | Nội dung (mặc định của `<T>`) |
+| `sansM` | Nunito 500 | Label tab chưa chọn, nhấn nhẹ |
+| `sansSB` | Nunito 600 | Link "Xem tất cả", chip, label form, dòng phụ đề active |
+| `sansB` | Nunito 700 | Label tab đang chọn |
+| `disp` | Nunito 700 | Số trên badge thời lượng |
+| `dispSB` | Nunito 800 | **Chữ trên nút**, tiêu đề card, title thanh `SubBar` |
+| `dispB` | Nunito 900 | **Tiêu đề trang/section**, số liệu lớn |
 | `quote` / `quoteSB` | Literata Italic | Câu ví dụ, trích dẫn |
 
 ### 3.2 Thang cỡ chữ
@@ -111,7 +111,7 @@ Mỗi weight là một family riêng (Android bỏ qua `fontWeight`) — **khôn
 
 ### 3.3 Quy tắc chữ
 
-- **Luôn dùng `<T f="…">`** thay vì `<Text>`. `T` tự nới `lineHeight` tối thiểu (Oswald ×1.4, Literata ×1.3, Be Vietnam ×1.25) để **dấu tiếng Việt trên chữ hoa không bị cắt** trên iOS.
+- **Luôn dùng `<T f="…">`** thay vì `<Text>`. `T` tự nới `lineHeight` tối thiểu (Nunito ×1.25 cho cả tiêu đề và body, Literata ×1.3) để **dấu tiếng Việt trên chữ hoa không bị cắt** trên iOS.
 - Tiêu đề hai tông: dòng 1 màu plum, dòng 2 màu terra bằng `<T>` lồng nhau. Ví dụ: "Chào {name}," / **"xem gì hôm nay?"** (terra); "HỌC TIẾNG ANH" / **"QUA PHIM"** (terra).
 - UPPERCASE: tiêu đề hero, chữ trên `Ribbon`/`ChunkyBtn`, nhãn chế độ (KẾT HỢP, LẬT THẺ…), label ticket. Không viết hoa body.
 - Chữ dưới tiêu đề có thể thêm nét cọ `Brush` (terra) để nhấn.
@@ -210,7 +210,7 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 
 | Component | Ghi chú |
 |---|---|
-| `T` | Text chuẩn (Be Vietnam 15, plum). `f` = key font. Tự nâng line-height tối thiểu (disp 1.4, quote 1.3, sans 1.25) để không cắt dấu tiếng Việt. Thêm `tight` cho chữ **chỉ tiếng Anh** cỡ lớn (từ chính ở Sổ từ, mặt thẻ Flashcard): cho phép 1.1 để các dòng không bị xa nhau khi xuống dòng. |
+| `T` | Text chuẩn (Nunito 15, plum). `f` = key font. Tự nâng line-height tối thiểu (disp/sans 1.25, quote 1.3) để không cắt dấu tiếng Việt. Thêm `tight` cho chữ **chỉ tiếng Anh** cỡ lớn (từ chính ở Sổ từ, mặt thẻ Flashcard): cho phép 1.1 để các dòng không bị xa nhau khi xuống dòng. |
 | `Press` | Pressable có phản hồi nhấn (scale .95, opacity .85). `noFeedback` để tắt. |
 | `Pop k={…}` | Fade + trượt lên 160ms, chạy lại khi `k` đổi. |
 | `Header` | Logo + tagline "HỌC TIẾNG ANH / QUA PHIM" (bỏ bằng `tag={false}`), slot bên phải. Không đặt nút tắt sang tab Video ở slot này (Sổ từ, trang chi tiết từ, Flashcard đều không có): tab Video đã nằm ở bottom nav. |
@@ -255,7 +255,7 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
   - **Màn kết quả:** không có ảnh minh hoạ, chỉ tiêu đề "Hết suất ôn!" + linh vật cầm vé. Dưới vé điểm là 4 ô đếm Quên / Khó / Nhớ / Dễ (số dispB 22 cùng màu với nút), dòng "Bỏ qua n thẻ" chỉ khi có thẻ bỏ qua (không báo số thẻ ngày mai). Sau đó là card **Mục tiêu hôm nay** (paper, viền plum 1.5, radius 14): nhãn sansSB 12.5 viết hoa `plumMute`, số lớn dispB 40 + "/ 20 thẻ" (dispSB 22 plum2), thanh tiến độ cao 10 (nền `cream2`). Số chạy kiểu **đồng hồ công-tơ-mét**: bắt đầu từ số thẻ đã ôn trước phiên này, cột số trượt lên, mỗi thẻ một nấc, số mới vào từ dưới (ease-out, 350ms + 110ms/nấc, tối đa 1,4s, tối đa 40 nấc), thanh tiến độ chạy cùng lúc. Dừng lại thì số đổi màu (`terra`, hoặc `ok` nếu đạt mục tiêu) và nảy 1,18× một cái; nếu đạt mục tiêu thì một dấu ✓ tròn `ok` được đóng xuống bên phải (cùng kiểu đóng dấu với Trắc nghiệm). Hai nút nằm sát đáy màn (có khoảng trống co giãn phía trên, `paddingBottom` theo safe-area): "Ôn lại n thẻ" (plum) luôn có, ôn lại các thẻ Quên, nếu không có thẻ nào Quên thì ôn lại cả phiên; rồi "Quay về" (viền), về màn Flashcard.
   - **Sổ từ:** mỗi dòng theo thứ tự quan trọng: từ (dispSB 23, câu 21) → nghĩa tiếng Việt (sansM 15, `plum2`, 1 dòng) → chip Từ / Cụm từ / Câu và chip loại từ. Danh sách không hiện lịch ôn (xem ở trang chi tiết). **Trang chi tiết:** card "Lịch ôn" (paper viền plum radius 14) gồm chấm màu + tên giai đoạn, rồi 3 cột ngăn bằng `C.line`: Lần ôn tới, Đã ôn n lần, Đã quên n lần.
   - **Dữ liệu demo:** các mục mẫu có sẵn lịch sử ôn khác nhau (`SEED_SRS`). Trong Cài đặt → Công cụ dev có "Tua lịch ôn sang ngày mai" (cộng dồn từng ngày) và "Về thời gian thực", để xem thẻ đến hạn mà không phải chờ.
-- **Đoạn video một câu** ([Clip](src/components/Clip.js)): Có prop `slow` (đang dùng ở Nhại theo): thêm nút tốc độ ở thanh điều khiển, cạnh thời gian (cao 24, radius 12, viền cream 55%, icon `Snail` + "1×"; bấm xoay vòng 1× → 0.75× → 0.5×, khác 1× thì nền `terra`), đổi tốc độ thật của player YouTube (`setRate`). cắt riêng một câu của video, từ lúc câu bắt đầu đến lúc câu kế tiếp bắt đầu (`clipEnd`). Khung plum có `Holes` trên dưới, hình 16:9, bên dưới hình là thanh điều khiển: nút tròn terra 28 (Play / Pause / ↻), thanh tua (track `#896f73`, phần đã chạy và núm cream 14) **chỉ trong khúc câu**, và thời gian tính từ đầu khúc ("0:01 / 0:03", Oswald 13.5 cream). Chạm vào hình để phát / dừng. Phát tới cuối câu thì tự dừng, hiện ↻ và lớp plum mờ, bấm lại thì phát lại từ đầu câu. Khi chưa phát lần nào thì hiện thumbnail + nút tròn terra 48 (viền cream 2.5) có Play; lúc đang tải thì thay bằng vòng xoay. Khi YouTube chen quảng cáo thì ẩn nút giữa và cho chạm xuyên xuống để bấm "Bỏ qua". Nếu player đã sẵn sàng mà bấm phát 6 giây vẫn không phản hồi (WebView bị treo, ví dụ sau hộp xin quyền micro), `Clip` tự tải lại player rồi phát tiếp. Dùng ở mặt sau flashcard và trang chi tiết mục trong Sổ từ, cả hai đều không tự phát. **Nút "Video gốc"** (`onOpenFull`, chỉ có ở trang chi tiết, không có trên flashcard): viên thuốc ở góc trên phải của hình (cao 28, radius 14, nền plum 82%, viền cream 55%, icon `Clapperboard` 14 + "Video gốc" sansSB 12.5 cream + `ChevronRight`). Khi hiện, nó nảy vào (spring, scale 0.6 → 1) rồi một vệt sáng cream quét ngang một lần (650ms), để mắt bắt được mà không lặp. Phát hết câu thì nút chuyển nền `terra` viền cream, ghi "Xem tiếp video gốc ›" và nảy + quét lại. Bấm thì dừng clip và mở video đầy đủ tại chỗ đang xem, bằng route `Player` của root stack (`go(href, { over: true })`): xếp chồng lên trang chi tiết, không có tab bar (có `paddingBottom` theo safe-area), Back quay về đúng trang từ. Ẩn khi đang có quảng cáo. Trang chi tiết có `paddingBottom` theo safe-area vì không có tab bar.
+- **Đoạn video một câu** ([Clip](src/components/Clip.js)): Có prop `slow` (đang dùng ở Nhại theo): thêm nút tốc độ ở thanh điều khiển, cạnh thời gian (cao 24, radius 12, viền cream 55%, icon `Snail` + "1×"; bấm xoay vòng 1× → 0.75× → 0.5×, khác 1× thì nền `terra`), đổi tốc độ thật của player YouTube (`setRate`). cắt riêng một câu của video, từ lúc câu bắt đầu đến lúc câu kế tiếp bắt đầu (`clipEnd`). Khung plum có `Holes` trên dưới, hình 16:9, bên dưới hình là thanh điều khiển: nút tròn terra 28 (Play / Pause / ↻), thanh tua (track `#896f73`, phần đã chạy và núm cream 14) **chỉ trong khúc câu**, và thời gian tính từ đầu khúc ("0:01 / 0:03", Nunito 13.5 cream). Chạm vào hình để phát / dừng. Phát tới cuối câu thì tự dừng, hiện ↻ và lớp plum mờ, bấm lại thì phát lại từ đầu câu. Khi chưa phát lần nào thì hiện thumbnail + nút tròn terra 48 (viền cream 2.5) có Play; lúc đang tải thì thay bằng vòng xoay. Khi YouTube chen quảng cáo thì ẩn nút giữa và cho chạm xuyên xuống để bấm "Bỏ qua". Nếu player đã sẵn sàng mà bấm phát 6 giây vẫn không phản hồi (WebView bị treo, ví dụ sau hộp xin quyền micro), `Clip` tự tải lại player rồi phát tiếp. Dùng ở mặt sau flashcard và trang chi tiết mục trong Sổ từ, cả hai đều không tự phát. **Nút "Video gốc"** (`onOpenFull`, chỉ có ở trang chi tiết, không có trên flashcard): viên thuốc ở góc trên phải của hình (cao 28, radius 14, nền plum 82%, viền cream 55%, icon `Clapperboard` 14 + "Video gốc" sansSB 12.5 cream + `ChevronRight`). Khi hiện, nó nảy vào (spring, scale 0.6 → 1) rồi một vệt sáng cream quét ngang một lần (650ms), để mắt bắt được mà không lặp. Phát hết câu thì nút chuyển nền `terra` viền cream, ghi "Xem tiếp video gốc ›" và nảy + quét lại. Bấm thì dừng clip và mở video đầy đủ tại chỗ đang xem, bằng route `Player` của root stack (`go(href, { over: true })`): xếp chồng lên trang chi tiết, không có tab bar (có `paddingBottom` theo safe-area), Back quay về đúng trang từ. Ẩn khi đang có quảng cáo. Trang chi tiết có `paddingBottom` theo safe-area vì không có tab bar.
 - **Nghe chép & Nhại theo** ([PracticeSteps](src/components/PracticeSteps.js)): hai chế độ ôn thứ 5 và 6 ở màn Flashcard (lưới chế độ thành 3 hàng × 2: Kết hợp, Lật thẻ / Trắc nghiệm, Điền từ / Nghe chép (icon `Headphones`), Nhại theo (icon `Mic`)). Cả hai dùng câu chứa từ (`card.sentence`) và `Clip` tự phát một lần ở đầu thẻ.
   - **Nghe chép:** tiêu đề "Nghe và gõ lại cả câu" (dispB 24), ô nhập nhiều dòng (paper, viền plum 1.5, radius 12), link terra "Gợi ý: xem nghĩa tiếng Việt" (bấm thì hiện câu tiếng Việt in nghiêng). "Kiểm tra" chấm **từng từ** (so theo chuỗi con chung dài nhất, bỏ hoa thường và dấu câu). Card kết quả (paper, viền 2 `ok` nếu đúng cả câu, `plum` nếu chưa; canh trái): dòng điểm dispSB 19 "Chính xác cả câu!" (`ok`) hoặc "Đúng 4/7 từ" (`terra`); rồi từng mục ngăn bằng vạch `line` 1px, mỗi mục có nhãn nhỏ sansSB 11.5 viết hoa `plumMute`: **CÂU GỐC** (từng từ dispB 20, đúng `ok`, sai/thiếu `bad` trên nền `bad100`, bên dưới là câu tiếng Việt in nghiêng plum2 15) và **BẠN GÕ** (sansM 16, từ sai gạch ngang `bad`; ẩn khi đúng cả câu). Không có "Gặp lại sau". Đủ từ = Nhớ, thiếu/sai từ nào = Khó (không bao giờ Quên: chép lại cả câu nghe được vốn khó, sai không có nghĩa là quên từ). Nút dưới khi đang gõ: "Bỏ qua" (viền) + "Kiểm tra"; sau khi chấm: "Sửa lại" (viền) + "Tiếp tục". **Bỏ qua** (Nghe chép, Nhại theo) sang thẻ kế mà không đổi lịch ôn của thẻ đó, vì hai chế độ này dài, nhiều lúc người học không muốn làm; màn kết quả đếm "Bỏ qua n thẻ".
   - **Nhại theo:** dưới `Clip` là câu tiếng Anh (dispB 24) + tiếng Việt, rồi card ghi âm: nút micro tròn terra 76 (viền cream 3); đang ghi thì nút thành nền `bad` với ô vuông dừng, có vòng `bad` toả ra (pulse 1.1s) và dòng "Đang ghi… 0:03 · chạm để dừng"; video gốc tự dừng khi đang ghi. Ghi xong có hàng "Giọng của bạn" (nền peach2, nút play terra 32, thời gian) để nghe lại so với video. Sau đó hàng chấm 3 nút dùng chung `RateButtons`: **Chưa giống** (Quên) · **Tạm được** (Khó) · **Giống rồi** (Nhớ). Chưa ghi thì chỉ có nút "Bỏ qua". Không có quyền micro thì hiện dòng báo màu `bad`. Ghi âm bằng `expo-audio`.
@@ -323,6 +323,7 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 
 - **Nhấn:** `Press` → scale 0.95 + opacity 0.85 (tức thì). Option lớn: scale 0.99.
 - **Xuất hiện:** `Pop` — 160ms, opacity 0→1, translateY 6→0, scale 0.97→1.
+- **Chuyển tab:** màn hình mới mờ dần vào và trượt 24px từ phía của tab (tab bên phải → trượt từ phải), màn hình cũ mờ ra phía ngược lại; 220ms, ease-out cubic (`tabTransition` trong `navigation.js`).
 - **Tab bar:** icon nảy khi active (0.82 → 1.04 → 0.98 → 1, ~320ms), bóp 0.72 khi nhấn; icon active phóng 1.1.
 - **ChunkyBtn:** cạnh dưới 3–4px, lún xuống 1px khi nhấn.
 - **Lắc chuông:** sau cú nảy, xoay quanh đỉnh chuông −16° → 14° → −10° → 6° → −2° → 0 (~520ms).

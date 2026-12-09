@@ -1,6 +1,6 @@
 ---
 name: bobine-design
-description: Bobine's design system and UI workflow. Use for ANY UI work in this repo — building or redesigning a screen, component, modal, empty state, icon, animation, copy, or reviewing how something looks — so it matches Bobine's retro cinema style (cream/plum/terra palette, Oswald + Be Vietnam Pro, film-strip and ticket motifs, orange film-reel mascot).
+description: Bobine's design system and UI workflow. Use for ANY UI work in this repo — building or redesigning a screen, component, modal, empty state, icon, animation, copy, or reviewing how something looks — so it matches Bobine's retro cinema style (cream/plum/terra palette, rounded Nunito type, film-strip and ticket motifs, orange film-reel mascot).
 ---
 
 # Bobine design workflow

@@ -138,7 +138,8 @@ export default function WordDetailScreen({ route }) {
               <>
                 {item.sentence.slice(0, at)}
                 <T f="dispB" style={{ fontSize: quote, backgroundColor: C.peach }}>
-                  {` ${item.sentence.slice(at, at + item.text.length)} `}
+                  {/* no padding spaces (the sentence has its own); a short phrase stays on one line so its highlight isn't split */}
+                  {long ? item.sentence.slice(at, at + item.text.length) : item.sentence.slice(at, at + item.text.length).replace(/ /g, " ")}
                 </T>
                 {item.sentence.slice(at + item.text.length)}
               </>
