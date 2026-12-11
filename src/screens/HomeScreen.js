@@ -1,9 +1,10 @@
 import { useMemo, useRef, useState } from "react";
 import { Animated, Image, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
-import { ChevronRight, Flame, MessagesSquare, Play } from "lucide-react-native";
+import { ChevronRight, MessagesSquare, Play } from "lucide-react-native";
+import { SvgXml } from "react-native-svg";
 import { C, IMG, RATIO } from "../theme";
 import { Dur, Film, Header, HeaderIcons, HelpBtn, NotifBell, Perf, Press, T, TChip, Ticket } from "../components/ui";
-import { TOPIC_ICON } from "../components/icons";
+import { PROFILE_ICON, TOPIC_ICON } from "../components/icons";
 import { LEVELS, TOPICS, VIDEOS, getVideo } from "../lib/data";
 import { fmtTime, useStore } from "../lib/store";
 import { useGo } from "../lib/nav";
@@ -70,7 +71,7 @@ export default function HomeScreen() {
           {/* streak sits up here so the greeting below gets the full width */}
           {user && (
             <Press onPress={showStreak} accessibilityLabel={t("Chuỗi {n} ngày liên tiếp", { n: streak.count })} style={s.streak}>
-              <Flame size={16} color={C.terra} fill={C.terra} />
+              <SvgXml xml={PROFILE_ICON.streak} width={18} height={18} />
               <T f="dispSB" style={{ fontSize: 16 }}>
                 {t("{n} ngày", { n: streak.count })}
               </T>

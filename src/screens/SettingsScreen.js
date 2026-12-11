@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { BookOpen, ChevronDown, ChevronRight, ChevronUp, Film, Globe, RefreshCw, Wrench } from "lucide-react-native";
+import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
+import { SvgXml } from "react-native-svg";
+import { SETTINGS_ICON } from "../components/icons";
 import { C, shadowFloat } from "../theme";
 import { BackBtn, Btn, FilterChip, Press, Radio, Switch, T } from "../components/ui";
 import GoalPicker from "../components/GoalPicker";
@@ -25,7 +27,7 @@ export default function SettingsScreen() {
         </T>
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16, paddingBottom: 24 + insets.bottom, paddingTop: 10 }}>
-        <Section icon={<Globe size={24} color={C.plum} />} title={t("Ngôn ngữ")}>
+        <Section icon="language" title={t("Ngôn ngữ")}>
           {[
             { v: "vi", t: "Tiếng Việt" },
             { v: "en", t: "English" },
@@ -40,7 +42,7 @@ export default function SettingsScreen() {
         </Section>
 
         <View style={s.sep} />
-        <Section icon={<Film size={24} color={C.plum} />} title={t("Phụ đề")}>
+        <Section icon="subtitles" title={t("Phụ đề")}>
           <View style={[s.row, s.divider, { paddingVertical: 12 }]}>
             <T f="sansM" style={{ fontSize: 16 }}>
               {t("Tiếng Anh")}
@@ -56,7 +58,7 @@ export default function SettingsScreen() {
         </Section>
 
         <View style={s.sep} />
-        <Section icon={<BookOpen size={24} color={C.plum} />} title={t("Khi tra từ")}>
+        <Section icon="lookup" title={t("Khi tra từ")}>
           {[
             { v: true, t: t("Tự dừng video"), d: t("Dừng video khi tra từ để xem nghĩa") },
             { v: false, t: t("Tiếp tục phát"), d: t("Vẫn phát video khi tra từ") },
@@ -74,7 +76,7 @@ export default function SettingsScreen() {
         </Section>
 
         <View style={s.sep} />
-        <Section icon={<RefreshCw size={24} color={C.plum} />} title={t("Ôn tập")}>
+        <Section icon="review" title={t("Ôn tập")}>
           <Pressable onPress={() => setGoalPicker(true)} accessibilityLabel={t("Mục tiêu mỗi ngày")} style={[s.row, s.divider, { paddingVertical: 12 }]}>
             <T f="sansM" style={{ fontSize: 16 }}>
               {t("Mục tiêu mỗi ngày")}
@@ -112,7 +114,7 @@ export default function SettingsScreen() {
         {__DEV__ && user && (
           <>
             <View style={s.sep} />
-            <Section icon={<Wrench size={24} color={C.plum} />} title={t("Công cụ dev")}>
+            <Section icon="dev" title={t("Công cụ dev")}>
               {[
                 { label: t("Đánh dấu thông báo là chưa đọc"), run: devResetNotifs, done: t("Đã đặt lại thông báo") },
                 { label: t("Điểm danh lại hôm nay"), run: devReplayCheckIn },
@@ -154,11 +156,12 @@ export default function SettingsScreen() {
   );
 }
 
+/** Section heading (hand-drawn SETTINGS_ICON by name) + its card of rows. */
 function Section({ icon, title, children }) {
   return (
     <>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        {icon}
+        <SvgXml xml={SETTINGS_ICON[icon]} width={28} height={28} />
         <T f="dispSB" style={{ fontSize: 26, lineHeight: 30 }}>
           {title}
         </T>
