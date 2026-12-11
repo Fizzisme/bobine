@@ -111,7 +111,7 @@ Mỗi weight là một family riêng (Android bỏ qua `fontWeight`) — **khôn
 
 ### 3.3 Quy tắc chữ
 
-- **Luôn dùng `<T f="…">`** thay vì `<Text>`. `T` tự nới `lineHeight` tối thiểu (Nunito ×1.25 cho cả tiêu đề và body, Literata ×1.3) để **dấu tiếng Việt trên chữ hoa không bị cắt** trên iOS.
+- **Luôn dùng `<T f="…">`** thay vì `<Text>`. `T` tự nới `lineHeight` tối thiểu (Nunito ×1.25 cho cả tiêu đề và body, Literata ×1.3) để **dấu tiếng Việt trên chữ hoa không bị cắt** trên iOS. Trên iOS, `T` còn thêm một khoảng `paddingTop` nhỏ (1–6px, tính theo cỡ chữ và line-height) cho dòng đầu: dấu cao nhất của Nunito (hỏi / ngã trên chữ hoa có mũ như Ẩ, Ễ) lên tới ~1,05 em, dấu chấm chữ i ~0,74 em, cao hơn phần trên dòng mà line-height 1,25× chừa ra, nên iOS cắt mất. Khoảng cách giữa các dòng không đổi. Chữ viết hoa có giãn chữ (`letterSpacing`) thì viết hoa bằng `toUpperCase()` trong JS, không dùng `textTransform` (iOS để sót "ả" thành chữ thường).
 - Tiêu đề hai tông: dòng 1 màu plum, dòng 2 màu terra bằng `<T>` lồng nhau. Ví dụ: "Chào {name}," / **"xem gì hôm nay?"** (terra); "HỌC TIẾNG ANH" / **"QUA PHIM"** (terra).
 - UPPERCASE: tiêu đề hero, chữ trên `Ribbon`/`ChunkyBtn`, nhãn chế độ (KẾT HỢP, LẬT THẺ…), label ticket. Không viết hoa body.
 - Chữ dưới tiêu đề có thể thêm nét cọ `Brush` (terra) để nhấn.

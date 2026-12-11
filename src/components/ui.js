@@ -13,12 +13,32 @@ import { useNotifications } from "../lib/notifications";
 /** Text with the app defaults (Nunito 15, plum). `f` picks a font key from theme.F. */
 export function T({ f = "sans", style, tight, ...p }) {
   // iOS clips the tone marks of Vietnamese capitals when line-height is tight (the web's ~1.1 works in browsers,
-  // but not in native Text), so never go below a safe ratio (1.25 for Nunito, 1.3 for Literata).
+  // but not in native Text), so never go below a safe ratio (1.25 for Nunito, 1.3 for Literata), and give the first
+  // line room on top for the tallest marks (topRoom below).
   // `tight`: English-only text (no tone marks), e.g. a big headword: allow ~1.1 so its lines don't drift apart.
   const flat = StyleSheet.flatten(style) || {};
   const min = flat.fontSize ? flat.fontSize * (tight ? 1.1 : f.startsWith("quote") ? 1.3 : 1.25) : 0;
   const safe = flat.lineHeight && flat.lineHeight < min ? { lineHeight: min } : null;
-  return <Text {...p} style={[s.t, { fontFamily: F[f] }, style, safe]} />;
+  return <Text {...p} style={[s.t, { fontFamily: F[f] }, style, safe, topRoom(f, flat, safe?.lineHeight ?? flat.lineHeight, tight)]} />;
+}
+
+/**
+ * iOS cuts glyphs at the top edge of a Text box. In Nunito the highest Vietnamese marks (hỏi / ngã on a capital with a
+ * circumflex: Ẩ, Ễ…) reach ~1.05 em above the baseline and the dot of i ~0.74 em, while a tight line box leaves less
+ * than that above the first line (the font's descender takes 0.35 em at the bottom). So on iOS the box gets just the
+ * missing room as paddingTop: the marks show in full and the spacing between lines does not change.
+ */
+const NUNITO_DESC = 0.353;
+const NUNITO_ASC = 1.011;
+function topRoom(f, flat, lh, tight) {
+  if (Platform.OS !== "ios" || f.startsWith("quote")) return null;
+  const size = flat.fontSize ?? 15;
+  const need = (tight ? 0.78 : 1.06) * size; // English-only text has no stacked marks: room for i / l is enough
+  // room above the baseline: with a set line height, the smaller of "descender at the bottom" and "glyphs centred"
+  const have = lh ? Math.min(lh - NUNITO_DESC * size, ((NUNITO_ASC - NUNITO_DESC) / 2) * size + lh / 2) : NUNITO_ASC * size;
+  const room = Math.ceil(need - have);
+  if (room <= 0) return null;
+  return { paddingTop: (flat.paddingTop ?? flat.paddingVertical ?? flat.padding ?? 0) + room };
 }
 
 /** Wrap bare strings in <T> so containers can take text or icons as children. */
