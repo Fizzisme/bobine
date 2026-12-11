@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Animated, Image, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { ChevronRight, Flame, MessagesSquare, Play } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Dur, Film, Header, NotifBell, Perf, Press, T, TChip, Ticket } from "../components/ui";
+import { Dur, Film, Header, HelpBtn, NotifBell, Perf, Press, T, TChip, Ticket } from "../components/ui";
 import { TOPIC_ICON } from "../components/icons";
 import { LEVELS, TOPICS, VIDEOS, getVideo } from "../lib/data";
 import { fmtTime, useStore } from "../lib/store";
@@ -76,6 +76,7 @@ export default function HomeScreen() {
               </T>
             </Press>
           )}
+          <HelpBtn section="home" />
           <NotifBell />
         </View>
       </Header>

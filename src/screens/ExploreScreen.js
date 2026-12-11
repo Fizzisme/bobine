@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { History, MessagesSquare, Search } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Dur, FilterChip, Header, Holes, NotifBell, Press, SearchField, T } from "../components/ui";
+import { Body, Dur, FilterChip, Header, HelpBtn, Holes, NotifBell, Press, SearchField, T } from "../components/ui";
 import { TOPIC_ICON } from "../components/icons";
 import { TOPICS, VIDEOS, normalize } from "../lib/data";
 import { fmtTime, useStore } from "../lib/store";
@@ -36,6 +36,7 @@ export default function ExploreScreen({ route }) {
   return (
     <View style={{ flex: 1 }}>
       <Header logoH={36}>
+        <HelpBtn section="video" />
         <NotifBell />
       </Header>
       <Body contentStyle={{ paddingTop: 2 }}>

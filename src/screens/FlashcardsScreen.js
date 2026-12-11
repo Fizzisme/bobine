@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { CalendarDays, Copy, Headphones, Layers, ListChecks, Mic, Pencil, Play } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Brush, Header, Press, Ribbon, T, clamp, useVW } from "../components/ui";
+import { Body, Brush, Header, HelpBtn, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
 import { useStore } from "../lib/store";
 import { DAY, forecast, srsOf, stageOf } from "../lib/srs";
@@ -28,7 +28,7 @@ export default function FlashcardsScreen() {
   const split = { new: 0, learn: 0, review: 0 };
   dueCards.forEach((c) => (split[stageOf(c) === "new" ? "new" : stageOf(c) === "learn" ? "learn" : "review"] += 1));
   const days = forecast(saved, now, 7);
-  if (!user) return <LoginPrompt title={t("Ôn bằng Flashcard")} body={t("Đăng nhập để lưu từ vựng và ôn tập theo lịch với flashcard.")} />;
+  if (!user) return <LoginPrompt guide="flashcards" title={t("Ôn bằng Flashcard")} body={t("Đăng nhập để lưu từ vựng và ôn tập theo lịch với flashcard.")} />;
 
   const start = () => {
     let ids = dueCards.map((c) => c.id);
@@ -43,7 +43,9 @@ export default function FlashcardsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header />
+      <Header>
+        <HelpBtn section="flashcards" />
+      </Header>
       <Body contentStyle={{ paddingTop: 16 }}>
         <View>
           <T f="dispB" style={{ fontSize: clamp(34, vw(11), 46), lineHeight: clamp(34, vw(11), 46) * 1.06, textTransform: "uppercase" }}>

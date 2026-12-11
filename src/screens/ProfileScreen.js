@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Bookmark, ChevronRight, Clapperboard, Flame, History, LogOut, Settings, X } from "lucide-react-native";
+import { Bookmark, ChevronRight, CircleHelp, Clapperboard, Flame, History, LogOut, Settings, X } from "lucide-react-native";
 import { C, IMG } from "../theme";
-import { Header, Press, T } from "../components/ui";
+import { Header, HelpBtn, Press, T } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
 import ProgressStats from "../components/ProgressStats";
 import { useStore } from "../lib/store";
@@ -42,7 +42,7 @@ export default function ProfileScreen() {
   const { user, logout, level, saved, baseSaved, streak, watched = {} } = useStore();
   const [viewing, setViewing] = useState(null);
   const isFizz = user?.email === FIZZ_EMAIL;
-  if (!user) return <LoginPrompt title={t("Hồ sơ của bạn")} body={t("Đăng nhập để theo dõi tiến độ học, chuỗi ngày và từ đã lưu.")} />;
+  if (!user) return <LoginPrompt guide="profile" title={t("Hồ sơ của bạn")} body={t("Đăng nhập để theo dõi tiến độ học, chuỗi ngày và từ đã lưu.")} />;
 
   const rows = [
     { Icon: Clapperboard, label: t("Thời gian học"), value: t("3 giờ 40 phút") },
@@ -54,7 +54,9 @@ export default function ProfileScreen() {
   return (
     <ScrollView style={{ flex: 1 }}>
       <PhotoViewer source={viewing} onClose={() => setViewing(null)} />
-      <Header>{null}</Header>
+      <Header>
+        <HelpBtn section="profile" />
+      </Header>
       <Pressable accessibilityLabel={t("Xem ảnh bìa")} onPress={() => setViewing(isFizz ? IMG.fizzCover : IMG.photoProfile)}>
         <Image source={isFizz ? IMG.fizzCover : IMG.photoProfile} style={{ height: 112, width: "100%" }} resizeMode="cover" />
       </Pressable>
@@ -120,6 +122,13 @@ export default function ProfileScreen() {
             <Settings size={20} color={C.plum} />
             <T f="sansM" style={{ flex: 1 }}>
               {t("Cài đặt học tập")}
+            </T>
+            <ChevronRight size={18} color={C.plum} />
+          </Press>
+          <Press onPress={() => go("/guide")} style={[s.row, s.divider]}>
+            <CircleHelp size={20} color={C.plum} />
+            <T f="sansM" style={{ flex: 1 }}>
+              {t("Hướng dẫn sử dụng")}
             </T>
             <ChevronRight size={18} color={C.plum} />
           </Press>

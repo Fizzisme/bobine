@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import { Image, ScrollView, View } from "react-native";
 import { Bookmark, Search } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Btn, FilterChip, Film, Header, Holes, Press, SearchField, T, TChip, clamp, useVW } from "../components/ui";
+import { Body, Btn, Film, FilterChip, Header, HelpBtn, Holes, Press, SearchField, T, TChip, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
 import { POS_FILTERS, normalize, posOf } from "../lib/data";
 import { useStore } from "../lib/store";
@@ -31,7 +31,7 @@ export default function NotebookScreen() {
     setPos("all");
   };
 
-  if (!user) return <LoginPrompt title={t("Sổ từ của bạn")} body={t("Đăng nhập để lưu từ, cụm từ và câu bạn gặp khi xem video.")} />;
+  if (!user) return <LoginPrompt guide="notebook" title={t("Sổ từ của bạn")} body={t("Đăng nhập để lưu từ, cụm từ và câu bạn gặp khi xem video.")} />;
 
   const term = normalize(q.replace(/\s+/g, ""));
   const byPos = tab === "word" || tab === "phrase";
@@ -46,7 +46,9 @@ export default function NotebookScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header />
+      <Header>
+        <HelpBtn section="notebook" />
+      </Header>
       <Body contentStyle={{ paddingTop: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
           <View style={{ flex: 1, minWidth: 0 }}>

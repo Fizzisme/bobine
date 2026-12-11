@@ -1,7 +1,7 @@
 import { Children, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import { ChevronLeft, Volume2, X } from "lucide-react-native";
+import { ChevronLeft, CircleHelp, Volume2, X } from "lucide-react-native";
 import { C, F, IMG, RATIO } from "../theme";
 import { speak } from "../lib/speech";
 import { useStore } from "../lib/store";
@@ -152,6 +152,19 @@ export function BackBtn({ onPress }) {
   return (
     <IconBtn accessibilityLabel={t("Quay lại")} onPress={onPress ?? back} style={{ marginLeft: -8, marginRight: -6 }}>
       <ChevronLeft size={24} color={C.plum} />
+    </IconBtn>
+  );
+}
+
+/**
+ * "?" in the header of every tab: opens Hướng dẫn at that tab's section (`section`: home · video · notebook ·
+ * flashcards · profile). Same round 40 button as the other header icons.
+ */
+export function HelpBtn({ section }) {
+  const go = useGo();
+  return (
+    <IconBtn accessibilityLabel={t("Hướng dẫn sử dụng")} onPress={() => go(section ? `/guide?s=${section}` : "/guide")}>
+      <CircleHelp size={24} color={C.plum} />
     </IconBtn>
   );
 }
