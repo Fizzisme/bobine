@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, StyleSheet, View } from "react-native";
+import { Animated, BackHandler, Easing, Image, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, Play } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
@@ -43,6 +43,15 @@ function Celebration({ n, onClose }) {
   const outro = useRef(new Animated.Value(0)).current;
   const still = useReducedMotion(); // "reduce motion": show the end state at once, no confetti
 
+  // Android Back closes it like the button does
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onClose]);
+
   useEffect(() => {
     if (still) {
       [enter, mascot, strip, drop, flip, outro].forEach((v) => v.setValue(1));
@@ -83,7 +92,8 @@ function Celebration({ n, onClose }) {
   const msg = n === 1 ? t("Chuỗi mới bắt đầu từ hôm nay!") : t("Tuyệt! Bạn đã giữ chuỗi {n} ngày.", { n });
 
   return (
-    <Animated.View accessibilityViewIsModal accessibilityRole="alert" accessibilityLabel={t("Chuỗi {n} ngày liên tiếp", { n })} style={[s.root, { opacity: enter, paddingTop: insets.top, paddingBottom: insets.bottom + 20 }]}>
+    // a tap anywhere (outside the button) closes it too: nobody has to sit through the whole animation
+    <Animated.View onStartShouldSetResponder={() => true} onResponderRelease={onClose} accessibilityViewIsModal accessibilityRole="alert" accessibilityLabel={t("Chuỗi {n} ngày liên tiếp", { n })} style={[s.root, { opacity: enter, paddingTop: insets.top, paddingBottom: insets.bottom + 20 }]}>
       <Perf />
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 }}>
         <T f="dispSB" style={{ fontSize: 15, letterSpacing: 1.2, color: C.plum2, textTransform: "uppercase" }}>

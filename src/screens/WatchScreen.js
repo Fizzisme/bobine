@@ -49,7 +49,7 @@ function Watch({ video, startParam }) {
   const go = useGo();
   const back = useBack();
   const { width: frameW } = useVW();
-  const { user, settings, progress, setProgress, save, unsave, isSaved, showToast, saved, addContext, removeContext, askToSave, tipSeen, markTip } = useStore();
+  const { user, settings, progress, setProgress, save, unsave, isSaved, showToast, saved, addContext, removeContext, askToSave, tipSeen, markTip, setSettings } = useStore();
   const tapTip = !tipSeen("watch-tap"); // first visit: the mascot says words can be tapped
 
   const [startT] = useState(() => {
@@ -455,7 +455,11 @@ function Watch({ video, startParam }) {
     if (kind === "speed") {
       setSpeed(v);
       playerRef.current?.setRate(v);
-    } else setSubIdx(v);
+    } else {
+      setSubIdx(v);
+      // remembered: the next video opens with the same subtitles (the same switches as Cài đặt → Phụ đề)
+      setSettings({ showEn: v === 0 || v === 1, showVi: v === 0 || v === 2 });
+    }
     setMenu(null);
   };
   const menuPos = full
