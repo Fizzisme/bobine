@@ -44,7 +44,7 @@ export default function StartScreen() {
   const navigation = useNavigation();
   const route = useRoute();
   const insets = useSafeAreaInsets();
-  const { level, interests, goal, goalCards, setProfile } = useStore();
+  const { user, level, interests, goal, goalCards, setProfile } = useStore();
   const only = route.params?.only === "level"; // Cá nhân → Đổi trình độ: just this step
   const steps = only ? ["level"] : STEPS;
   const [step, setStep] = useState(0);
@@ -62,10 +62,10 @@ export default function StartScreen() {
       setDone(true);
     }
   };
-  const back = () => (step > 0 ? setStep(step - 1) : navigation.goBack());
-  // right after signing up (history was reset) the first step has nowhere to go back to: no back button rather than
-  // one that drops a fresh account on the welcome screen
-  const canBack = step > 0 || navigation.canGoBack();
+  const back = () => (step > 0 ? setStep(step - 1) : navigation.canGoBack() ? navigation.goBack() : go("/welcome", { reset: true }));
+  // First step with no history (reached by a reset): a guest who tapped "Xem thử" can go back to the welcome screen;
+  // an account that has just signed up gets no back button, so it is not dropped on the welcome screen
+  const canBack = step > 0 || navigation.canGoBack() || !user;
   const toggleInterest = (topic) => setProfile({ interests: interests.includes(topic) ? interests.filter((x) => x !== topic) : [...interests, topic] });
 
   if (done)
