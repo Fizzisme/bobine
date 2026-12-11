@@ -590,6 +590,8 @@ const EN = {
   "Hoàn tác": "Undo",
   "Đã chấm {r}": "Rated {r}",
   "Đã xoá khỏi lịch sử": "Removed from history",
+  "Email chưa đúng định dạng. Ví dụ: ban@gmail.com": "That email doesn't look right. Example: you@gmail.com",
+  "Vui lòng nhập mật khẩu.": "Please enter your password.",
   "Bạn đã bỏ qua cả {n} thẻ. Lịch ôn của chúng giữ nguyên.": "You skipped all {n} cards. Their schedule stays the same.",
 };
 

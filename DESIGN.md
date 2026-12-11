@@ -227,6 +227,7 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 | `Hr` | Đường kẻ màu line. |
 | `PulseDot` | Chấm chưa đọc có gợn sóng lan ra định kỳ. |
 | `Dur small` | Badge thời lượng nhỏ cho thumbnail < ~110px, cách mép ảnh ~6px. |
+| `Field` (AuthScreen) | Ô nhập có nhãn. Lỗi của chính ô đó (thiếu, sai định dạng, quá ngắn, không khớp) hiện **ngay dưới ô**: sansSB 13 màu `C.bad`, viền ô `C.bad` 2 và lắc ngang; không mở hộp thoại. Hộp thoại chỉ dành cho lỗi chung của tài khoản (sai email hoặc mật khẩu, email đã đăng ký). `hint` là dòng gợi ý cố định dưới ô (12.5 plumMute), vd. "Ít nhất 8 ký tự" dưới mật khẩu khi đăng ký. Ô mật khẩu khai báo đúng `textContentType` / `autoComplete` (`password`, `newPassword` / `new-password`) để trình quản lý mật khẩu tự điền được. Màn chờ sau khi đăng nhập dài 1 giây. |
 | `ChunkyBtn` (AuthScreen) | Nút 3D có cạnh dưới (`edge` = terra2), lún xuống khi nhấn — chỉ dùng ở luồng chào mừng/đăng nhập. |
 
 ---
