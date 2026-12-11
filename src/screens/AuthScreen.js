@@ -647,7 +647,7 @@ const formGap = (compact, vh) => (compact ? clamp(6, vh * 0.08 - 47, 20) : clamp
 function LoginForm({ active }) {
   const nav = useGo();
   const { compact, vh, setSplash, notify } = useContext(AuthCtx);
-  const { login, user } = useStore();
+  const { login, user, pendingSave, showToast } = useStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -682,7 +682,11 @@ function LoginForm({ active }) {
     if (!account) return fail("Email hoặc mật khẩu không đúng.", { title: "Đăng nhập chưa đúng", hint: "Bạn kiểm tra lại nhé.", ok: "Thử lại", more: { label: "Quên mật khẩu?", onPress: () => toggleForgot(true) } });
     setLeaving(true);
     setSplash(true);
-    setTimeout(() => nav(account.onboarded ? "/home" : "/start", { reset: true }), SPLASH_MS);
+    setTimeout(() => {
+      // a guest who logged in to save a word goes back to that line of the video (the word is saved by login())
+      nav(!account.onboarded ? "/start" : pendingSave?.back ?? "/home", { reset: true });
+      if (pendingSave) showToast(t("Đã lưu \"{w}\" vào Sổ từ", { w: pendingSave.item.text }));
+    }, SPLASH_MS);
   };
 
   if (user && !leaving)
@@ -797,7 +801,7 @@ const REGISTER_TITLES = { name: "Thiếu tên", email: "Email chưa dùng đư�
 function RegisterForm({ active }) {
   const nav = useGo();
   const { compact, vh, setSplash, notify, go } = useContext(AuthCtx);
-  const { register } = useStore();
+  const { register, pendingSave, showToast } = useStore();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -829,7 +833,10 @@ function RegisterForm({ active }) {
     if (err) return fail(err);
     setLeaving(true);
     setSplash(true);
-    setTimeout(() => nav("/start", { reset: true }), SPLASH_MS); // a new account has not done the survey yet
+    setTimeout(() => {
+      nav("/start", { reset: true }); // a new account has not done the survey yet
+      if (pendingSave) showToast(t("Đã lưu \"{w}\" vào Sổ từ", { w: pendingSave.item.text }));
+    }, SPLASH_MS);
   };
 
   return (

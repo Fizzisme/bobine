@@ -63,6 +63,8 @@ const defaults = () => ({
   watched: seedWatched(),
   week: WEEK_SEED,
   session: null,
+  /** a guest tapped Lưu then "Đăng nhập": { item, back } — saved into the account once they log in / sign up */
+  pendingSave: null,
   result: null,
   reviewMode: "mix",
   /** ids of the notifications the user has opened */
@@ -120,6 +122,13 @@ function saveAccount(s) {
   settingsRepository.update(userId, s.settings);
   savedWordRepository.replaceByUserId(userId, s.saved.map((w) => ({ ...w, userId })));
   Object.entries(s.progress).forEach(([videoId, seconds]) => progressRepository.upsert({ userId, videoId, seconds }));
+}
+
+/** Account state + the item the guest was saving when asked to log in (pendingSave). */
+function withPending(next, pending) {
+  if (!pending || next.saved.some((x) => x.id === pending.item.id)) return next;
+  const now = Date.now();
+  return { ...next, saved: [withSrs({ ...pending.item, savedAt: now }, now), ...next.saved] };
 }
 
 /** State of a visitor without an account. */
@@ -265,15 +274,16 @@ export function StoreProvider({ children }) {
       login: (email, password) => {
         const user = authenticate(email, password);
         if (!user) return null;
-        const next = accountState(user);
+        const next = withPending(accountState(user), stateRef.current.pendingSave);
         setState(next);
         return { onboarded: next.onboarded };
       },
       register: (name, email, password) => {
         const { user, error } = registerAccount(name, email, password);
-        if (user) setState(accountState(user));
+        if (user) setState(withPending(accountState(user), stateRef.current.pendingSave));
         return error ?? null;
       },
+      askToSave: (item, back) => setState((s) => ({ ...s, pendingSave: { item, back } })),
       continueAsGuest: () => setState((s) => ({ ...(s.user ? guestState() : s), started: true })),
       logout: () => setState(guestState()),
       setProfile: (p) => setState((s) => ({ ...s, ...p })),

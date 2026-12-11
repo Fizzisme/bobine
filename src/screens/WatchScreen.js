@@ -48,7 +48,7 @@ export default function WatchScreen({ route }) {
 function Watch({ video, startParam }) {
   const go = useGo();
   const { width: frameW } = useVW();
-  const { user, settings, progress, setProgress, save, unsave, isSaved, showToast, saved, addContext, removeContext } = useStore();
+  const { user, settings, progress, setProgress, save, unsave, isSaved, showToast, saved, addContext, removeContext, askToSave } = useStore();
 
   const [startT] = useState(() => {
     if (startParam !== undefined && Number.isFinite(startParam)) return Math.min(Math.max(0, startParam), video.duration - 1);
@@ -255,7 +255,12 @@ function Watch({ video, startParam }) {
 
   const toggleSaved = (item) => {
     if (!user) {
-      showToast(t("Đăng nhập để lưu vào Sổ từ"), () => go("/login"), t("Đăng nhập"));
+      // keep the item and this line: after logging in it is saved and the video reopens here
+      const login = () => {
+        askToSave(item, `/watch/${item.videoId}?t=${item.time}`);
+        go("/login");
+      };
+      showToast(t("Đăng nhập để lưu vào Sổ từ"), login, t("Đăng nhập"));
       return;
     }
     if (isSaved(item.id)) unsave(item.id);

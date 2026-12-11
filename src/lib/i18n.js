@@ -357,6 +357,7 @@ const EN = {
   "Nghe phát âm": "Listen",
   "Ví dụ:": "Example:",
   "Đã lưu ✓": "Saved ✓",
+  "Đã lưu \"{w}\" vào Sổ từ": "Saved \"{w}\" to your Notebook",
   "Lưu từ": "Save word",
   "Đang tra từ…": "Looking up…",
   "Chưa tìm thấy nghĩa của từ này.": "No meaning found for this word.",
