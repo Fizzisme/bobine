@@ -42,8 +42,9 @@ export default function Contexts({ item, onMakeMain }) {
     showToast(t("Đã thêm ngữ cảnh thứ {n} cho “{w}”", { n: kept + 1, w: item.text }));
   };
   const drop = (h) => {
-    removeContext(item.id, ctxOfHit(h));
-    showToast(t("Đã bỏ ngữ cảnh này khỏi “{w}”", { w: item.text }));
+    const ctx = ctxOfHit(h);
+    removeContext(item.id, ctx);
+    showToast(t("Đã bỏ ngữ cảnh này khỏi “{w}”", { w: item.text }), () => addContext(item.id, ctx));
   };
   const makeMain = (h) => {
     const was = `${item.videoId}@${item.time}`; // after the swap the old main sits in this row
@@ -89,7 +90,8 @@ export default function Contexts({ item, onMakeMain }) {
             </View>
           </Press>
           {h.mine ? (
-            <View style={{ gap: 6 }}>
+            // ★ on top, "bỏ" at the bottom of the row: far enough apart that one is not hit for the other
+            <View style={{ alignSelf: "stretch", justifyContent: "space-between", gap: 14 }}>
               <Press ref={(r) => ((nodes.current[k] ??= {}).star = r)} accessibilityLabel={t("Đặt làm video chính")} onPress={() => makeMain(h)} hitSlop={4} style={s.act}>
                 <Star size={17} color={C.terra} />
               </Press>

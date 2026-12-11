@@ -587,6 +587,9 @@ const EN = {
   "Chạm vào từ để xem nghĩa nhé!": "Tap a word to see what it means!",
   "Chưa chấm thẻ nào": "No cards rated",
   "Nguồn: {source} trên YouTube": "Source: {source} on YouTube",
+  "Hoàn tác": "Undo",
+  "Đã chấm {r}": "Rated {r}",
+  "Đã xoá khỏi lịch sử": "Removed from history",
   "Bạn đã bỏ qua cả {n} thẻ. Lịch ôn của chúng giữ nguyên.": "You skipped all {n} cards. Their schedule stays the same.",
 };
 

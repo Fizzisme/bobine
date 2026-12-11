@@ -6,6 +6,7 @@ import { C, F, shadowFloat } from "../theme";
 import { Btn, Dur, Film, Header, Holes, Perf, Pop, Press, Scallop, Speak, SubBar, T, TChip, clamp, useVW } from "../components/ui";
 import { speak } from "../lib/speech";
 import { fmtTime, useStore } from "../lib/store";
+import { RATING_LABEL } from "../lib/srs";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 import { posOf } from "../lib/data";
@@ -27,7 +28,7 @@ export default function ReviewScreen({ route }) {
 function Review() {
   const go = useGo();
   const navigation = useNavigation();
-  const { session, saved, finishSession } = useStore();
+  const { session, saved, finishSession, showToast } = useStore();
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState({});
   const started = useRef(false);
@@ -77,6 +78,15 @@ function Review() {
   const answer = (a) => {
     const next = { ...answers, [card.id]: a };
     setAnswers(next);
+    // a mis-tap can be taken back while the next card shows (the last card ends the session, so it has no undo)
+    if (idx + 1 < cards.length) {
+      const was = { idx, answers };
+      const r = a === true ? "good" : a === false ? "again" : a;
+      showToast(t("Đã chấm {r}", { r: t(RATING_LABEL[r]) }), () => {
+        setAnswers(was.answers);
+        setIdx(was.idx);
+      });
+    }
     advance(next);
   };
   // skipping leaves the card's schedule as it was (it stays due); offered where the task is long (dictation, shadowing)

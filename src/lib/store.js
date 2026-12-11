@@ -316,6 +316,8 @@ export function StoreProvider({ children }) {
       setProgress: (videoId, t) => setState((s) => ({ ...s, progress: { ...s.progress, [videoId]: t }, lastVideo: videoId, watched: { ...s.watched, [videoId]: nowOf(s) } })),
       /** take one video out of the watch history */
       forgetWatched: (videoId) => setState((s) => ({ ...s, watched: Object.fromEntries(Object.entries(s.watched ?? {}).filter(([id]) => id !== videoId)) })),
+      /** put a video back into the history at its old time (undo of forgetWatched) */
+      rememberWatched: (videoId, at) => setState((s) => ({ ...s, watched: { ...s.watched, [videoId]: at } })),
       /* dev tools (Cài đặt → Công cụ dev, __DEV__ only) */
       devResetNotifs: () => setState((s) => ({ ...s, readNotifs: [] })),
       // pretend today's visit hasn't happened: the check-in effect then runs again and replays the celebration

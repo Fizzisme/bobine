@@ -133,7 +133,7 @@ const pct = (v, progress) => (progress[v.id] === undefined ? 100 : Math.min(100,
  */
 function Row({ x, rank, max, meta, pct: p }) {
   const go = useGo();
-  const { forgetWatched } = useStore();
+  const { forgetWatched, rememberWatched, showToast } = useStore();
   const { v, words } = x;
   const n = words.length;
   return (
@@ -179,7 +179,10 @@ function Row({ x, rank, max, meta, pct: p }) {
         )}
       </View>
       {rank === undefined && (
-        <Press accessibilityLabel={t("Xoá khỏi lịch sử")} onPress={() => forgetWatched(v.id)} hitSlop={8} style={s.forget}>
+        <Press accessibilityLabel={t("Xoá khỏi lịch sử")} onPress={() => {
+            forgetWatched(v.id);
+            showToast(t("Đã xoá khỏi lịch sử"), () => rememberWatched(v.id, x.at));
+          }} hitSlop={8} style={s.forget}>
           <X size={16} color={C.plumMute} />
         </Press>
       )}
