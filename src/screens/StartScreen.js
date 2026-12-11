@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Dimensions, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNavigation, useRoute } from "@react-navigation/native";
-import { Check, ChevronLeft, MessagesSquare } from "lucide-react-native";
+import { Check, MessagesSquare } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Btn, Perf, Pop, Press, T } from "../components/ui";
+import { BackBtn, Btn, Perf, Pop, Press, T } from "../components/ui";
 import { GoalChatIcon, GoalMoviesIcon, GoalStudyIcon, GoalTravelIcon, GoalWorkIcon, TOPIC_ICON } from "../components/icons";
 import { LEVELS, PLACEMENT, TOPICS } from "../lib/data";
 import { GOALS as CARD_GOALS } from "../lib/stats";
@@ -104,14 +104,9 @@ export default function StartScreen() {
   return (
     <View style={{ flex: 1 }}>
       {/* top bar: back + progress */}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 12, paddingVertical: 8 }}>
-        {canBack ? (
-          <Press accessibilityLabel={t("Quay lại")} onPress={back} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
-            <ChevronLeft size={26} color={C.plum} />
-          </Press>
-        ) : (
-          <View style={{ width: 40, height: 40 }} />
-        )}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8 }}>
+        {/* the shared back button (same size and place as on every header); its space is kept when it is hidden */}
+        {canBack ? <BackBtn onPress={back} /> : <View style={{ width: 26, height: 40 }} />}
         {only ? (
           <T f="dispSB" style={{ flex: 1, fontSize: 20 }}>
             {t("Đổi trình độ")}
@@ -245,9 +240,7 @@ function PlacementTest({ onClose, onDone }) {
   return (
     <Animated.View accessibilityViewIsModal accessibilityLabel={t("Bài kiểm tra trình độ")} style={[s.test, { transform: [{ translateY: rise }] }]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16 }}>
-        <Press accessibilityLabel={t("Quay lại")} onPress={onClose} style={{ marginLeft: -8, width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
-          <ChevronLeft size={26} color={C.plum} />
-        </Press>
+        <BackBtn onPress={onClose} />
         <T f="dispSB" style={{ flex: 1, fontSize: 24 }}>
           {t("Kiểm tra trình độ")}
         </T>

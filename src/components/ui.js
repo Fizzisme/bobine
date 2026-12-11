@@ -137,12 +137,12 @@ export function BackBtn({ onPress }) {
 }
 
 export function SubBar({ title, count, onBack }) {
-  const back = useBack();
   return (
     <View style={s.subBar}>
-      <IconBtn accessibilityLabel={t("Quay lại")} onPress={onBack ?? back}>
-        <ChevronLeft size={24} color={C.plum} />
-      </IconBtn>
+      {/* same back button as every header; the slot is as wide as the count on the right so the title stays centred */}
+      <View style={{ width: 48 }}>
+        <BackBtn onPress={onBack} />
+      </View>
       <T f="dispSB" style={{ flex: 1, textAlign: "center", fontSize: 24 }}>
         {title}
       </T>
@@ -494,7 +494,7 @@ const s = StyleSheet.create({
   tag: { borderLeftWidth: 1.5, borderLeftColor: C.plum, paddingLeft: 10 },
   tagText: { fontSize: 12.5, lineHeight: 14.5 },
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  subBar: { flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingLeft: 8, paddingRight: 16 },
+  subBar: { flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingHorizontal: 16 },
   loginChip: { minHeight: 36, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12, justifyContent: "center" },
   dur: { position: "absolute", right: 10, bottom: 10, height: 22, paddingHorizontal: 7, borderRadius: 5, backgroundColor: "rgba(30,15,21,0.82)", alignItems: "center", justifyContent: "center" },
   durSm: { right: 12, bottom: 12, height: 17, paddingHorizontal: 5, borderRadius: 4 },
