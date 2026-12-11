@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, ChevronUp, Film, Globe, RefreshCw, Wrench } from "lucide-react-native";
 import { C, shadowFloat } from "../theme";
-import { Btn, IconBtn, Press, Radio, Switch, T } from "../components/ui";
+import { Btn, FilterChip, IconBtn, Press, Radio, Switch, T } from "../components/ui";
 import GoalPicker from "../components/GoalPicker";
 import { useStore } from "../lib/store";
 import { useBack } from "../lib/nav";
@@ -170,7 +170,10 @@ function Section({ icon, title, children }) {
   );
 }
 
-/** Stand-in for the web's <input type="time">: hour / minute steppers. */
+/** Common reminder times, one tap each (the steppers below fine-tune any other time). */
+const TIME_PRESETS = ["07:00", "12:00", "19:30", "21:00"];
+
+/** Stand-in for the web's <input type="time">: suggested times + hour / minute steppers. */
 function TimePicker({ value, onClose, onDone }) {
   const [h0, m0] = value.split(":").map(Number);
   const [h, setH] = useState(h0);
@@ -196,6 +199,22 @@ function TimePicker({ value, onClose, onDone }) {
           <T f="dispSB" style={{ fontSize: 24, textAlign: "center" }}>
             {t("Thời gian nhắc ôn")}
           </T>
+          <View accessibilityRole="radiogroup" accessibilityLabel={t("Giờ gợi ý")} style={{ marginTop: 12, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
+            {TIME_PRESETS.map((p) => {
+              const [ph, pm] = p.split(":").map(Number);
+              return (
+                <FilterChip
+                  key={p}
+                  label={p}
+                  on={h === ph && m === pm}
+                  onPress={() => {
+                    setH(ph);
+                    setM(pm);
+                  }}
+                />
+              );
+            })}
+          </View>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16, marginVertical: 12 }}>
             <Col v={h} set={setH} max={23} step={1} />
             <T f="dispB" style={{ fontSize: 48, color: C.terra }}>
