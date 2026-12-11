@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ActivityIndicator, Animated, BackHandler, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
-import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, Maximize, Minimize, Pause, Play, RotateCcw, ScrollText, Search, Underline, Volume2, X } from "lucide-react-native";
+import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, ExternalLink, Maximize, Minimize, Pause, Play, RotateCcw, ScrollText, Search, Underline, Volume2, X } from "lucide-react-native";
 import { C, F, IMG, RATIO, TAG, shadowFloat } from "../theme";
 import { Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import YTPlayer from "../components/YTPlayer";
@@ -103,6 +103,7 @@ function Watch({ video, startParam }) {
   const [root, setRoot] = useState({ w: 0, h: 0 });
   const [barH, setBarH] = useState(64);
   const win = useWindowDimensions();
+  const short = win.height < 740;
   const insets = useSafeAreaInsets();
   const barBottom = useRef(0);
   const headerH = useRef(0);
@@ -476,6 +477,21 @@ function Watch({ video, startParam }) {
                 {r.toggle ? <View style={{ width: 16 }} /> : <ChevronRight size={16} color={C.plumMute} />}
               </Press>
             ))}
+            {/* video credit: lives here instead of a line under the subtitles, which small phones need for the script */}
+            <Press
+              accessibilityRole="link"
+              accessibilityLabel={t("Nguồn: {source} trên YouTube", { source: video.source })}
+              onPress={() => {
+                setMenu(null);
+                Linking.openURL(`https://www.youtube.com/watch?v=${video.id}`);
+              }}
+              style={[s.menuItem, s.menuSource]}
+            >
+              <ExternalLink size={16} color={C.plumMute} />
+              <T numberOfLines={1} style={{ flex: 1, fontSize: 13, color: C.plumMute }}>
+                {t("Nguồn:")} {video.source} · YouTube
+              </T>
+            </Press>
           </>
         ) : (
           <>
@@ -782,8 +798,9 @@ function Watch({ video, startParam }) {
       {/* transcript area */}
       <View ref={areaRef} onLayout={(e) => (areaH.current = e.nativeEvent.layout.height)} style={{ flex: 1 }}>
         <View style={{ flex: 1, gap: 8, paddingHorizontal: 16, paddingBottom: 14, paddingTop: 12 }}>
-          <Ribbon variant="video" style={{ height: 54, paddingHorizontal: 26 }}>
-            <T f="dispSB" numberOfLines={1} style={{ fontSize: 22, color: C.cream, textTransform: "uppercase" }}>
+          {/* short phones (iPhone SE…): a slimmer title leaves more lines of the script in view */}
+          <Ribbon variant="video" style={{ height: short ? 40 : 54, paddingHorizontal: 26 }}>
+            <T f="dispSB" numberOfLines={1} style={{ fontSize: short ? 17 : 22, color: C.cream, textTransform: "uppercase" }}>
               {video.title}
             </T>
           </Ribbon>
@@ -844,14 +861,6 @@ function Watch({ video, startParam }) {
               />
             ))}
           </ScrollView>
-
-          <T numberOfLines={1} style={{ fontSize: 11, color: C.plumMute }}>
-            {t("Nguồn:")}{" "}
-            <T style={{ fontSize: 11, color: C.plumMute, textDecorationLine: "underline" }} onPress={() => Linking.openURL(`https://www.youtube.com/watch?v=${video.id}`)}>
-              {video.source}
-            </T>{" "}
-            · YouTube
-          </T>
 
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Ribbon variant="analysis" style={{ height: 50, flex: 1 }} textStyle={{ fontSize: 20 }} onPress={openSheet}>
@@ -1110,6 +1119,7 @@ const s = StyleSheet.create({
   strip: { height: 19, backgroundColor: C.plum },
   menu: { position: "absolute", zIndex: 31, width: MENU_W, borderRadius: 12, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, padding: 6, ...shadowFloat, elevation: 31 },
   menuHead: { fontSize: 12, letterSpacing: 0.4, color: C.plumMute, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 4, paddingBottom: 4 },
+  menuSource: { marginTop: 4, borderTopWidth: 1, borderTopColor: C.line, borderRadius: 0 },
   menuBack: { borderBottomWidth: 1, borderBottomColor: C.line, borderRadius: 0, marginBottom: 4 },
   menuItem: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 8, paddingHorizontal: 10 },
   searchBox: { height: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12 },
