@@ -421,7 +421,7 @@ function ChunkyBtn({ onPress, disabled, bg, edge, fg, border, h, fontSize, f = "
 function Cta({ disabled, onPress, children }) {
   const { compact } = useContext(AuthCtx);
   return (
-    <ChunkyBtn onPress={onPress} disabled={disabled} bg={disabled ? C.line : C.terra} edge={disabled ? "#cfb597" : C.terra2} fg={disabled ? C.plumMute : C.cream} h={compact ? 44 : 54} fontSize={compact ? 20 : 24}>
+    <ChunkyBtn onPress={onPress} disabled={disabled} bg={disabled ? C.line : C.terra} edge={disabled ? C.line2 : C.terra2} fg={disabled ? C.plumMute : C.cream} h={compact ? 44 : 54} fontSize={compact ? 20 : 24}>
       {children}
     </ChunkyBtn>
   );

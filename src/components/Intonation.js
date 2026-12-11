@@ -246,7 +246,7 @@ export function IntonationReport({ sentence }) {
             {word.w.replace(/[^\w']/g, "")}
           </T>
           <View style={[s.pill, { backgroundColor: scoreColor(word.score) }]}>
-            <T f="dispSB" style={{ fontSize: 13, color: word.score >= 65 && word.score < 85 ? C.plum : "#fff" }}>
+            <T f="dispSB" style={{ fontSize: 13, color: word.score >= 65 && word.score < 85 ? C.plum : C.paper }}>
               {word.score}
             </T>
           </View>

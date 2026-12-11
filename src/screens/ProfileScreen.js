@@ -29,7 +29,7 @@ function PhotoViewer({ source, onClose }) {
           </ScrollView>
         )}
         <Pressable accessibilityLabel={t("Đóng ảnh")} onPress={onClose} hitSlop={10} style={{ position: "absolute", top: insets.top + 8, left: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}>
-          <X size={22} color="#fff" />
+          <X size={22} color={C.cream} />
         </Pressable>
       </View>
     </Modal>

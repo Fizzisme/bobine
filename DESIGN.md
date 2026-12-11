@@ -47,6 +47,7 @@ Nguyên tắc thị giác:
 | `C.peach` | `#fccaa7` | Chip/tag, nền icon tròn, thanh highlight của segmented control |
 | `C.peach2` | `#fde2cc` | **Nền trạng thái chọn**, dòng phụ đề đang phát, card pitch, khối nổi bật |
 | `C.line` | `#e3c8ae` | Đường kẻ chia, track progress, nút disabled |
+| `C.line2` | `#cfb597` | Cạnh dưới của `ChunkyBtn` khi tắt (đậm hơn `line` một bậc) |
 | `C.ok` / `C.ok100` | `#2e6b4f` / `#dcebe1` | Đúng (quiz) — viền / nền |
 | `C.bad` / `C.bad100` | `#a3263a` / `#f7dadc` | Sai (quiz) — viền / nền |
 | `TAG.gram` / `vocab` / `phrase` | `#4a7fc1` / `#a87410` / `#3f9a6a` | Gạch chân phụ đề theo **thứ cần học**: ngữ pháp (cấu trúc, nét liền) / từ vựng (một từ, mọi loại từ, nét chấm) / cụm từ (nhiều từ, nét đôi). `vocab` được làm đậm để đạt ≥ 3:1 trên cream (3,7:1) và trên nền video tối. Cũng đánh dấu thẻ Ngữ pháp / Từ vựng trong "Phân tích câu" |
@@ -368,7 +369,7 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 - Thử ở bề rộng 375 và 430, cả iOS (dấu tiếng Việt) lẫn web.
 
 **Không nên**
-- Hex mới tuỳ tiện, `#fff`/`#000` cho nền/chữ UI, màu xanh dương, gradient.
+- Hex mới tuỳ tiện, `#fff`/`#000` cho nền/chữ/icon UI (icon trên nền `ok`/`bad`/tối dùng `C.paper` hoặc `C.cream`), màu xanh dương, gradient.
 - `fontWeight`, `<Text>` trần, font hệ thống.
 - Đổ bóng lên card thường (card dùng viền, không bóng).
 - Viền xám/1px cho card; radius lẻ ngoài thang §5.

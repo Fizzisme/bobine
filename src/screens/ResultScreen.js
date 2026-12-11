@@ -214,7 +214,7 @@ function GoalRoll({ from, to, goal }) {
               ],
             }}
           >
-            <Check size={20} color="#fff" strokeWidth={3} />
+            <Check size={20} color={C.paper} strokeWidth={3} />
           </Animated.View>
         )}
       </View>

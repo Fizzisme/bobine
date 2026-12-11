@@ -333,7 +333,7 @@ function QuizStep({ card, onAnswer, all }) {
                 <View style={s.markSlot}>
                   <View style={s.dot} />
                   <Animated.View style={[s.mark, s.stamped, { backgroundColor: state === "right" ? C.ok : C.bad }, stampStyle]}>
-                    {state === "right" ? <Check size={16} color="#fff" strokeWidth={3} /> : <X size={16} color="#fff" strokeWidth={3} />}
+                    {state === "right" ? <Check size={16} color={C.paper} strokeWidth={3} /> : <X size={16} color={C.paper} strokeWidth={3} />}
                   </Animated.View>
                 </View>
               )}
@@ -459,7 +459,7 @@ function FillStep({ card, onAnswer }) {
           )}
           {state === "right" && (
             <View style={[s.mark, { backgroundColor: C.ok }]}>
-              <Check size={16} color="#fff" strokeWidth={3} />
+              <Check size={16} color={C.paper} strokeWidth={3} />
             </View>
           )}
         </Animated.View>
