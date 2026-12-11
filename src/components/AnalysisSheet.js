@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, PanResponder, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Bookmark, Clapperboard, Lightbulb, Play, Volume2, X } from "lucide-react-native";
 import { C, ROLE, ROLE_INK, TAG, shadowSheet } from "../theme";
-import { Holes, Pop, Press, Ribbon, T } from "./ui";
+import { CloseBtn, Holes, Pop, Press, Ribbon, T } from "./ui";
 import { IntonationGuide } from "./Intonation";
 import { PARTS, WORD_CLASSES, analyze, partsOf } from "../lib/analysis";
 import { speak } from "../lib/speech";
@@ -126,6 +126,8 @@ export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceI
         <T f="dispSB" style={{ flex: 1, fontSize: 18, letterSpacing: 0.5 }}>
           {t("PHÂN TÍCH CÂU")}
         </T>
+        {/* a visible way out besides the drag (screen readers, mouse) — slides down like the drag does */}
+        <CloseBtn onPress={() => away()} hitSlop={4} />
       </View>
 
       {/* the sentence, each chunk underlined in its part's color, with the translation */}
@@ -207,9 +209,10 @@ export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceI
   );
 }
 
+// uppercased in JS: iOS textTransform with letterSpacing can leave Vietnamese letters lowercase
 const Label = ({ children, style }) => (
   <T f="sansSB" style={[s.label, style]}>
-    {children}
+    {typeof children === "string" ? children.toUpperCase() : children}
   </T>
 );
 const Empty = ({ children }) => <T style={{ fontSize: 13.5, lineHeight: 19, color: C.plumMute }}>{children}</T>;
@@ -616,7 +619,7 @@ const s = StyleSheet.create({
   card: { borderRadius: 12, backgroundColor: C.peach2, padding: 12 },
   strip: { borderRadius: 4, backgroundColor: C.plum, paddingHorizontal: 3, paddingVertical: 11 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 5 },
-  label: { fontSize: 11.5, letterSpacing: 0.4, color: C.plumMute, textTransform: "uppercase", marginBottom: 4 },
+  label: { fontSize: 11.5, letterSpacing: 0.4, color: C.plumMute, marginBottom: 4 },
   table: { borderRadius: 12, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.paper, paddingHorizontal: 12 },
   tr: { flexDirection: "row", gap: 10, paddingVertical: 9 },
   th: { width: 92, fontSize: 12.5, lineHeight: 18, color: C.plumMute },

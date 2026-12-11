@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, StyleSheet, View } from "react-native";
+import { Animated, BackHandler, Easing, Image, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, Play } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Holes, Perf, Ribbon, T, clamp, useVW } from "./ui";
+import { Holes, Perf, Ribbon, T, clamp, useReducedMotion, useVW } from "./ui";
 import { Spark } from "./icons";
 import { useStore } from "../lib/store";
 import { t } from "../lib/i18n";
@@ -41,8 +41,23 @@ function Celebration({ n, onClose }) {
   const burst = useRef(new Animated.Value(0)).current;
   const flip = useRef(new Animated.Value(0)).current;
   const outro = useRef(new Animated.Value(0)).current;
+  const still = useReducedMotion(); // "reduce motion": show the end state at once, no confetti
+
+  // Android Back closes it like the button does
+  useEffect(() => {
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onClose]);
 
   useEffect(() => {
+    if (still) {
+      [enter, mascot, strip, drop, flip, outro].forEach((v) => v.setValue(1));
+      impact.setValue(0.75);
+      return;
+    }
     const T = (v, toValue, duration, easing) => Animated.timing(v, { toValue, duration, easing, useNativeDriver: true });
     const anim = Animated.sequence([
       Animated.parallel([T(enter, 1, 220), Animated.spring(mascot, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true })]),
@@ -60,7 +75,7 @@ function Celebration({ n, onClose }) {
     ]);
     anim.start();
     return () => anim.stop();
-  }, [enter, mascot, strip, drop, impact, burst, flip, outro]);
+  }, [still, enter, mascot, strip, drop, impact, burst, flip, outro]);
 
   const big = clamp(96, vw(30), 128);
   // The digits use the font's natural line height (no lineHeight): web centres the glyph inside extra leading while
@@ -77,11 +92,12 @@ function Celebration({ n, onClose }) {
   const msg = n === 1 ? t("Chuỗi mới bắt đầu từ hôm nay!") : t("Tuyệt! Bạn đã giữ chuỗi {n} ngày.", { n });
 
   return (
-    <Animated.View accessibilityViewIsModal accessibilityRole="alert" accessibilityLabel={t("Chuỗi {n} ngày liên tiếp", { n })} style={[s.root, { opacity: enter, paddingTop: insets.top, paddingBottom: insets.bottom + 20 }]}>
+    // a tap anywhere (outside the button) closes it too: nobody has to sit through the whole animation
+    <Animated.View onStartShouldSetResponder={() => true} onResponderRelease={onClose} accessibilityViewIsModal accessibilityRole="alert" accessibilityLabel={t("Chuỗi {n} ngày liên tiếp", { n })} style={[s.root, { opacity: enter, paddingTop: insets.top, paddingBottom: insets.bottom + 20 }]}>
       <Perf />
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 }}>
-        <T f="dispSB" style={{ fontSize: 15, letterSpacing: 1.2, color: C.plum2, textTransform: "uppercase" }}>
-          {t("Điểm danh hôm nay")}
+        <T f="dispSB" style={{ fontSize: 15, letterSpacing: 1.2, color: C.plum2 }}>
+          {t("Điểm danh hôm nay").toUpperCase()}
         </T>
 
         {/* mascot + sparks */}
@@ -147,7 +163,7 @@ function Celebration({ n, onClose }) {
                     ) : (
                       <>
                         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.peach2, opacity: impact.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }) }]} />
-                        <Confetti burst={burst} />
+                        {!still && <Confetti burst={burst} />}
                         <Animated.View
                           style={[
                             s.stamp,
@@ -166,8 +182,8 @@ function Celebration({ n, onClose }) {
                             <T f="dispB" style={{ fontSize: stamp * 0.33, lineHeight: stamp * 0.42, color: C.terra }}>
                               +1
                             </T>
-                            <T f="dispSB" style={{ marginTop: -6, fontSize: 9, lineHeight: 13, letterSpacing: 0.6, color: C.terra, textTransform: "uppercase" }}>
-                              {t("Hôm nay")}
+                            <T f="dispSB" style={{ marginTop: -6, fontSize: 9, lineHeight: 13, letterSpacing: 0.6, color: C.terra }}>
+                              {t("Hôm nay").toUpperCase()}
                             </T>
                           </View>
                         </Animated.View>

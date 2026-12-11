@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 import { Image, ScrollView, View } from "react-native";
-import { Bookmark, Search } from "lucide-react-native";
+import { Bookmark } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Film, Header, Holes, Press, SearchField, T, TChip, clamp, useVW } from "../components/ui";
+import { Body, Btn, Film, FilterChip, Header, HelpBtn, Holes, Press, SearchField, T, TChip, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
 import { POS_FILTERS, normalize, posOf } from "../lib/data";
 import { useStore } from "../lib/store";
@@ -31,7 +31,7 @@ export default function NotebookScreen() {
     setPos("all");
   };
 
-  if (!user) return <LoginPrompt title={t("Sổ từ của bạn")} body={t("Đăng nhập để lưu từ, cụm từ và câu bạn gặp khi xem video.")} />;
+  if (!user) return <LoginPrompt guide title={t("Sổ từ của bạn")} body={t("Đăng nhập để lưu từ, cụm từ và câu bạn gặp khi xem video.")} />;
 
   const term = normalize(q.replace(/\s+/g, ""));
   const byPos = tab === "word" || tab === "phrase";
@@ -46,7 +46,9 @@ export default function NotebookScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header />
+      <Header>
+        <HelpBtn />
+      </Header>
       <Body contentStyle={{ paddingTop: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
           <View style={{ flex: 1, minWidth: 0 }}>
@@ -57,7 +59,7 @@ export default function NotebookScreen() {
           </View>
           <Image source={IMG.reels} style={{ marginBottom: 6, width: reelsW, height: reelsW / RATIO.reels }} resizeMode="contain" />
         </View>
-        <SearchField value={q} onChange={setQ} placeholder={t("Tìm từ, cụm từ, câu…")} icon={<Search size={18} color={C.plumMute} />} />
+        <SearchField value={q} onChange={setQ} placeholder={t("Tìm từ, cụm từ, câu…")} />
 
         <View accessibilityRole="tablist" accessibilityLabel={t("Loại mục")} style={{ borderRadius: 4, backgroundColor: C.plum, paddingHorizontal: 4, paddingVertical: 14 }}>
           <Holes style={{ left: 8, right: 8, top: 4, height: 6 }} />
@@ -79,19 +81,9 @@ export default function NotebookScreen() {
         {posCounts.length > 0 && (
           // flexGrow 0: a ScrollView grows by default and would push the list to the bottom of the page
           <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={t("Lọc theo loại từ")} style={{ flexGrow: 0, marginHorizontal: -16, marginTop: -4 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-            {[["all", inTab.length], ...posCounts].map(([p, n]) => {
-              const on = pos === p;
-              return (
-                <Press key={p} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setPos(p)} style={[s.posChip, on && { backgroundColor: C.plum }]}>
-                  <T f="sansSB" style={{ fontSize: 13.5, color: on ? C.cream : C.plum }}>
-                    {p === "all" ? t("Tất cả") : t(p)}
-                  </T>
-                  <T f="sansSB" style={{ fontSize: 12, color: on ? C.peach : C.plumMute }}>
-                    {n}
-                  </T>
-                </Press>
-              );
-            })}
+            {[["all", inTab.length], ...posCounts].map(([p, n]) => (
+              <FilterChip key={p} label={p === "all" ? t("Tất cả") : t(p)} count={n} on={pos === p} onPress={() => setPos(p)} />
+            ))}
           </ScrollView>
         )}
 
@@ -102,6 +94,11 @@ export default function NotebookScreen() {
               {saved.length ? t("Không tìm thấy mục nào") : t("Sổ từ đang trống")}
             </T>
             <T style={{ fontSize: 14, color: C.plumMute }}>{saved.length ? t("Thử từ khoá khác nhé.") : t("Chạm vào từ trong phụ đề để lưu vào đây.")}</T>
+            {!saved.length && (
+              <Btn style={{ marginTop: 16, paddingHorizontal: 24 }} onPress={() => go("/explore")}>
+                {t("Khám phá video")}
+              </Btn>
+            )}
           </View>
         ) : (
           <View>
@@ -136,5 +133,4 @@ export default function NotebookScreen() {
 }
 
 const s = StyleSheet.create({
-  posChip: { height: 32, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 16, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14 },
 });

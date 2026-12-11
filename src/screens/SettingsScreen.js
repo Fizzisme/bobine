@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, ChevronUp, Film, Globe, RefreshCw, Wrench } from "lucide-react-native";
+import { ChevronDown, ChevronRight, ChevronUp } from "lucide-react-native";
+import { SvgXml } from "react-native-svg";
+import { SETTINGS_ICON } from "../components/icons";
 import { C, shadowFloat } from "../theme";
-import { Btn, IconBtn, Press, Radio, Switch, T } from "../components/ui";
+import { BackBtn, Btn, FilterChip, Press, Radio, Switch, T } from "../components/ui";
 import GoalPicker from "../components/GoalPicker";
 import { useStore } from "../lib/store";
 import { useBack } from "../lib/nav";
@@ -19,15 +21,13 @@ export default function SettingsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingBottom: 4, paddingTop: 8 }}>
-        <IconBtn accessibilityLabel={t("Quay lại")} onPress={back} style={{ marginLeft: -8 }}>
-          <ArrowLeft size={24} color={C.plum} />
-        </IconBtn>
+        <BackBtn onPress={back} />
         <T f="dispB" style={{ fontSize: 32, lineHeight: 35 }}>
           {t("Cài đặt học tập")}
         </T>
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16, paddingBottom: 24 + insets.bottom, paddingTop: 10 }}>
-        <Section icon={<Globe size={24} color={C.plum} />} title={t("Ngôn ngữ")}>
+        <Section icon="language" title={t("Ngôn ngữ")}>
           {[
             { v: "vi", t: "Tiếng Việt" },
             { v: "en", t: "English" },
@@ -42,7 +42,7 @@ export default function SettingsScreen() {
         </Section>
 
         <View style={s.sep} />
-        <Section icon={<Film size={24} color={C.plum} />} title={t("Phụ đề")}>
+        <Section icon="subtitles" title={t("Phụ đề")}>
           <View style={[s.row, s.divider, { paddingVertical: 12 }]}>
             <T f="sansM" style={{ fontSize: 16 }}>
               {t("Tiếng Anh")}
@@ -58,7 +58,7 @@ export default function SettingsScreen() {
         </Section>
 
         <View style={s.sep} />
-        <Section icon={<BookOpen size={24} color={C.plum} />} title={t("Khi tra từ")}>
+        <Section icon="lookup" title={t("Khi tra từ")}>
           {[
             { v: true, t: t("Tự dừng video"), d: t("Dừng video khi tra từ để xem nghĩa") },
             { v: false, t: t("Tiếp tục phát"), d: t("Vẫn phát video khi tra từ") },
@@ -76,7 +76,7 @@ export default function SettingsScreen() {
         </Section>
 
         <View style={s.sep} />
-        <Section icon={<RefreshCw size={24} color={C.plum} />} title={t("Ôn tập")}>
+        <Section icon="review" title={t("Ôn tập")}>
           <Pressable onPress={() => setGoalPicker(true)} accessibilityLabel={t("Mục tiêu mỗi ngày")} style={[s.row, s.divider, { paddingVertical: 12 }]}>
             <T f="sansM" style={{ fontSize: 16 }}>
               {t("Mục tiêu mỗi ngày")}
@@ -114,7 +114,7 @@ export default function SettingsScreen() {
         {__DEV__ && user && (
           <>
             <View style={s.sep} />
-            <Section icon={<Wrench size={24} color={C.plum} />} title={t("Công cụ dev")}>
+            <Section icon="dev" title={t("Công cụ dev")}>
               {[
                 { label: t("Đánh dấu thông báo là chưa đọc"), run: devResetNotifs, done: t("Đã đặt lại thông báo") },
                 { label: t("Điểm danh lại hôm nay"), run: devReplayCheckIn },
@@ -156,11 +156,12 @@ export default function SettingsScreen() {
   );
 }
 
+/** Section heading (hand-drawn SETTINGS_ICON by name) + its card of rows. */
 function Section({ icon, title, children }) {
   return (
     <>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        {icon}
+        <SvgXml xml={SETTINGS_ICON[icon]} width={28} height={28} />
         <T f="dispSB" style={{ fontSize: 26, lineHeight: 30 }}>
           {title}
         </T>
@@ -170,7 +171,10 @@ function Section({ icon, title, children }) {
   );
 }
 
-/** Stand-in for the web's <input type="time">: hour / minute steppers. */
+/** Common reminder times, one tap each (the steppers below fine-tune any other time). */
+const TIME_PRESETS = ["07:00", "12:00", "19:30", "21:00"];
+
+/** Stand-in for the web's <input type="time">: suggested times + hour / minute steppers. */
 function TimePicker({ value, onClose, onDone }) {
   const [h0, m0] = value.split(":").map(Number);
   const [h, setH] = useState(h0);
@@ -196,6 +200,22 @@ function TimePicker({ value, onClose, onDone }) {
           <T f="dispSB" style={{ fontSize: 24, textAlign: "center" }}>
             {t("Thời gian nhắc ôn")}
           </T>
+          <View accessibilityRole="radiogroup" accessibilityLabel={t("Giờ gợi ý")} style={{ marginTop: 12, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
+            {TIME_PRESETS.map((p) => {
+              const [ph, pm] = p.split(":").map(Number);
+              return (
+                <FilterChip
+                  key={p}
+                  label={p}
+                  on={h === ph && m === pm}
+                  onPress={() => {
+                    setH(ph);
+                    setM(pm);
+                  }}
+                />
+              );
+            })}
+          </View>
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16, marginVertical: 12 }}>
             <Col v={h} set={setH} max={23} step={1} />
             <T f="dispB" style={{ fontSize: 48, color: C.terra }}>

@@ -7,6 +7,7 @@ import { Literata_500Medium_Italic, Literata_600SemiBold_Italic } from "@expo-go
 import { StoreProvider, useStore } from "./src/lib/store";
 import { C, IMG, RATIO, shadowFloat } from "./src/theme";
 import { Press, T } from "./src/components/ui";
+import { t } from "./src/lib/i18n";
 import Navigation from "./src/navigation";
 import StreakCelebration from "./src/components/StreakCelebration";
 import { useImmersive } from "./src/lib/immersive";
@@ -54,7 +55,7 @@ function Shell({ fontsLoaded }) {
             <StreakCelebration />
           </>
         ) : (
-          <View style={s.loading} accessibilityLabel="Đang tải">
+          <View style={s.loading} accessibilityLabel={t("Đang tải")}>
             <Image source={IMG.logo} style={{ width: 192, height: 192 / RATIO.logo }} resizeMode="contain" />
           </View>
         )}
@@ -69,7 +70,7 @@ function Shell({ fontsLoaded }) {
                 }}
               >
                 <T f="dispSB" style={{ color: C.apricot, fontSize: 16, textTransform: "uppercase" }}>
-                  {toast.label ?? "Hoàn tác"}
+                  {toast.label ?? t("Hoàn tác")}
                 </T>
               </Press>
             )}

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import { ChevronLeft, ChevronRight } from "lucide-react-native";
+import { ChevronRight } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Dur, Film, Header, Holes, IconBtn, NotifBell, Pop, Press, PulseDot, T, TChip, Ticket, clamp, useVW } from "../components/ui";
+import { BackBtn, Body, Dur, Film, Header, Holes, NotifBell, Pop, Press, PulseDot, T, TChip, Ticket, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
 import { NOTIF_TABS, useNotifications } from "../lib/notifications";
 import { fmtSaved, fmtTime, useStore } from "../lib/store";
@@ -32,9 +32,7 @@ export default function NotificationsScreen() {
     <View style={{ flex: 1 }}>
       <Header
         left={
-          <IconBtn accessibilityLabel={t("Quay lại")} onPress={back} style={{ marginLeft: -8, marginRight: -6 }}>
-            <ChevronLeft size={24} color={C.plum} />
-          </IconBtn>
+          <BackBtn onPress={back} />
         }
       >
         <NotifBell active />
@@ -153,8 +151,8 @@ function Notice({ n }) {
       )}
 
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T f="sansSB" style={{ fontSize: 12, letterSpacing: 0.4, color: n.read ? C.plumMute : C.terra, textTransform: "uppercase" }}>
-          {review ? t("Ôn từ vựng") : t("Có thể bạn sẽ thích")}
+        <T f="sansSB" style={{ fontSize: 12, letterSpacing: 0.4, color: n.read ? C.plumMute : C.terra }}>
+          {(review ? t("Ôn từ vựng") : t("Có thể bạn sẽ thích")).toUpperCase()}
         </T>
         <T f="dispSB" numberOfLines={2} style={{ marginTop: 2, paddingRight: 14, fontSize: 18, lineHeight: 22, color: n.read ? C.plum2 : C.plum }}>
           {title}

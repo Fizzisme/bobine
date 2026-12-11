@@ -1,7 +1,8 @@
 import { Children, useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
+import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import Svg, { Circle, Path, SvgXml } from "react-native-svg";
 import { ChevronLeft, Volume2 } from "lucide-react-native";
+import { NAV_ICON, SearchIcon } from "./icons";
 import { C, F, IMG, RATIO } from "../theme";
 import { speak } from "../lib/speech";
 import { useStore } from "../lib/store";
@@ -13,12 +14,32 @@ import { useNotifications } from "../lib/notifications";
 /** Text with the app defaults (Nunito 15, plum). `f` picks a font key from theme.F. */
 export function T({ f = "sans", style, tight, ...p }) {
   // iOS clips the tone marks of Vietnamese capitals when line-height is tight (the web's ~1.1 works in browsers,
-  // but not in native Text), so never go below a safe ratio (1.25 for Nunito, 1.3 for Literata).
+  // but not in native Text), so never go below a safe ratio (1.25 for Nunito, 1.3 for Literata), and give the first
+  // line room on top for the tallest marks (topRoom below).
   // `tight`: English-only text (no tone marks), e.g. a big headword: allow ~1.1 so its lines don't drift apart.
   const flat = StyleSheet.flatten(style) || {};
   const min = flat.fontSize ? flat.fontSize * (tight ? 1.1 : f.startsWith("quote") ? 1.3 : 1.25) : 0;
   const safe = flat.lineHeight && flat.lineHeight < min ? { lineHeight: min } : null;
-  return <Text {...p} style={[s.t, { fontFamily: F[f] }, style, safe]} />;
+  return <Text {...p} style={[s.t, { fontFamily: F[f] }, style, safe, topRoom(f, flat, safe?.lineHeight ?? flat.lineHeight, tight)]} />;
+}
+
+/**
+ * iOS cuts glyphs at the top edge of a Text box. In Nunito the highest Vietnamese marks (hỏi / ngã on a capital with a
+ * circumflex: Ẩ, Ễ…) reach ~1.05 em above the baseline and the dot of i ~0.74 em, while a tight line box leaves less
+ * than that above the first line (the font's descender takes 0.35 em at the bottom). So on iOS the box gets just the
+ * missing room as paddingTop: the marks show in full and the spacing between lines does not change.
+ */
+const NUNITO_DESC = 0.353;
+const NUNITO_ASC = 1.011;
+function topRoom(f, flat, lh, tight) {
+  if (Platform.OS !== "ios" || f.startsWith("quote")) return null;
+  const size = flat.fontSize ?? 15;
+  const need = (tight ? 0.78 : 1.06) * size; // English-only text has no stacked marks: room for i / l is enough
+  // room above the baseline: with a set line height, the smaller of "descender at the bottom" and "glyphs centred"
+  const have = lh ? Math.min(lh - NUNITO_DESC * size, ((NUNITO_ASC - NUNITO_DESC) / 2) * size + lh / 2) : NUNITO_ASC * size;
+  const room = Math.ceil(need - have);
+  if (room <= 0) return null;
+  return { paddingTop: (flat.paddingTop ?? flat.paddingVertical ?? flat.padding ?? 0) + room };
 }
 
 /** Wrap bare strings in <T> so containers can take text or icons as children. */
@@ -34,10 +55,16 @@ const kids = (children, textStyle, f) =>
   );
 
 /* ---------------- press feedback (scale .95 / opacity .85, like the web) ---------------- */
-export function Press({ style, noFeedback, disabled, ...p }) {
+// anything pressable reads as a button to screen readers unless it says otherwise (radio, tab, switch, link…).
+// Phone only: on the web the "button" role turns the element into a real <button>, and a Press inside another
+// Press (a bookmark inside a subtitle row…) would then nest buttons, which HTML forbids.
+const PRESS_ROLE = Platform.OS === "web" ? undefined : "button";
+export function Press({ style, noFeedback, disabled, accessibilityRole, accessibilityState, ...p }) {
   return (
     <Pressable
       {...p}
+      accessibilityRole={accessibilityRole ?? (p.onPress ? PRESS_ROLE : undefined)}
+      accessibilityState={disabled ? { ...accessibilityState, disabled: true } : accessibilityState}
       disabled={disabled}
       style={({ pressed }) => [typeof style === "function" ? style({ pressed }) : style, pressed && !noFeedback && !disabled && s.pressed]}
     />
@@ -52,6 +79,23 @@ export function useVW() {
   const { width, height } = useWindowDimensions();
   const w = Math.min(width, 430);
   return { vw: (n) => (n * w) / 100, vh: (n) => (n * height) / 100, width: w, height };
+}
+
+/** True while the system "reduce motion" setting is on: skip confetti, bounces and long transitions. */
+export function useReducedMotion() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled?.()
+      .then((v) => alive && setOn(!!v))
+      .catch(() => {});
+    const sub = AccessibilityInfo.addEventListener?.("reduceMotionChanged", (v) => setOn(!!v));
+    return () => {
+      alive = false;
+      sub?.remove?.();
+    };
+  }, []);
+  return on;
 }
 
 /** `.pop`: fade + rise in (0.16s), replayed whenever `k` changes. */
@@ -100,13 +144,70 @@ export function IconBtn({ out, style, children, ...p }) {
   );
 }
 
-export function SubBar({ title, count, onBack }) {
+/**
+ * The back button of every sub-page header (`Header left={<BackBtn />}`, Cài đặt, video): round 40 chevron, pulled
+ * toward the edge so the logo / title keeps its place. Without `onPress` it goes back (or home).
+ */
+export function BackBtn({ onPress }) {
   const back = useBack();
   return (
+    <IconBtn accessibilityLabel={t("Quay lại")} onPress={onPress ?? back} style={{ marginLeft: -8, marginRight: -6 }}>
+      <ChevronLeft size={24} color={C.plum} />
+    </IconBtn>
+  );
+}
+
+/**
+ * "?" in the header of every tab: opens Hướng dẫn at its top. Drawn like the bell next to it at rest: ink outline (2.3) on a cream body, no orange,
+ * 32 in the same 40 box, squeezing while pressed. Next to the bell, put both in <HeaderIcons> so the gap matches.
+ */
+export function HelpBtn() {
+  const go = useGo();
+  const press = useRef(new Animated.Value(1)).current;
+  const squeeze = (v) => Animated.timing(press, { toValue: v, duration: 100, useNativeDriver: true }).start();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("Hướng dẫn sử dụng")}
+      onPress={() => go("/guide")}
+      onPressIn={() => squeeze(0.72)}
+      onPressOut={() => squeeze(1)}
+      style={s.iconBtn}
+    >
+      <Animated.View style={{ transform: [{ scale: press }] }}>
+        <Svg width={32} height={32} viewBox="0 0 32 32">
+          <Circle cx={16} cy={16} r={12.4} fill="#ffebd3" stroke="#390c21" strokeWidth={2.3} />
+          <Path d="M12.5 12.8c0-2.3 1.6-3.9 3.7-3.9 2.2 0 3.8 1.4 3.8 3.4 0 2.7-3.7 3-3.7 6" fill="none" stroke="#390c21" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+          <Circle cx={16.3} cy={22.6} r={1.7} fill="#390c21" />
+        </Svg>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** "?" + bell (or the guest's "Đăng nhập" chip) side by side in a header, a small fixed gap apart. */
+export const HeaderIcons = ({ children }) => <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>{children}</View>;
+
+/**
+ * Every close / clear "✕" in the app: a plum disc with the hand-drawn cross (cream with an orange shadow), the same
+ * as the close button of the login sheet. `size` = the disc (22 in a search field, 28 on cards, 40 on sheets).
+ * Not for the "wrong answer" ✗ marks of the quizzes: those are marks, not buttons.
+ */
+export function CloseBtn({ size = 40, style, accessibilityLabel, ...p }) {
+  return (
+    <Press accessibilityLabel={accessibilityLabel ?? t("Đóng")} {...p} style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.plum, alignItems: "center", justifyContent: "center" }, style]}>
+      <SvgXml xml={NAV_ICON.close.on} width={Math.round(size * 0.62)} height={Math.round(size * 0.62)} />
+    </Press>
+  );
+}
+
+export function SubBar({ title, count, onBack }) {
+  return (
     <View style={s.subBar}>
-      <IconBtn accessibilityLabel={t("Quay lại")} onPress={onBack ?? back}>
-        <ChevronLeft size={24} color={C.plum} />
-      </IconBtn>
+      {/* same back button as every header; the slot is as wide as the count on the right so the title stays centred */}
+      <View style={{ width: 48 }}>
+        <BackBtn onPress={onBack} />
+      </View>
       <T f="dispSB" style={{ flex: 1, textAlign: "center", fontSize: 24 }}>
         {title}
       </T>
@@ -375,7 +476,7 @@ export const ribbonFg = (variant) => RIBBON[variant][3];
 
 export function Switch({ on, onChange, label }) {
   return (
-    <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => onChange(!on)} style={[s.switch, { backgroundColor: on ? C.terra : "#cdb8a6" }]}>
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => onChange(!on)} style={[s.switch, { backgroundColor: on ? C.terra : C.plumMute }]}>
       <View style={[s.knob, { right: on ? 3 : 27 }]} />
     </Pressable>
   );
@@ -404,13 +505,17 @@ export const Brush = ({ w = 150, style }) => (
   </Svg>
 );
 
+// the magnifier is faded like an unselected tab, and lights up while the field is focused or holds a query
 export function SearchField({ value, onChange, placeholder, icon, style }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={[s.search, style]}>
-      {icon}
+      {icon ?? <SearchIcon size={20} on={focused || !!value} />}
       <TextInput
         value={value}
         onChangeText={onChange}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         placeholder={placeholder}
         placeholderTextColor={C.plumMute}
         accessibilityLabel={placeholder}
@@ -418,7 +523,31 @@ export function SearchField({ value, onChange, placeholder, icon, style }) {
         autoCorrect={false}
         style={s.input}
       />
+      {/* clear the query in one tap */}
+      {!!value && (
+        <CloseBtn size={22} accessibilityLabel={t("Xoá tìm kiếm")} onPress={() => onChange("")} hitSlop={11} />
+      )}
     </View>
+  );
+}
+
+/**
+ * One choice in a row of filters (Video: topic, Sổ từ: word class): pill, plum border on paper; the chosen one is
+ * terra with cream text. `count` (optional) sits after the label. Put the row in a container with
+ * accessibilityRole="radiogroup".
+ */
+export function FilterChip({ label, count, on, onPress }) {
+  return (
+    <Press accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={onPress} style={[s.filter, on && { borderColor: C.terra, backgroundColor: C.terra }]}>
+      <T f="sansSB" style={{ fontSize: 13.5, color: on ? C.cream : C.plum }}>
+        {label}
+      </T>
+      {count !== undefined && (
+        <T f="sansSB" style={{ fontSize: 12, color: on ? C.peach : C.plumMute }}>
+          {count}
+        </T>
+      )}
+    </Press>
   );
 }
 
@@ -432,19 +561,20 @@ const s = StyleSheet.create({
   tag: { borderLeftWidth: 1.5, borderLeftColor: C.plum, paddingLeft: 10 },
   tagText: { fontSize: 12.5, lineHeight: 14.5 },
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
-  subBar: { flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingLeft: 8, paddingRight: 16 },
-  loginChip: { height: 36, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12, justifyContent: "center" },
+  subBar: { flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingHorizontal: 16 },
+  loginChip: { minHeight: 36, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12, justifyContent: "center" },
   dur: { position: "absolute", right: 10, bottom: 10, height: 22, paddingHorizontal: 7, borderRadius: 5, backgroundColor: "rgba(30,15,21,0.82)", alignItems: "center", justifyContent: "center" },
   durSm: { right: 12, bottom: 12, height: 17, paddingHorizontal: 5, borderRadius: 4 },
   notch: { position: "absolute", top: "50%" },
   scal: { position: "absolute", width: 14, height: 14, borderRadius: 7 },
   body: { flexGrow: 1, gap: 12, paddingHorizontal: 16, paddingBottom: 16, paddingTop: 10 },
-  chip: { height: 24, borderRadius: 7, backgroundColor: C.peach, paddingHorizontal: 9, justifyContent: "center", alignSelf: "flex-start" },
-  btn: { height: 50, borderRadius: 12, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  chip: { minHeight: 24, borderRadius: 7, backgroundColor: C.peach, paddingHorizontal: 9, justifyContent: "center", alignSelf: "flex-start" },
+  btn: { minHeight: 50, borderRadius: 12, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   ribbon: { height: 54, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 30, overflow: "hidden", alignSelf: "stretch" },
   switch: { width: 54, height: 30, borderRadius: 15 },
   knob: { position: "absolute", top: 3, width: 24, height: 24, borderRadius: 12, backgroundColor: C.paper },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
+  filter: { minHeight: 36, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 18, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14 },
   search: { height: 46, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14 },
   input: { flex: 1, minWidth: 0, fontSize: 15, color: C.plum, fontFamily: F.sans, paddingVertical: 0, outlineStyle: "none" },
 });

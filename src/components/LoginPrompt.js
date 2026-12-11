@@ -2,14 +2,15 @@ import { Image, View } from "react-native";
 import { C, IMG, RATIO } from "../theme";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
-import { Header, Press, T } from "./ui";
+import { Header, HelpBtn, Press, T } from "./ui";
 
 /** Shown instead of a tab's content when the visitor is a guest. */
-export default function LoginPrompt({ title, body }) {
+// `guide`: show the "?" (Hướng dẫn) in the header, so guests have it on these tabs too
+export default function LoginPrompt({ title, body, guide }) {
   const go = useGo();
   return (
     <View style={{ flex: 1 }}>
-      <Header />
+      <Header>{guide && <HelpBtn />}</Header>
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 32, paddingBottom: 32 }}>
         <Image source={IMG.mascotTicket} style={{ width: 108, height: 108 / RATIO.mascotTicket }} resizeMode="contain" />
         <T f="dispB" style={{ fontSize: 34, lineHeight: 36, textTransform: "uppercase", textAlign: "center" }}>

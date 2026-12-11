@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { Animated, Image, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChevronLeft, Star } from "lucide-react-native";
+import { Star } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Header, IconBtn, Press, Speak, T, TChip, clamp, useVW } from "../components/ui";
+import { BackBtn, Body, Header, Press, Speak, T, TChip, clamp, useVW } from "../components/ui";
 import Clip from "../components/Clip";
 import Contexts from "../components/Contexts";
 import MainSwap from "../components/MainSwap";
@@ -50,9 +50,7 @@ export default function WordDetailScreen({ route }) {
   const popStyle = (lo) => ({ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [lo, 1] }) }] });
 
   const back = (
-    <IconBtn accessibilityLabel={t("Quay lại")} onPress={goBack} style={{ marginLeft: -6, width: 30 }}>
-      <ChevronLeft size={24} color={C.plum} />
-    </IconBtn>
+    <BackBtn onPress={goBack} />
   );
 
   if (!item)
@@ -94,7 +92,7 @@ export default function WordDetailScreen({ route }) {
             </View>
             <View style={{ marginTop: 8, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
               {item.kind !== "sentence" && (
-                <TChip style={{ height: 32, borderRadius: 9, paddingHorizontal: 12 }} textStyle={{ fontSize: 15 }}>
+                <TChip style={{ minHeight: 32, borderRadius: 9, paddingHorizontal: 12 }} textStyle={{ fontSize: 15 }}>
                   {t(item.pos ?? (item.kind === "phrase" ? "Cụm từ" : "Từ"))}
                 </TChip>
               )}
@@ -156,7 +154,8 @@ export default function WordDetailScreen({ route }) {
         <View accessibilityLabel={t("Lịch ôn")} style={st.card}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: STAGE_DOT[stageOf(item)] }} />
-            <T f="sansSB" style={{ fontSize: 13, color: STAGE_DOT[stageOf(item)] }}>
+            {/* apricot is too light for text: "Mới" is written in plum, only its dot is apricot */}
+            <T f="sansSB" style={{ fontSize: 13, color: stageOf(item) === "new" ? C.plum : STAGE_DOT[stageOf(item)] }}>
               {t(STAGE_LABEL[stageOf(item)])}
             </T>
           </View>

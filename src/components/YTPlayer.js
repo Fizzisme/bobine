@@ -6,7 +6,7 @@ import YoutubePlayer from "react-native-youtube-iframe";
  * YouTube player for iOS / Android (react-native-youtube-iframe, WebView).
  * The web build uses YTPlayer.web.js (official IFrame API) with the same API:
  * ref: play() · pause() · seekTo(sec) · setRate(r) · getCurrentTime(): Promise<number>
- * props: videoId, start, width, height, onReady(), onPlaying(boolean)
+ * props: videoId, start, width, height, onReady(), onPlaying(boolean), onBuffering(boolean), onError()
  *
  * Bobine draws all controls itself, so YouTube's own UI is kept out of the way:
  * - the WebView is CROP px taller than the box and shifted up; the video stays width-fitted and centred, so
@@ -54,7 +54,7 @@ const INJECT = `
 true;
 `;
 
-const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, onReady, onPlaying, onAd }, ref) {
+const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, onReady, onPlaying, onAd, onBuffering, onError }, ref) {
   const inner = useRef(null);
   const state = useRef("unstarted");
   const adTimer = useRef(null);
@@ -115,8 +115,10 @@ const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, o
           playbackRate={rate}
           initialPlayerParams={{ controls: false, start: Math.floor(start), rel: false, modestbranding: true, iv_load_policy: 3, preventFullScreen: true, showClosedCaptions: false }}
           onReady={onReady}
+          onError={() => onError?.()}
           onChangeState={(e) => {
             state.current = e;
+            onBuffering?.(e === "buffering");
             if (e === "unstarted" && playWanted.current) adMode(true); // a (mid-roll) ad took over
             if (e === "playing") {
               clearTimeout(adTimer.current);

@@ -24,6 +24,8 @@ export default function ResultScreen() {
   if (!result) return null;
 
   const wrong = result.total - result.correct;
+  // only quiz and fill-in check the answer; elsewhere the learner rated the card, so "chính xác" would overclaim
+  const graded = result.mode === "quiz" || result.mode === "fill";
   // redo the missed cards; with none missed, the whole session again
   const redoIds = wrong > 0 ? result.wrongIds : result.ids ?? [];
   const redo = () => {
@@ -54,29 +56,51 @@ export default function ResultScreen() {
         <Ticket style={{ alignSelf: "stretch", borderRadius: 8, backgroundColor: C.terra, paddingHorizontal: 26, paddingBottom: 14, paddingTop: 18 }}>
           <Holes {...dash} style={{ left: 24, right: 24, top: 6, height: 4, opacity: 0.8 }} />
           <Holes {...dash} style={{ left: 24, right: 24, bottom: 6, height: 4, opacity: 0.8 }} />
-          <T style={{ textAlign: "center", color: C.cream }}>
-            <T f="dispB" style={{ fontSize: 52, color: C.cream }}>
-              {result.correct}/{result.total}
-            </T>{" "}
-            <T f="sansM" style={{ fontSize: 20, color: C.cream }}>
-              {t("chính xác")}
+          {result.total === 0 ? (
+            <T f="dispSB" style={{ textAlign: "center", fontSize: 26, lineHeight: 32, color: C.cream }}>
+              {t("Chưa chấm thẻ nào")}
             </T>
-          </T>
+          ) : graded ? (
+            <T style={{ textAlign: "center", color: C.cream }}>
+              <T f="dispB" style={{ fontSize: 52, color: C.cream }}>
+                {result.correct}/{result.total}
+              </T>{" "}
+              <T f="sansM" style={{ fontSize: 20, color: C.cream }}>
+                {t("chính xác")}
+              </T>
+            </T>
+          ) : (
+            <T style={{ textAlign: "center", color: C.cream }}>
+              <T f="sansM" style={{ fontSize: 20, color: C.cream }}>
+                {t("Đã ôn")}
+              </T>{" "}
+              <T f="dispB" style={{ fontSize: 52, color: C.cream }}>
+                {result.total}
+              </T>{" "}
+              <T f="sansM" style={{ fontSize: 20, color: C.cream }}>
+                {t("thẻ")}
+              </T>
+            </T>
+          )}
           <View style={{ marginHorizontal: 10, marginTop: 6, marginBottom: 8, height: 1, backgroundColor: "rgba(254,242,226,0.6)" }} />
-          {wrong > 0 ? (
+          {result.total === 0 ? (
+            <T f="sansM" style={{ textAlign: "center", fontSize: 17, lineHeight: 23, color: C.cream }}>
+              {t("Bạn đã bỏ qua cả {n} thẻ. Lịch ôn của chúng giữ nguyên.", { n: result.skipped })}
+            </T>
+          ) : wrong > 0 ? (
             <T f="sansM" style={{ textAlign: "center", fontSize: 20, color: C.cream }}>
               <T f="dispB" style={{ fontSize: 26, color: C.cream }}>
                 {wrong}
               </T>{" "}
-              {t("thẻ cần ôn lại")}
+              {t("thẻ bị quên")}
             </T>
           ) : (
             <T f="sansM" style={{ textAlign: "center", fontSize: 20, color: C.cream }}>
-              {t("Không còn thẻ nào cần ôn lại")}
+              {t("Không quên thẻ nào")}
             </T>
           )}
         </Ticket>
-        {result.counts && (
+        {result.counts && result.total > 0 && (
           // how each card was rated, and what that means for tomorrow
           <View style={{ alignSelf: "stretch", gap: 8 }}>
             <View style={{ flexDirection: "row", gap: 6 }}>
@@ -190,7 +214,7 @@ function GoalRoll({ from, to, goal }) {
               ],
             }}
           >
-            <Check size={20} color="#fff" strokeWidth={3} />
+            <Check size={20} color={C.paper} strokeWidth={3} />
           </Animated.View>
         )}
       </View>

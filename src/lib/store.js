@@ -8,6 +8,8 @@ import { DAY, isDue, schedule, withSrs } from "./srs";
 const KEY = "bobine:v2";
 /** App language is a device preference (not per account), so it lives under its own key. */
 const LANG_KEY = "bobine:lang";
+/** one-time tips already shown on this device (ids), kept apart from the account state so logging in does not replay them */
+const TIPS_KEY = "bobine:tips";
 
 /** Local calendar day, `ago` days back, e.g. "2026-12-3". */
 export const dayKey = (ago = 0) => {
@@ -63,6 +65,8 @@ const defaults = () => ({
   watched: seedWatched(),
   week: WEEK_SEED,
   session: null,
+  /** a guest tapped Lưu then "Đăng nhập": { item, back } — saved into the account once they log in / sign up */
+  pendingSave: null,
   result: null,
   reviewMode: "mix",
   /** ids of the notifications the user has opened */
@@ -122,6 +126,13 @@ function saveAccount(s) {
   Object.entries(s.progress).forEach(([videoId, seconds]) => progressRepository.upsert({ userId, videoId, seconds }));
 }
 
+/** Account state + the item the guest was saving when asked to log in (pendingSave). */
+function withPending(next, pending) {
+  if (!pending || next.saved.some((x) => x.id === pending.item.id)) return next;
+  const now = Date.now();
+  return { ...next, saved: [withSrs({ ...pending.item, savedAt: now }, now), ...next.saved] };
+}
+
 /** State of a visitor without an account. */
 const guestState = () => ({ ...defaults(), saved: prepSaved(seedSaved()) });
 
@@ -138,6 +149,7 @@ export function StoreProvider({ children }) {
   const [ready, setReady] = useState(false);
   const [toast, setToast] = useState(null);
   const [lang, setLangState] = useState("vi");
+  const [tips, setTips] = useState([]);
   setLang(lang); // set during render so every child rendered below already reads the new language
   const toastTimer = useRef(undefined);
   const stateRef = useRef(state);
@@ -169,7 +181,26 @@ export function StoreProvider({ children }) {
       setState(next);
       const savedLang = storage.getItem(LANG_KEY);
       if (savedLang === "vi" || savedLang === "en") setLangState(savedLang);
+      try {
+        const seen = JSON.parse(storage.getItem(TIPS_KEY) || "[]");
+        if (Array.isArray(seen)) setTips(seen);
+      } catch {
+        /* no tips seen yet */
+      }
       setReady(true);
+    });
+  }, []);
+
+  const markTip = useCallback((id) => {
+    setTips((list) => {
+      if (list.includes(id)) return list;
+      const next = [...list, id];
+      try {
+        storage.setItem(TIPS_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
     });
   }, []);
 
@@ -227,6 +258,9 @@ export function StoreProvider({ children }) {
       ready,
       lang,
       setLanguage: changeLang,
+      /** one-time tips: tipSeen("watch-tap") → already shown on this device; markTip(id) once it is dismissed */
+      tipSeen: (id) => tips.includes(id),
+      markTip,
       toast,
       hideToast,
       baseSaved: BASE_SAVED,
@@ -265,15 +299,16 @@ export function StoreProvider({ children }) {
       login: (email, password) => {
         const user = authenticate(email, password);
         if (!user) return null;
-        const next = accountState(user);
+        const next = withPending(accountState(user), stateRef.current.pendingSave);
         setState(next);
         return { onboarded: next.onboarded };
       },
       register: (name, email, password) => {
         const { user, error } = registerAccount(name, email, password);
-        if (user) setState(accountState(user));
+        if (user) setState(withPending(accountState(user), stateRef.current.pendingSave));
         return error ?? null;
       },
+      askToSave: (item, back) => setState((s) => ({ ...s, pendingSave: { item, back } })),
       continueAsGuest: () => setState((s) => ({ ...(s.user ? guestState() : s), started: true })),
       logout: () => setState(guestState()),
       setProfile: (p) => setState((s) => ({ ...s, ...p })),
@@ -281,6 +316,8 @@ export function StoreProvider({ children }) {
       setProgress: (videoId, t) => setState((s) => ({ ...s, progress: { ...s.progress, [videoId]: t }, lastVideo: videoId, watched: { ...s.watched, [videoId]: nowOf(s) } })),
       /** take one video out of the watch history */
       forgetWatched: (videoId) => setState((s) => ({ ...s, watched: Object.fromEntries(Object.entries(s.watched ?? {}).filter(([id]) => id !== videoId)) })),
+      /** put a video back into the history at its old time (undo of forgetWatched) */
+      rememberWatched: (videoId, at) => setState((s) => ({ ...s, watched: { ...s.watched, [videoId]: at } })),
       /* dev tools (Cài đặt → Công cụ dev, __DEV__ only) */
       devResetNotifs: () => setState((s) => ({ ...s, readNotifs: [] })),
       // pretend today's visit hasn't happened: the check-in effect then runs again and replays the celebration
@@ -308,7 +345,7 @@ export function StoreProvider({ children }) {
           const log = { ...s.log, [day]: { done: was.done + ids.length, right: was.right + ids.length - againIds.length } };
           const week = [...s.week];
           const today = (new Date(now).getDay() + 6) % 7; // Monday = 0
-          week[today] = Math.min(100, week[today] + 12);
+          if (ids.length) week[today] = Math.min(100, week[today] + 12); // every card skipped: nothing was studied
           return {
             ...s,
             week,
@@ -329,7 +366,7 @@ export function StoreProvider({ children }) {
       devNextDay: () => setState((s) => ({ ...s, dayOffset: (s.dayOffset || 0) + 1 })),
       devRealTime: () => setState((s) => ({ ...s, dayOffset: 0 })),
     }),
-    [state, ready, lang, changeLang, toast, hideToast, save, unsave, showToast],
+    [state, ready, lang, changeLang, toast, hideToast, save, unsave, showToast, tips, markTip],
   );
 
   return createElement(Ctx.Provider, { value }, children);

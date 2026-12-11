@@ -29,13 +29,13 @@ function loadYT() {
 const AD_WAIT = 2000;
 const LIVE = [0, 1, 2, 3, 5]; // ended, playing, paused, buffering, cued — anything else (-1) may be an ad running
 
-const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, onReady, onPlaying, onAd }, ref) {
+const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, onReady, onPlaying, onAd, onBuffering, onError }, ref) {
   const hostRef = useRef(null);
   const boxRef = useRef(null);
   const playerRef = useRef(null);
   const adTimer = useRef(null);
-  const cb = useRef({ onReady, onPlaying, onAd });
-  cb.current = { onReady, onPlaying, onAd };
+  const cb = useRef({ onReady, onPlaying, onAd, onBuffering, onError });
+  cb.current = { onReady, onPlaying, onAd, onBuffering, onError };
   // during a YouTube ad: lift the crop (its "Skip" button sits at the bottom) and tell the screen to let touches through
   const adMode = (on) => {
     if (boxRef.current) boxRef.current.style.cssText = boxCss(on);
@@ -93,7 +93,9 @@ const YTPlayer = forwardRef(function YTPlayer({ videoId, start, width, height, o
             cb.current.onReady?.();
           },
           onApiChange: noCaptions,
+          onError: () => cb.current.onError?.(),
           onStateChange: (e) => {
+            cb.current.onBuffering?.(e.data === 3);
             if (e.data === 1) {
               clearTimeout(adTimer.current);
               adMode(false);

@@ -1,21 +1,24 @@
 import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import { CalendarDays, Copy, Headphones, Layers, ListChecks, Mic, Pencil, Play } from "lucide-react-native";
+import { CalendarDays, Play } from "lucide-react-native";
+import { SvgXml } from "react-native-svg";
+import { MODE_ICON } from "../components/icons";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Brush, Header, Press, Ribbon, T, clamp, useVW } from "../components/ui";
+import { Body, Brush, Header, HelpBtn, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
 import { useStore } from "../lib/store";
 import { DAY, forecast, srsOf, stageOf } from "../lib/srs";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 
+// icons: hand-drawn MODE_ICON (icons.js), keyed by the mode id
 const MODES = [
-  { id: "mix", label: "KẾT HỢP", Icon: Layers },
-  { id: "flip", label: "LẬT THẺ", Icon: Copy },
-  { id: "quiz", label: "TRẮC NGHIỆM", Icon: ListChecks },
-  { id: "fill", label: "ĐIỀN TỪ", Icon: Pencil },
-  { id: "dictate", label: "NGHE CHÉP", Icon: Headphones },
-  { id: "shadow", label: "NHẠI THEO", Icon: Mic },
+  { id: "mix", label: "KẾT HỢP" },
+  { id: "flip", label: "LẬT THẺ" },
+  { id: "quiz", label: "TRẮC NGHIỆM" },
+  { id: "fill", label: "ĐIỀN TỪ" },
+  { id: "dictate", label: "NGHE CHÉP" },
+  { id: "shadow", label: "NHẠI THEO" },
 ];
 
 export default function FlashcardsScreen() {
@@ -28,7 +31,7 @@ export default function FlashcardsScreen() {
   const split = { new: 0, learn: 0, review: 0 };
   dueCards.forEach((c) => (split[stageOf(c) === "new" ? "new" : stageOf(c) === "learn" ? "learn" : "review"] += 1));
   const days = forecast(saved, now, 7);
-  if (!user) return <LoginPrompt title={t("Ôn bằng Flashcard")} body={t("Đăng nhập để lưu từ vựng và ôn tập theo lịch với flashcard.")} />;
+  if (!user) return <LoginPrompt guide title={t("Ôn bằng Flashcard")} body={t("Đăng nhập để lưu từ vựng và ôn tập theo lịch với flashcard.")} />;
 
   const start = () => {
     let ids = dueCards.map((c) => c.id);
@@ -43,7 +46,9 @@ export default function FlashcardsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Header />
+      <Header>
+        <HelpBtn />
+      </Header>
       <Body contentStyle={{ paddingTop: 16 }}>
         <View>
           <T f="dispB" style={{ fontSize: clamp(34, vw(11), 46), lineHeight: clamp(34, vw(11), 46) * 1.06, textTransform: "uppercase" }}>
@@ -82,7 +87,7 @@ export default function FlashcardsScreen() {
             {[
               ["new", "Mới"],
               ["learn", "Đang học"],
-              ["review", "Ôn lại"],
+              ["review", "Đang ôn"], // same stage name as the notebook and "Độ thuộc từ"
             ].map(([k, label]) => (
               <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: STAGE_DOT[k] }} />
@@ -101,13 +106,13 @@ export default function FlashcardsScreen() {
           </T>
         )}
 
-        <T f="sansSB" style={{ marginTop: 10, marginBottom: -4, fontSize: 12.5, letterSpacing: 0.6, textTransform: "uppercase", color: C.plumMute }}>
-          {t("Chọn cách ôn")}
+        <T f="sansSB" style={{ marginTop: 10, marginBottom: -4, fontSize: 12.5, letterSpacing: 0.6, color: C.plumMute }}>
+          {t("Chọn cách ôn").toUpperCase()}
         </T>
         <View style={{ marginTop: 6, gap: 10 }} accessibilityRole="radiogroup" accessibilityLabel={t("Chế độ ôn tập")}>
           {modeRows.map((row, r) => (
             <View key={r} style={{ flexDirection: "row", gap: 10 }}>
-              {row.map(({ id, label, Icon }) => {
+              {row.map(({ id, label }) => {
                 const on = reviewMode === id;
                 return (
                   <Press
@@ -115,9 +120,12 @@ export default function FlashcardsScreen() {
                     accessibilityRole="radio"
                     accessibilityState={{ checked: on }}
                     onPress={() => setReviewMode(id)}
-                    style={{ flex: 1, height: 50, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 12, paddingHorizontal: 14, ...(on ? { borderWidth: 2, borderColor: C.terra, backgroundColor: C.peach2 } : { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper }) }}
+                    style={{ flex: 1, minHeight: 54, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 14, paddingHorizontal: 12, ...(on ? { borderWidth: 2, borderColor: C.terra, backgroundColor: C.peach2 } : { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper }) }}
                   >
-                    <Icon size={20} color={C.plum} />
+                    {/* like the tab bar: grey and faded until picked, full color when picked */}
+                    <View style={{ opacity: on ? 1 : 0.6 }}>
+                      <SvgXml xml={on ? MODE_ICON[id].on : MODE_ICON[id].off} width={24} height={24} />
+                    </View>
                     {/* shrinks to fit a narrow phone (half-width button) instead of spilling out */}
                     <T f="dispSB" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1, fontSize: 17 }}>
                       {t(label)}
@@ -129,10 +137,17 @@ export default function FlashcardsScreen() {
           ))}
         </View>
 
-        <Ribbon variant="video" onPress={start} disabled={!n && !saved.length} style={{ alignSelf: "center", marginTop: 12, height: 60, width: "78%" }} textStyle={{ fontSize: 34 }}>
-          {n ? t("Ôn ngay") : t("Ôn sớm")}
-          <Play size={22} color={C.cream} fill={C.cream} />
-        </Ribbon>
+        {saved.length ? (
+          <Ribbon variant="video" onPress={start} style={{ alignSelf: "center", marginTop: 12, height: 60, width: "78%" }} textStyle={{ fontSize: 34 }}>
+            {n ? t("Ôn ngay") : t("Ôn sớm")}
+            <Play size={22} color={C.cream} fill={C.cream} />
+          </Ribbon>
+        ) : (
+          // nothing to review yet: the next step is a video to save words from
+          <Ribbon variant="video" onPress={() => go("/explore")} style={{ alignSelf: "center", marginTop: 12, height: 60, width: "78%" }} textStyle={{ fontSize: 26 }}>
+            {t("Khám phá video")}
+          </Ribbon>
+        )}
 
         {saved.length > 0 && (
           <>

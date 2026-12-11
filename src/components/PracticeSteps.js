@@ -138,20 +138,20 @@ export function DictateStep({ card, onAnswer, onSkip }) {
 
       {!res ? (
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <Btn v="out" style={{ flex: 1, height: 54 }} onPress={onSkip}>
+          <Btn v="out" style={{ flex: 1, minHeight: 54 }} onPress={onSkip}>
             {t("Bỏ qua")}
           </Btn>
-          <Btn style={{ flex: 1.4, height: 54 }} textStyle={{ fontSize: 24 }} disabled={!val.trim()} onPress={check}>
+          <Btn style={{ flex: 1.4, minHeight: 54 }} textStyle={{ fontSize: 24 }} disabled={!val.trim()} onPress={check}>
             {t("Kiểm tra")}
           </Btn>
         </View>
       ) : (
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <Btn v="out" style={{ flex: 1, height: 54 }} onPress={() => setRes(null)}>
+          <Btn v="out" style={{ flex: 1, minHeight: 54 }} onPress={() => setRes(null)}>
             <RotateCcw size={18} color={C.plum} />
             {t("Sửa lại")}
           </Btn>
-          <Btn style={{ flex: 1.4, height: 54 }} textStyle={{ fontSize: 24 }} onPress={() => onAnswer(rating)}>
+          <Btn style={{ flex: 1.4, minHeight: 54 }} textStyle={{ fontSize: 24 }} onPress={() => onAnswer(rating)}>
             {t("Tiếp tục")}
           </Btn>
         </View>
@@ -309,7 +309,7 @@ export function ShadowStep({ card, onAnswer, onSkip }) {
       {(uri || report) && !recording && !analyzing ? (
         <RateButtons card={card} onAnswer={onAnswer} ratings={["again", "hard", "good"]} labels={SHADOW_LABEL} title="Bạn nói giống bản gốc đến đâu?" />
       ) : (
-        <Btn v="out" block style={{ height: 50 }} onPress={onSkip}>
+        <Btn v="out" block style={{ minHeight: 50 }} onPress={onSkip}>
           {t("Bỏ qua")}
         </Btn>
       )}

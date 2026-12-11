@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import { Bookmark, ChevronLeft, X } from "lucide-react-native";
+import { HandIcon, PROFILE_ICON } from "../components/icons";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Dur, Header, Holes, IconBtn, Pop, Press, T, clamp, useVW } from "../components/ui";
+import { BackBtn, Body, Btn, CloseBtn, Dur, Header, Holes, Pop, Press, T, clamp, useVW } from "../components/ui";
 import { VIDEOS } from "../lib/data";
 import { fmtTime, useStore } from "../lib/store";
 import { useBack, useGo } from "../lib/nav";
@@ -27,6 +27,7 @@ function ago(ts, now) {
 /** Watch history, YouTube-style: by time (grouped by day) or by how many words were saved from each video. */
 export default function HistoryScreen() {
   const back = useBack();
+  const go = useGo();
   const { vw } = useVW();
   const { watched = {}, saved, progress, now } = useStore();
   const [tab, setTab] = useState("recent");
@@ -53,9 +54,7 @@ export default function HistoryScreen() {
     <View style={{ flex: 1 }}>
       <Header
         left={
-          <IconBtn accessibilityLabel={t("Quay lại")} onPress={back} style={{ marginLeft: -8, marginRight: -6 }}>
-            <ChevronLeft size={24} color={C.plum} />
-          </IconBtn>
+          <BackBtn onPress={back} />
         }
       >
         {null}
@@ -94,6 +93,9 @@ export default function HistoryScreen() {
               {t("Chưa xem video nào")}
             </T>
             <T style={{ fontSize: 14, color: C.plumMute, textAlign: "center" }}>{t("Video bạn xem sẽ hiện ở đây để xem tiếp cho tiện.")}</T>
+            <Btn style={{ marginTop: 16, paddingHorizontal: 24 }} onPress={() => go("/explore")}>
+              {t("Khám phá video")}
+            </Btn>
           </View>
         ) : tab === "recent" ? (
           groups.map((g) => (
@@ -129,7 +131,7 @@ const pct = (v, progress) => (progress[v.id] === undefined ? 100 : Math.min(100,
  */
 function Row({ x, rank, max, meta, pct: p }) {
   const go = useGo();
-  const { forgetWatched } = useStore();
+  const { forgetWatched, rememberWatched, showToast } = useStore();
   const { v, words } = x;
   const n = words.length;
   return (
@@ -161,7 +163,8 @@ function Row({ x, rank, max, meta, pct: p }) {
         </T>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <View style={[s.words, n === 0 && { backgroundColor: C.cream2 }]}>
-            <Bookmark size={12} color={n ? C.terra : C.plumMute} fill={n ? C.terra : "none"} />
+            {/* hand-drawn "Từ đã lưu": full color when words were saved from this video, faded when none */}
+            <HandIcon xml={PROFILE_ICON.saved} size={14} on={n > 0} />
             <T f="sansSB" style={{ fontSize: 12, color: n ? C.terra : C.plumMute }}>
               {n ? t("{n} từ đã lưu", { n }) : t("Chưa lưu từ nào")}
             </T>
@@ -175,9 +178,10 @@ function Row({ x, rank, max, meta, pct: p }) {
         )}
       </View>
       {rank === undefined && (
-        <Press accessibilityLabel={t("Xoá khỏi lịch sử")} onPress={() => forgetWatched(v.id)} hitSlop={8} style={s.forget}>
-          <X size={16} color={C.plumMute} />
-        </Press>
+        <CloseBtn size={26} accessibilityLabel={t("Xoá khỏi lịch sử")} onPress={() => {
+            forgetWatched(v.id);
+            showToast(t("Đã xoá khỏi lịch sử"), () => rememberWatched(v.id, x.at));
+          }} hitSlop={9} style={s.forget} />
       )}
     </Press>
   );
@@ -194,5 +198,5 @@ const s = StyleSheet.create({
   fill: { height: "100%", backgroundColor: C.terra },
   words: { height: 22, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 7, borderRadius: 5, backgroundColor: C.peach2 },
   bar: { marginTop: 2, height: 6, borderRadius: 3, backgroundColor: C.cream2, overflow: "hidden" },
-  forget: { alignSelf: "flex-start", width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  forget: { alignSelf: "flex-start" },
 });

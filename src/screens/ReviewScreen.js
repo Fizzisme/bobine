@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useNavigation, usePreventRemove } from "@react-navigation/native";
 import { Check, CircleX, RotateCcw, Volume2, X } from "lucide-react-native";
-import { C, F } from "../theme";
+import { C, F, shadowFloat } from "../theme";
 import { Btn, Dur, Film, Header, Holes, Perf, Pop, Press, Scallop, Speak, SubBar, T, TChip, clamp, useVW } from "../components/ui";
 import { speak } from "../lib/speech";
 import { fmtTime, useStore } from "../lib/store";
+import { RATING_LABEL } from "../lib/srs";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 import { posOf } from "../lib/data";
@@ -27,10 +28,15 @@ export default function ReviewScreen({ route }) {
 function Review() {
   const go = useGo();
   const navigation = useNavigation();
-  const { session, saved, finishSession } = useStore();
+  const { session, saved, finishSession, showToast } = useStore();
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState({});
   const started = useRef(false);
+  const [done, setDone] = useState(false);
+  // leaving mid-session (Back, swipe, Android Back, the Flashcard tab) first asks; `leave` = the navigation held back
+  const [leave, setLeave] = useState(null);
+  const rated = Object.keys(answers).length;
+  usePreventRemove(rated > 0 && !done, ({ data }) => setLeave(data.action));
 
   const cards = useMemo(() => (session ? session.ids.map((id) => saved.find((x) => x.id === id)).filter(Boolean) : []), [session, saved]);
 
@@ -38,6 +44,13 @@ function Review() {
     if (!started.current && (!session || cards.length === 0)) navigation.navigate("Flashcards");
     else started.current = true;
   }, [session, cards.length, navigation]);
+
+  // session over: take this screen off the stack before the result, so Back from Kết quả cannot rate the last card again
+  useEffect(() => {
+    if (!done) return;
+    navigation.popToTop();
+    go("/flashcards/result");
+  }, [done]);
 
   const card = cards[idx];
   if (!session || !card) return null;
@@ -51,13 +64,29 @@ function Review() {
     if (idx + 1 < cards.length) setIdx(idx + 1);
     else {
       finishSession(next);
-      go("/flashcards/result");
+      setDone(true);
     }
+  };
+  // "Dừng": keep the cards rated so far, then go where the user was heading
+  const stop = () => {
+    const action = leave;
+    setLeave(null);
+    finishSession(answers);
+    navigation.dispatch(action);
   };
   // a = "again" | "hard" | "good" | "easy" (flip card), or true / false (quiz, fill-in: good / again)
   const answer = (a) => {
     const next = { ...answers, [card.id]: a };
     setAnswers(next);
+    // a mis-tap can be taken back while the next card shows (the last card ends the session, so it has no undo)
+    if (idx + 1 < cards.length) {
+      const was = { idx, answers };
+      const r = a === true ? "good" : a === false ? "again" : a;
+      showToast(t("Đã chấm {r}", { r: t(RATING_LABEL[r]) }), () => {
+        setAnswers(was.answers);
+        setIdx(was.idx);
+      });
+    }
     advance(next);
   };
   // skipping leaves the card's schedule as it was (it stays due); offered where the task is long (dictation, shadowing)
@@ -81,6 +110,27 @@ function Review() {
         {step === "dictate" && <DictateStep key={`${idx}-${card.id}`} {...common} onSkip={skip} />}
         {step === "shadow" && <ShadowStep key={`${idx}-${card.id}`} {...common} onSkip={skip} />}
       </View>
+
+      <Modal visible={!!leave} transparent animationType="fade" onRequestClose={() => setLeave(null)}>
+        <Pressable style={s.backdrop} onPress={() => setLeave(null)}>
+          <Pressable accessibilityRole="alert" style={s.dialog} onPress={() => {}}>
+            <T f="dispSB" style={{ fontSize: 24, textAlign: "center" }}>
+              {t("Dừng phiên ôn?")}
+            </T>
+            <T style={{ marginTop: 6, textAlign: "center", fontSize: 15, lineHeight: 21, color: C.plum2 }}>
+              {t("Bạn đã chấm {n}/{total} thẻ. Các thẻ đã chấm sẽ được lưu.", { n: rated, total: cards.length })}
+            </T>
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 18 }}>
+              <Btn v="out" style={{ flex: 1 }} onPress={stop}>
+                {t("Dừng")}
+              </Btn>
+              <Btn style={{ flex: 1 }} onPress={() => setLeave(null)}>
+                {t("Ôn tiếp")}
+              </Btn>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -266,7 +316,7 @@ function QuizStep({ card, onAnswer, all }) {
           const state = !checked ? (picked ? "pick" : "idle") : i === right ? "right" : picked ? "wrong" : "idle";
           const box = {
             idle: { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper },
-            pick: { borderWidth: 2.5, borderColor: C.plum, backgroundColor: "#f7e1df" },
+            pick: { borderWidth: 2.5, borderColor: C.plum, backgroundColor: C.peach2 }, // the app's "selected" fill, unlike bad100
             right: { borderWidth: 2.5, borderColor: C.ok, backgroundColor: C.ok100 },
             wrong: { borderWidth: 2.5, borderColor: C.bad, backgroundColor: C.bad100 },
           }[state];
@@ -283,7 +333,7 @@ function QuizStep({ card, onAnswer, all }) {
                 <View style={s.markSlot}>
                   <View style={s.dot} />
                   <Animated.View style={[s.mark, s.stamped, { backgroundColor: state === "right" ? C.ok : C.bad }, stampStyle]}>
-                    {state === "right" ? <Check size={16} color="#fff" strokeWidth={3} /> : <X size={16} color="#fff" strokeWidth={3} />}
+                    {state === "right" ? <Check size={16} color={C.paper} strokeWidth={3} /> : <X size={16} color={C.paper} strokeWidth={3} />}
                   </Animated.View>
                 </View>
               )}
@@ -297,7 +347,7 @@ function QuizStep({ card, onAnswer, all }) {
       </View>
 
       <View style={{ flex: 1, minHeight: 8 }} />
-      <Btn block style={{ height: 56 }} textStyle={{ fontSize: 26 }} disabled={sel === null} onPress={() => (checked ? onAnswer(rating) : check())}>
+      <Btn block style={{ minHeight: 56 }} textStyle={{ fontSize: 26 }} disabled={sel === null} onPress={() => (checked ? onAnswer(rating) : check())}>
         {checked ? t("Tiếp tục") : t("Kiểm tra")}
       </Btn>
      </ScrollView>
@@ -403,13 +453,13 @@ function FillStep({ card, onAnswer }) {
             style={{ flex: 1, minWidth: 0, height: "100%", fontSize: 19, fontFamily: F.sansM, color: state === "right" ? C.ok : C.plum, paddingVertical: 0, ...(state === "revealed" && val.trim() && { color: C.bad, textDecorationLine: "line-through" }), textAlignVertical: "center", ...(Platform.OS === "web" ? { outlineStyle: "none" } : null) }}
           />
           {!!val && !done && (
-            <Press accessibilityLabel={t("Xoá")} onPress={() => edit("")}>
+            <Press accessibilityLabel={t("Xoá")} onPress={() => edit("")} hitSlop={11}>
               <CircleX size={22} color={C.plumMute} />
             </Press>
           )}
           {state === "right" && (
             <View style={[s.mark, { backgroundColor: C.ok }]}>
-              <Check size={16} color="#fff" strokeWidth={3} />
+              <Check size={16} color={C.paper} strokeWidth={3} />
             </View>
           )}
         </Animated.View>
@@ -423,15 +473,15 @@ function FillStep({ card, onAnswer }) {
           <RateButtons card={card} onAnswer={onAnswer} ratings={["again", "hard"]} labels={FILL_LABEL} title="Bạn thuộc từ này chưa?" />
         </View>
       ) : state === "right" ? (
-        <Btn block style={{ height: 52 }} textStyle={{ fontSize: 26 }} onPress={() => onAnswer(tries ? "hard" : "good")}>
+        <Btn block style={{ minHeight: 52 }} textStyle={{ fontSize: 26 }} onPress={() => onAnswer(tries ? "hard" : "good")}>
           {t("Tiếp tục")}
         </Btn>
       ) : (
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <Btn v="out" style={{ flex: 1, height: 52 }} textStyle={{ fontSize: 20 }} onPress={() => setState("revealed")}>
+          <Btn v="out" style={{ flex: 1, minHeight: 52 }} textStyle={{ fontSize: 20 }} onPress={() => setState("revealed")}>
             {t("Xem đáp án")}
           </Btn>
-          <Btn style={{ flex: 1.3, height: 52 }} textStyle={{ fontSize: 26 }} disabled={!val.trim()} onPress={check}>
+          <Btn style={{ flex: 1.3, minHeight: 52 }} textStyle={{ fontSize: 26 }} disabled={!val.trim()} onPress={check}>
             {t("Kiểm tra")}
           </Btn>
         </View>
@@ -441,6 +491,9 @@ function FillStep({ card, onAnswer }) {
 }
 
 const s = StyleSheet.create({
+  // leave-session dialog: same look as GoalPicker
+  backdrop: { flex: 1, backgroundColor: "rgba(30,15,21,0.45)", alignItems: "center", justifyContent: "center", padding: 24 },
+  dialog: { width: "100%", maxWidth: 360, borderRadius: 20, backgroundColor: C.cream, padding: 20, ...shadowFloat },
   cardShadow: { shadowColor: "#3a1b28", shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   card: { flex: 1, borderRadius: 6, backgroundColor: C.paper },
   quizWord: { maxWidth: "100%", transform: [{ rotate: "-3deg" }], borderRadius: 4, backgroundColor: C.terra, paddingHorizontal: 14, paddingVertical: 16 },

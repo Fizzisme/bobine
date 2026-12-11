@@ -42,8 +42,9 @@ export default function Contexts({ item, onMakeMain }) {
     showToast(t("Đã thêm ngữ cảnh thứ {n} cho “{w}”", { n: kept + 1, w: item.text }));
   };
   const drop = (h) => {
-    removeContext(item.id, ctxOfHit(h));
-    showToast(t("Đã bỏ ngữ cảnh này khỏi “{w}”", { w: item.text }));
+    const ctx = ctxOfHit(h);
+    removeContext(item.id, ctx);
+    showToast(t("Đã bỏ ngữ cảnh này khỏi “{w}”", { w: item.text }), () => addContext(item.id, ctx));
   };
   const makeMain = (h) => {
     const was = `${item.videoId}@${item.time}`; // after the swap the old main sits in this row
@@ -89,7 +90,8 @@ export default function Contexts({ item, onMakeMain }) {
             </View>
           </Press>
           {h.mine ? (
-            <View style={{ gap: 6 }}>
+            // ★ on top, "bỏ" at the bottom of the row: far enough apart that one is not hit for the other
+            <View style={{ alignSelf: "stretch", justifyContent: "space-between", gap: 14 }}>
               <Press ref={(r) => ((nodes.current[k] ??= {}).star = r)} accessibilityLabel={t("Đặt làm video chính")} onPress={() => makeMain(h)} hitSlop={4} style={s.act}>
                 <Star size={17} color={C.terra} />
               </Press>
@@ -134,7 +136,7 @@ export default function Contexts({ item, onMakeMain }) {
       {mine.length > 0 && (
         <>
           <T f="sansSB" style={s.sub}>
-            {t("Ngữ cảnh đã lưu")}
+            {t("Ngữ cảnh đã lưu").toUpperCase()}
           </T>
           <View style={s.card}>{mine.map(row)}</View>
         </>
@@ -143,7 +145,7 @@ export default function Contexts({ item, onMakeMain }) {
       {ideas.length > 0 ? (
         <>
           <T f="sansSB" style={s.sub}>
-            {t("Gợi ý")}
+            {t("Gợi ý").toUpperCase()}
           </T>
           <View style={[s.card, { borderStyle: "dashed" }]}>{ideas.map(row)}</View>
         </>
@@ -170,7 +172,7 @@ function Glow({ onEnd }) {
 
 const s = StyleSheet.create({
   card: { borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12, overflow: "hidden" },
-  sub: { marginTop: 2, marginBottom: -2, fontSize: 12.5, letterSpacing: 0.6, textTransform: "uppercase", color: C.plumMute },
+  sub: { marginTop: 2, marginBottom: -2, fontSize: 12.5, letterSpacing: 0.6, color: C.plumMute },
   row: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 12 },
   rowMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   act: { width: 36, height: 36, borderRadius: 10, borderWidth: 1.5, borderColor: C.terra, alignItems: "center", justifyContent: "center" },

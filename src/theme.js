@@ -25,7 +25,7 @@ export const C = {
    "Phân tích câu". */
 export const TAG = {
   gram: "#4a7fc1", // ngữ pháp: cấu trúc, mẫu có chỗ trống — xanh phim
-  vocab: "#d99a1e", // từ vựng: từ đơn, mọi loại từ — vàng mù tạt
+  vocab: "#a87410", // từ vựng: từ đơn, mọi loại từ — vàng mù tạt (đậm: ≥ 3:1 trên cream và trên nền video tối)
   phrase: "#3f9a6a", // cụm từ: kết hợp từ, cụm động từ, câu cố định — xanh lá
 };
 

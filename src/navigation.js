@@ -26,6 +26,7 @@ import ProfileScreen from "./screens/ProfileScreen";
 import SettingsScreen from "./screens/SettingsScreen";
 import NotificationsScreen from "./screens/NotificationsScreen";
 import HistoryScreen from "./screens/HistoryScreen";
+import GuideScreen from "./screens/GuideScreen";
 
 /** The Watch screen opened on top of a page outside the tabs (a word's page), so Back returns there; no tab bar below. */
 function PlayerScreen(props) {
@@ -102,6 +103,7 @@ export default function Navigation() {
         <Root.Screen name="Settings" component={SettingsScreen} />
         <Root.Screen name="Notifications" component={NotificationsScreen} options={{ animation: "fade" }} />
         <Root.Screen name="History" component={HistoryScreen} />
+        <Root.Screen name="Guide" component={GuideScreen} />
       </Root.Navigator>
     </NavigationContainer>
   );
@@ -118,8 +120,9 @@ const NAV = [
 
 function Nav({ state, navigation }) {
   const insets = useSafeAreaInsets();
-  useStore(); // re-render the tab labels when the app language changes
+  const { user, dueCards } = useStore(); // also re-renders the tab labels when the app language changes
   if (useImmersive()) return null; // full-screen video
+  const due = user ? dueCards.length : 0; // cards due today, on the Flashcard tab (screens without the bell still show it)
   return (
     <View accessibilityRole="tablist" style={[s.nav, { height: 70 + insets.bottom, paddingBottom: insets.bottom }]}>
       {NAV.map((item, i) => (
@@ -127,6 +130,7 @@ function Nav({ state, navigation }) {
           key={item.name}
           {...item}
           label={t(item.label)}
+          badge={item.name === "FlashTab" ? due : 0}
           on={state.index === i}
           // like the web links, a tab always opens its first screen
           onPress={() => navigation.navigate(item.name, item.root ? { screen: item.root } : undefined)}
@@ -136,7 +140,7 @@ function Nav({ state, navigation }) {
   );
 }
 
-function NavItem({ label, icon, on, onPress }) {
+function NavItem({ label, icon, on, onPress, badge }) {
   const pop = useRef(new Animated.Value(1)).current;
   const press = useRef(new Animated.Value(1)).current;
   const was = useRef(on);
@@ -155,11 +159,18 @@ function NavItem({ label, icon, on, onPress }) {
   const squeeze = (v) => Animated.timing(press, { toValue: v, duration: 100, useNativeDriver: true }).start();
 
   return (
-    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} onPress={onPress} onPressIn={() => squeeze(0.72)} onPressOut={() => squeeze(1)} style={s.item}>
+    <Pressable accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={badge ? t("{label}, {n} thẻ cần ôn", { label, n: badge }) : undefined} onPress={onPress} onPressIn={() => squeeze(0.72)} onPressOut={() => squeeze(1)} style={s.item}>
       <Animated.View style={[s.iconWrap, { transform: [{ scale: press }] }]}>
         <Animated.View style={{ opacity: on ? 1 : 0.6, transform: [{ scale: Animated.multiply(pop, on ? 1.1 : 1) }] }}>
           <SvgXml xml={on ? NAV_ICON[icon].on : NAV_ICON[icon].off} width={28} height={28} />
         </Animated.View>
+        {badge > 0 && (
+          <View pointerEvents="none" style={s.badge}>
+            <T f="dispSB" style={{ fontSize: 11, lineHeight: 14, color: C.cream }}>
+              {badge > 99 ? "99+" : badge}
+            </T>
+          </View>
+        )}
       </Animated.View>
       <T f={on ? "sansB" : "sansM"} style={{ fontSize: 13, color: on ? C.terra : C.plum }}>
         {label}
@@ -171,5 +182,7 @@ function NavItem({ label, icon, on, onPress }) {
 const s = StyleSheet.create({
   nav: { flexDirection: "row", borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.cream },
   item: { flex: 1, alignItems: "center", justifyContent: "center", gap: 2 },
+  // count pill on the top-right of the icon: terra with a cream ring so it reads over the drawing
+  badge: { position: "absolute", top: -2, left: 32, minWidth: 18, height: 18, borderRadius: 9, borderWidth: 1.5, borderColor: C.cream, backgroundColor: C.terra, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   iconWrap: { height: 32, width: 56, alignItems: "center", justifyContent: "center" },
 });

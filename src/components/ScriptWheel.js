@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, StyleSheet, View } from "react-native";
-import { LocateFixed, Play, X } from "lucide-react-native";
+import { LocateFixed, Play } from "lucide-react-native";
 import { C } from "../theme";
-import { Press, T } from "./ui";
+import { CloseBtn, Press, T } from "./ui";
 import { fmtTime } from "../lib/store";
 import { t } from "../lib/i18n";
 
@@ -69,15 +69,13 @@ export default function ScriptWheel({ lines, cur, showVi, onSeek, onClose, width
     <View style={[s.panel, { width, height }]}>
       <View style={[s.head, { height: HEAD }]}>
         <T f="dispSB" style={s.title}>
-          {t("Script")}
+          {t("Script").toUpperCase()}
         </T>
         <T f="sansM" style={s.count}>
           {playingRow + 1}/{lines.length}
         </T>
         <View style={{ flex: 1 }} />
-        <Press accessibilityLabel={t("Đóng script")} onPress={onClose} hitSlop={8} style={s.iconBtn}>
-          <X size={18} color={C.cream} />
-        </Press>
+        <CloseBtn size={30} accessibilityLabel={t("Đóng script")} onPress={onClose} hitSlop={8} style={{ borderWidth: 1.5, borderColor: "rgba(254,242,226,0.55)" }} />
       </View>
 
       <View style={{ height: wheelH }}>
@@ -151,7 +149,7 @@ export default function ScriptWheel({ lines, cur, showVi, onSeek, onClose, width
 const s = StyleSheet.create({
   panel: { backgroundColor: "rgba(30,15,21,0.86)", borderLeftWidth: 1.5, borderLeftColor: C.plum },
   head: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 },
-  title: { fontSize: 16, color: C.cream, letterSpacing: 1, textTransform: "uppercase" },
+  title: { fontSize: 16, color: C.cream, letterSpacing: 1 }, // text uppercased in JS (iOS textTransform + letterSpacing)
   count: { fontSize: 12, color: "rgba(254,242,226,0.55)" },
   iconBtn: { width: 30, height: 30, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   row: { marginHorizontal: 8, flexDirection: "row", alignItems: "center", borderRadius: 10, paddingVertical: 6, paddingRight: 22 },

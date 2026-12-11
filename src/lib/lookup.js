@@ -20,7 +20,7 @@ const mem = new Map();
  * Fallback for words that are not in the built-in mini dictionary.
  * Looks the word up (only the word itself is sent) in two free public APIs:
  * dictionaryapi.dev for IPA + part of speech, MyMemory for the Vietnamese meaning.
- * Results are cached in localStorage.
+ * Results are cached in localStorage. Resolves null when the word has no meaning; rejects when the network failed.
  */
 export async function lookupRemote(raw) {
     const key = normalize(raw);
@@ -44,6 +44,10 @@ export async function lookupRemote(raw) {
         fetch(`https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(key)}`).then((r) => (r.ok ? r.json() : Promise.reject(new Error("no entry")))),
         fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(key)}&langpair=en|vi`).then((r) => r.json()),
     ]);
+    // the translation request itself failed (offline, timeout): not "no such word" — let the caller offer a retry,
+    // and keep nothing in memory so the next try asks again
+    if (trRes.status === "rejected")
+        throw new Error("offline");
     const d = dictRes.status === "fulfilled" ? dictRes.value[0] : undefined;
     let vi = trRes.status === "fulfilled" ? (trRes.value.responseData?.translatedText ?? "").trim().toLowerCase() : "";
     if (!vi || vi === key || /mymemory|invalid|query length/i.test(vi))

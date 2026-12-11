@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
-import { History, MessagesSquare, Search } from "lucide-react-native";
+import { MessagesSquare } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Dur, Header, Holes, NotifBell, Press, SearchField, T } from "../components/ui";
-import { TOPIC_ICON } from "../components/icons";
+import { Body, Dur, FilterChip, Header, HeaderIcons, HelpBtn, Holes, NotifBell, Press, SearchField, T } from "../components/ui";
+import { HandIcon, PROFILE_ICON, TOPIC_ICON } from "../components/icons";
 import { TOPICS, VIDEOS, normalize } from "../lib/data";
 import { fmtTime, useStore } from "../lib/store";
 import { useGo } from "../lib/nav";
@@ -28,14 +28,18 @@ export default function ExploreScreen({ route }) {
   const list = VIDEOS.filter((v) => {
     if (topic !== "Tất cả" && v.topic !== topic) return false;
     if (!term) return true;
-    const hay = normalize(`${v.title}${v.desc}${v.level}${v.topic}${v.lines.map((l) => l.en).join("")}`.replace(/\s+/g, ""));
+    // the topic is searchable by its English name too (what the chips show in English mode)
+    const hay = normalize(`${v.title}${v.desc}${v.level}${v.topic}${t(v.topic)}${v.lines.map((l) => l.en).join("")}`.replace(/\s+/g, ""));
     return hay.includes(term);
   });
 
   return (
     <View style={{ flex: 1 }}>
       <Header logoH={36}>
-        <NotifBell />
+        <HeaderIcons>
+          <HelpBtn />
+          <NotifBell />
+        </HeaderIcons>
       </Header>
       <Body contentStyle={{ paddingTop: 2 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -44,30 +48,18 @@ export default function ExploreScreen({ route }) {
           </T>
           {/* watch history, like YouTube's "History" */}
           <Press onPress={() => go("/history")} accessibilityLabel={t("Video đã xem")} style={st.history}>
-            <History size={16} color={C.plum} />
+            {/* the user's hand-drawn "Video đã xem" icon, faded like an unselected tab */}
+            <HandIcon xml={PROFILE_ICON.watched} size={20} />
             <T f="sansSB" style={{ fontSize: 13.5 }}>
               {t("Đã xem")}
             </T>
           </Press>
         </View>
-        <SearchField value={q} onChange={setQ} placeholder={t("Tìm video, chủ đề, từ vựng…")} icon={<Search size={18} color={C.plumMute} />} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-          {FILTERS.map((f) => {
-            const on = topic === f;
-            return (
-              <Press
-                key={f}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                onPress={() => setTopic(f)}
-                style={{ height: 38, justifyContent: "center", borderRadius: 10, borderWidth: 1.5, paddingHorizontal: 16, borderColor: on ? C.terra : C.plum, backgroundColor: on ? C.terra : C.paper }}
-              >
-                <T f="sansM" style={{ color: on ? C.cream : C.plum }}>
-                  {t(f)}
-                </T>
-              </Press>
-            );
-          })}
+        <SearchField value={q} onChange={setQ} placeholder={t("Tìm video, chủ đề, từ vựng…")} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={t("Chủ đề")} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+          {FILTERS.map((f) => (
+            <FilterChip key={f} label={t(f)} on={topic === f} onPress={() => setTopic(f)} />
+          ))}
         </ScrollView>
 
         {list.length ? (
