@@ -49,7 +49,8 @@ function Watch({ video, startParam }) {
   const go = useGo();
   const back = useBack();
   const { width: frameW } = useVW();
-  const { user, settings, progress, setProgress, save, unsave, isSaved, showToast, saved, addContext, removeContext, askToSave } = useStore();
+  const { user, settings, progress, setProgress, save, unsave, isSaved, showToast, saved, addContext, removeContext, askToSave, tipSeen, markTip } = useStore();
+  const tapTip = !tipSeen("watch-tap"); // first visit: the mascot says words can be tapped
 
   const [startT] = useState(() => {
     if (startParam !== undefined && Number.isFinite(startParam)) return Math.min(Math.max(0, startParam), video.duration - 1);
@@ -221,6 +222,7 @@ function Watch({ video, startParam }) {
   // box: the tapped phrase's { x, y, w, h } in page coordinates (measured), else the touch point is used
   const onWord = (e, li, wi, text, tag, box) => {
     const { pageX, pageY } = e.nativeEvent;
+    if (tapTip) markTip("watch-tap"); // they found it
     // measure (page coordinates), not measureInWindow: on Android the window origin can sit below the status bar,
     // which shifted the card down over the tapped word
     (full ? boxRef : areaRef).current?.measure((_x, _y, aw, ah, ax, ay) => {
@@ -812,6 +814,20 @@ function Watch({ video, startParam }) {
             </View>
           )}
 
+          {tapTip && (
+            <Pop k="tip" accessibilityRole="alert" style={s.tip}>
+              <Image source={IMG.mascotPeek} style={{ width: 48, height: 48 / RATIO.mascotPeek }} resizeMode="contain" />
+              <View style={s.tipBubble}>
+                <T f="sansSB" style={{ flex: 1, fontSize: 14, lineHeight: 19 }}>
+                  {t("Chạm vào từ để xem nghĩa nhé!")}
+                </T>
+                <Press accessibilityLabel={t("Đã hiểu")} onPress={() => markTip("watch-tap")} hitSlop={10} style={s.tipClose}>
+                  <X size={14} color={C.plum} />
+                </Press>
+              </View>
+            </Pop>
+          )}
+
           <ScrollView ref={listRef} keyboardShouldPersistTaps="handled" onContentSizeChange={() => setTimeout(afterJump, 0)} onLayout={(e) => (listH.current = e.nativeEvent.layout.height)} style={{ flex: 1, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 2 }} accessibilityLabel={t("Phụ đề")}>
             {visible.length === 0 && <T style={{ paddingVertical: 24, textAlign: "center", fontSize: 14, color: C.plumMute }}>{t("Không có câu nào khớp.")}</T>}
             {visible.map(({ l, i }) => (
@@ -1074,6 +1090,9 @@ const s = StyleSheet.create({
   // above the WebView on Android too (elevation), so YouTube never receives a touch
   shield: { alignItems: "center", justifyContent: "center", zIndex: 10, elevation: 10 },
   bar: { backgroundColor: C.plum, paddingBottom: 18 },
+  tip: { flexDirection: "row", alignItems: "center", gap: 6 },
+  tipBubble: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 16, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.peach2, paddingVertical: 8, paddingLeft: 12, paddingRight: 8 },
+  tipClose: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
   vidErr: { zIndex: 15, elevation: 15, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "rgba(30,15,21,0.82)", padding: 16 },
   retryBtn: { height: 40, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 12, backgroundColor: C.terra, paddingHorizontal: 16 },
   bigPlay: { width: 56, height: 56, borderRadius: 28, borderWidth: 2.5, borderColor: C.cream, backgroundColor: "rgba(30,15,21,0.35)", alignItems: "center", justifyContent: "center" },

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { Bookmark, ChevronLeft, X } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Dur, Header, Holes, IconBtn, Pop, Press, T, clamp, useVW } from "../components/ui";
+import { Body, Btn, Dur, Header, Holes, IconBtn, Pop, Press, T, clamp, useVW } from "../components/ui";
 import { VIDEOS } from "../lib/data";
 import { fmtTime, useStore } from "../lib/store";
 import { useBack, useGo } from "../lib/nav";
@@ -27,6 +27,7 @@ function ago(ts, now) {
 /** Watch history, YouTube-style: by time (grouped by day) or by how many words were saved from each video. */
 export default function HistoryScreen() {
   const back = useBack();
+  const go = useGo();
   const { vw } = useVW();
   const { watched = {}, saved, progress, now } = useStore();
   const [tab, setTab] = useState("recent");
@@ -94,6 +95,9 @@ export default function HistoryScreen() {
               {t("Chưa xem video nào")}
             </T>
             <T style={{ fontSize: 14, color: C.plumMute, textAlign: "center" }}>{t("Video bạn xem sẽ hiện ở đây để xem tiếp cho tiện.")}</T>
+            <Btn style={{ marginTop: 16, paddingHorizontal: 24 }} onPress={() => go("/explore")}>
+              {t("Khám phá video")}
+            </Btn>
           </View>
         ) : tab === "recent" ? (
           groups.map((g) => (

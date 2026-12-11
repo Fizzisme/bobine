@@ -14,11 +14,13 @@ const DOT_STEP = 16; // distance between the carousel dots
 export default function HomeScreen() {
   const go = useGo();
   const { width } = useWindowDimensions();
-  const { user, lastVideo, progress, level, interests, dueCards, streak, showStreak } = useStore();
+  const { user, lastVideo, progress, level, interests, dueCards, streak, showStreak, saved } = useStore();
   const hero = getVideo(lastVideo) ?? VIDEOS[0];
   const tm = progress[hero.id] ?? 0;
   const pct = Math.min(100, (tm / hero.duration) * 100);
   const due = dueCards.length;
+  // a new account has not opened this video yet: invite to start it rather than "continue" it
+  const fresh = !progress[hero.id];
 
   const dist = (l) => Math.abs(LEVELS.indexOf(l) - LEVELS.indexOf(level));
   const picks = VIDEOS.filter((v) => !user || v.id !== hero.id).sort((a, b) => Number(interests.includes(b.topic)) - Number(interests.includes(a.topic)) || dist(a.level) - dist(b.level));
@@ -91,9 +93,9 @@ export default function HomeScreen() {
 
             {/* today: continue watching + daily review */}
             <View style={{ marginTop: -12, gap: 16 }}>
-              <View accessibilityLabel={t("Xem tiếp")} style={s.card}>
+              <View accessibilityLabel={fresh ? t("Bắt đầu với video này") : t("Xem tiếp")} style={s.card}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-                  <Press onPress={() => go(`/watch/${hero.id}`)} accessibilityLabel={t("Xem tiếp {title}", { title: hero.title })} style={{ width: 132, alignSelf: "flex-start" }}>
+                  <Press onPress={() => go(`/watch/${hero.id}`)} accessibilityLabel={fresh ? t("Xem {title}", { title: hero.title }) : t("Xem tiếp {title}", { title: hero.title })} style={{ width: 132, alignSelf: "flex-start" }}>
                     <Film variant="l" source={hero.img} imgH={74}>
                       <Dur>{fmtTime(hero.duration)}</Dur>
                     </Film>
@@ -102,34 +104,56 @@ export default function HomeScreen() {
                     <T f="dispSB" style={{ fontSize: 20, lineHeight: 24 }}>
                       {hero.title}
                     </T>
-                    <T style={{ marginTop: 6, fontSize: 13, color: C.plumMute }}>{t("Còn {time}", { time: fmtTime(Math.max(0, hero.duration - tm)) })}</T>
+                    {fresh ? (
+                      <T f="sansSB" style={{ marginTop: 6, fontSize: 13, color: C.terra }}>
+                        {t("Bắt đầu với video này")}
+                      </T>
+                    ) : (
+                      <T style={{ marginTop: 6, fontSize: 13, color: C.plumMute }}>{t("Còn {time}", { time: fmtTime(Math.max(0, hero.duration - tm)) })}</T>
+                    )}
                   </View>
                 </View>
                 <View style={{ marginTop: 16, flexDirection: "row", alignItems: "center", gap: 16 }}>
-                  <View style={s.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}>
-                    <View style={[s.fill, { width: `${pct}%` }]} />
-                  </View>
+                  {fresh ? (
+                    <T style={{ flex: 1, fontSize: 13, lineHeight: 18, color: C.plum2 }}>{t("Chạm vào từ trong phụ đề để tra nghĩa.")}</T>
+                  ) : (
+                    <View style={s.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}>
+                      <View style={[s.fill, { width: `${pct}%` }]} />
+                    </View>
+                  )}
                   <Press onPress={() => go(`/watch/${hero.id}`)} style={s.cont}>
                     <Play size={16} color={C.cream} fill={C.cream} />
                     <T f="dispSB" style={{ fontSize: 18, color: C.cream }}>
-                      {t("Tiếp tục")}
+                      {fresh ? t("Xem ngay") : t("Tiếp tục")}
                     </T>
                   </Press>
                 </View>
               </View>
 
               {/* daily review ticket */}
-              <Press onPress={() => go(due ? "/flashcards" : "/notebook")}>
+              {/* nothing saved yet: no "0 · đã ôn xong", point to the first video instead */}
+              <Press onPress={() => go(!saved.length ? "/explore" : due ? "/flashcards" : "/notebook")}>
                 <Ticket style={s.ticket}>
-                  <T f="dispB" style={{ fontSize: 46, lineHeight: 50, color: C.cream }}>
-                    {due}
-                  </T>
-                  <T f="dispSB" style={{ fontSize: 18, lineHeight: 22, color: C.cream, textTransform: "uppercase" }}>
-                    {due ? t("Thẻ cần ôn\nhôm nay") : t("Đã ôn xong\nhôm nay")}
-                  </T>
+                  {saved.length ? (
+                    <>
+                      <T f="dispB" style={{ fontSize: 46, lineHeight: 50, color: C.cream }}>
+                        {due}
+                      </T>
+                      <T f="dispSB" style={{ fontSize: 18, lineHeight: 22, color: C.cream, textTransform: "uppercase" }}>
+                        {due ? t("Thẻ cần ôn\nhôm nay") : t("Đã ôn xong\nhôm nay")}
+                      </T>
+                    </>
+                  ) : (
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <T f="dispSB" style={{ fontSize: 18, lineHeight: 22, color: C.cream, textTransform: "uppercase" }}>
+                        {t("Chưa có thẻ")}
+                      </T>
+                      <T style={{ marginTop: 2, fontSize: 13, lineHeight: 18, color: C.cream }}>{t("Xem video và lưu từ đầu tiên nhé.")}</T>
+                    </View>
+                  )}
                   <View style={s.ticketCta}>
                     <T f="dispSB" style={{ fontSize: 18, color: C.cream }}>
-                      {due ? t("Ôn ngay") : t("Sổ từ")}
+                      {!saved.length ? t("Xem video") : due ? t("Ôn ngay") : t("Sổ từ")}
                     </T>
                     <ChevronRight size={18} color={C.cream} />
                   </View>

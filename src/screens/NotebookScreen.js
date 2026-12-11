@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import { Image, ScrollView, View } from "react-native";
 import { Bookmark, Search } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Film, Header, Holes, Press, SearchField, T, TChip, clamp, useVW } from "../components/ui";
+import { Body, Btn, Film, Header, Holes, Press, SearchField, T, TChip, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
 import { POS_FILTERS, normalize, posOf } from "../lib/data";
 import { useStore } from "../lib/store";
@@ -102,6 +102,11 @@ export default function NotebookScreen() {
               {saved.length ? t("Không tìm thấy mục nào") : t("Sổ từ đang trống")}
             </T>
             <T style={{ fontSize: 14, color: C.plumMute }}>{saved.length ? t("Thử từ khoá khác nhé.") : t("Chạm vào từ trong phụ đề để lưu vào đây.")}</T>
+            {!saved.length && (
+              <Btn style={{ marginTop: 16, paddingHorizontal: 24 }} onPress={() => go("/explore")}>
+                {t("Khám phá video")}
+              </Btn>
+            )}
           </View>
         ) : (
           <View>

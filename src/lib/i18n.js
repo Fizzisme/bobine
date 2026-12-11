@@ -578,6 +578,13 @@ const EN = {
   "Đang tải video": "Loading video",
   "Không tải được video": "Couldn't load the video",
   "Mất kết nối mạng nên chưa tra được từ này.": "You're offline, so this word couldn't be looked up.",
+  "Bắt đầu với video này": "Start with this video",
+  "Xem {title}": "Watch {title}",
+  "Chạm vào từ trong phụ đề để tra nghĩa.": "Tap a word in the subtitles to see its meaning.",
+  "Chưa có thẻ": "No cards yet",
+  "Xem video và lưu từ đầu tiên nhé.": "Watch a video and save your first word.",
+  "Xem video": "Watch",
+  "Chạm vào từ để xem nghĩa nhé!": "Tap a word to see what it means!",
 };
 
 /** Translate a Vietnamese UI string into the current language, filling {placeholders} from `vars`. */

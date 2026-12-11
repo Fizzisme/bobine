@@ -129,10 +129,17 @@ export default function FlashcardsScreen() {
           ))}
         </View>
 
-        <Ribbon variant="video" onPress={start} disabled={!n && !saved.length} style={{ alignSelf: "center", marginTop: 12, height: 60, width: "78%" }} textStyle={{ fontSize: 34 }}>
-          {n ? t("Ôn ngay") : t("Ôn sớm")}
-          <Play size={22} color={C.cream} fill={C.cream} />
-        </Ribbon>
+        {saved.length ? (
+          <Ribbon variant="video" onPress={start} style={{ alignSelf: "center", marginTop: 12, height: 60, width: "78%" }} textStyle={{ fontSize: 34 }}>
+            {n ? t("Ôn ngay") : t("Ôn sớm")}
+            <Play size={22} color={C.cream} fill={C.cream} />
+          </Ribbon>
+        ) : (
+          // nothing to review yet: the next step is a video to save words from
+          <Ribbon variant="video" onPress={() => go("/explore")} style={{ alignSelf: "center", marginTop: 12, height: 60, width: "78%" }} textStyle={{ fontSize: 26 }}>
+            {t("Khám phá video")}
+          </Ribbon>
+        )}
 
         {saved.length > 0 && (
           <>

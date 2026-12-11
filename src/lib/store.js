@@ -8,6 +8,8 @@ import { DAY, isDue, schedule, withSrs } from "./srs";
 const KEY = "bobine:v2";
 /** App language is a device preference (not per account), so it lives under its own key. */
 const LANG_KEY = "bobine:lang";
+/** one-time tips already shown on this device (ids), kept apart from the account state so logging in does not replay them */
+const TIPS_KEY = "bobine:tips";
 
 /** Local calendar day, `ago` days back, e.g. "2026-12-3". */
 export const dayKey = (ago = 0) => {
@@ -147,6 +149,7 @@ export function StoreProvider({ children }) {
   const [ready, setReady] = useState(false);
   const [toast, setToast] = useState(null);
   const [lang, setLangState] = useState("vi");
+  const [tips, setTips] = useState([]);
   setLang(lang); // set during render so every child rendered below already reads the new language
   const toastTimer = useRef(undefined);
   const stateRef = useRef(state);
@@ -178,7 +181,26 @@ export function StoreProvider({ children }) {
       setState(next);
       const savedLang = storage.getItem(LANG_KEY);
       if (savedLang === "vi" || savedLang === "en") setLangState(savedLang);
+      try {
+        const seen = JSON.parse(storage.getItem(TIPS_KEY) || "[]");
+        if (Array.isArray(seen)) setTips(seen);
+      } catch {
+        /* no tips seen yet */
+      }
       setReady(true);
+    });
+  }, []);
+
+  const markTip = useCallback((id) => {
+    setTips((list) => {
+      if (list.includes(id)) return list;
+      const next = [...list, id];
+      try {
+        storage.setItem(TIPS_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
     });
   }, []);
 
@@ -236,6 +258,9 @@ export function StoreProvider({ children }) {
       ready,
       lang,
       setLanguage: changeLang,
+      /** one-time tips: tipSeen("watch-tap") → already shown on this device; markTip(id) once it is dismissed */
+      tipSeen: (id) => tips.includes(id),
+      markTip,
       toast,
       hideToast,
       baseSaved: BASE_SAVED,
@@ -339,7 +364,7 @@ export function StoreProvider({ children }) {
       devNextDay: () => setState((s) => ({ ...s, dayOffset: (s.dayOffset || 0) + 1 })),
       devRealTime: () => setState((s) => ({ ...s, dayOffset: 0 })),
     }),
-    [state, ready, lang, changeLang, toast, hideToast, save, unsave, showToast],
+    [state, ready, lang, changeLang, toast, hideToast, save, unsave, showToast, tips, markTip],
   );
 
   return createElement(Ctx.Provider, { value }, children);
