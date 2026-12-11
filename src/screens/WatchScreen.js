@@ -651,7 +651,7 @@ function Watch({ video, startParam }) {
               {showEn &&
                 (tagsOn && line.tags ? (
                   <View style={s.fullSubBox}>
-                    <TaggedWords text={line.en} tags={line.tags} size={18} font="sansSB" color={C.cream} center onPhrase={(e, wi, text, tag, box) => onWord(e, cur, wi, text, tag, box)} activeR={look?.li === cur && look.tag ? look.tag.r : -1} />
+                    <TaggedWords text={line.en} tags={line.tags} size={18} font="sansSB" color={C.cream} center onPhrase={(e, wi, text, tag, box) => onWord(e, cur, wi, text, tag, box)} onWord={(e, wi, tok) => onWord(e, cur, wi, tok)} activeR={look?.li === cur && look.tag ? look.tag.r : -1} lookWi={look?.li === cur && !look.tag ? look.wi : -1} />
                   </View>
                 ) : (
                   <T f="sansSB" style={[s.fullSubText, { fontSize: 18 }]}>
@@ -893,7 +893,7 @@ const SubLine = memo(function SubLine({ l, i, on, subIdx, tags, lookWi, activeR,
         {subIdx === 3 && <T style={{ color: C.plumMute }}>• • •</T>}
         {showEn &&
           (tags ? (
-            <TaggedWords text={l.en} tags={tags} size={16} font={font} color={color} onPhrase={(e, wi, text, tag, box) => act.current.onWord(e, i, wi, text, tag, box)} activeR={activeR} />
+            <TaggedWords text={l.en} tags={tags} size={16} font={font} color={color} onPhrase={(e, wi, text, tag, box) => act.current.onWord(e, i, wi, text, tag, box)} onWord={(e, wi, tok) => act.current.onWord(e, i, wi, tok)} activeR={activeR} lookWi={lookWi} />
           ) : (
             <T f={font} style={{ fontSize: 16, lineHeight: 22, color }}>
               {l.en.split(/(\s+)/).map((tok, wi) =>
@@ -939,10 +939,11 @@ function tagRanges(text, tags) {
 /**
  * A subtitle sentence with colored underlines under tagged phrases (TAG colors). Words are laid out as a wrapping row
  * of boxes so each can carry a bottom border; words of one phrase share the space between them, so the line runs
- * unbroken under the whole phrase. Only underlined phrases are tappable, and a tap on any word of a phrase opens the
- * whole phrase: onPhrase(e, wi of its first word, phrase text, { kind, vi, note, r }). activeR highlights phrase r.
+ * unbroken under the whole phrase. A tap on any word of a phrase opens the whole phrase: onPhrase(e, wi of its first
+ * word, phrase text, { kind, vi, note, r }); a tap on a word outside every phrase looks that word up: onWord(e, wi,
+ * word), like a video without tags. activeR highlights phrase r, lookWi the looked-up plain word.
  */
-function TaggedWords({ text, tags, size, font, color, onPhrase, activeR = -1, center }) {
+function TaggedWords({ text, tags, size, font, color, onPhrase, onWord, activeR = -1, lookWi = -1, center }) {
   const ranges = tagRanges(text, tags);
   const refs = useRef({});
   // highlight the phrase the moment a finger lands on it, before the card has rendered
@@ -987,16 +988,18 @@ function TaggedWords({ text, tags, size, font, color, onPhrase, activeR = -1, ce
                   }),
                 );
               }
-            : undefined;
-        const on = w.r >= 0 && (w.r === activeR || (activeR < 0 && w.r === pressedR));
+            : onWord && w.r < 0
+              ? (e) => onWord(e, w.wi, w.tok)
+              : undefined;
+        const on = w.r >= 0 ? w.r === activeR || (activeR < 0 && w.r === pressedR) : w.wi === lookWi;
         return (
           <View
             key={w.wi}
             ref={(v) => (refs.current[w.wi] = v)}
             collapsable={false}
-            style={[{ paddingRight: joined ? sp + 1 : 0, marginRight: joined ? -1 : sp, /* 1px overlap: no hairline seam between words of a phrase */ borderBottomWidth: 2, borderBottomColor: kind ? TAG[kind] : "transparent" }, on && { backgroundColor: C.apricot, borderTopLeftRadius: first === w ? 4 : 0, borderTopRightRadius: last === w ? 4 : 0 }]}
+            style={[{ paddingRight: joined ? sp + 1 : 0, marginRight: joined ? -1 : sp, /* 1px overlap: no hairline seam between words of a phrase */ borderBottomWidth: 2, borderBottomColor: kind ? TAG[kind] : "transparent" }, on && { backgroundColor: C.apricot, borderTopLeftRadius: !rg || first === w ? 4 : 0, borderTopRightRadius: !rg || last === w ? 4 : 0 }]}
           >
-            <T f={font} onPressIn={press && (() => setPressedR(w.r))} onPress={press} suppressHighlighting style={[{ fontSize: size, lineHeight: Math.round(size * 1.18), color }, on && { color: C.plum }]}>
+            <T f={font} onPressIn={press && w.r >= 0 ? () => setPressedR(w.r) : undefined} onPress={press} suppressHighlighting style={[{ fontSize: size, lineHeight: Math.round(size * 1.18), color }, on && { color: C.plum }]}>
               {w.tok}
             </T>
           </View>
