@@ -21,7 +21,7 @@ const TITLES = {
   register: { title: "Tạo tài khoản", sub: "Chỉ mất một phút để bắt đầu" },
 };
 /** How long the loading screen stays up after a successful login / register. */
-const SPLASH_MS = 1000; // long enough for one turn of the film strip, short enough not to feel like waiting
+const SPLASH_MS = 3000;
 const BOUNCE = Easing.bezier(0.34, 1.2, 0.64, 1);
 
 const AuthCtx = createContext({ go: () => {}, compact: false, vh: 800, setSplash: () => {}, notify: () => {}, kb: 0, scrollRef: { current: null } });
@@ -153,7 +153,7 @@ export default function AuthScreen({ route, navigation }) {
     if (route.params?.mode) setTarget(route.params.mode);
   }, [route.params?.mode]);
   const welcome = target === "welcome";
-  const compact = vh < 700; // short phones only (iPhone SE…); taller ones keep the full-size fields
+  const compact = vh < 900;
   const [splash, setSplash] = useState(false);
   const [notice, setNotice] = useState(null);
   const noticeTimer = useRef(undefined);
@@ -421,7 +421,7 @@ function ChunkyBtn({ onPress, disabled, bg, edge, fg, border, h, fontSize, f = "
 function Cta({ disabled, onPress, children }) {
   const { compact } = useContext(AuthCtx);
   return (
-    <ChunkyBtn onPress={onPress} disabled={disabled} bg={disabled ? C.line : C.terra} edge={disabled ? C.line2 : C.terra2} fg={disabled ? C.plumMute : C.cream} h={compact ? 44 : 54} fontSize={compact ? 20 : 24}>
+    <ChunkyBtn onPress={onPress} disabled={disabled} bg={disabled ? C.line : C.terra} edge={disabled ? "#cfb597" : C.terra2} fg={disabled ? C.plumMute : C.cream} h={compact ? 44 : 54} fontSize={compact ? 20 : 24}>
       {children}
     </ChunkyBtn>
   );
@@ -486,12 +486,8 @@ function AuthTabs({ active }) {
   );
 }
 
-/**
- * Labelled input box; `shake` replays the .shake animation, `bad` turns the border red. `error` (a message) is written
- * right under the box; `hint` stays under it while there is no error (e.g. the password rule, which a placeholder
- * would hide as soon as typing starts).
- */
-function Field({ label, icon, bad, shakeKey, right, error, hint, ...input }) {
+/** Labelled input box; `shake` replays the .shake animation, `bad` turns the border red. */
+function Field({ label, icon, bad, shakeKey, right, ...input }) {
   const { compact, scrollRef } = useContext(AuthCtx);
   const wrap = useRef(null);
   const x = useRef(new Animated.Value(0)).current;
@@ -513,24 +509,17 @@ function Field({ label, icon, bad, shakeKey, right, error, hint, ...input }) {
       <T f="sansSB" style={compact ? { marginBottom: 2, fontSize: 13, lineHeight: 18 } : { marginBottom: 4, fontSize: 14 }}>
         {t(label)}
       </T>
-      <Animated.View style={[s.box, { height: compact ? 38 : 54, borderColor: bad || error ? C.bad : C.plum }, (bad || error) && { borderWidth: 2 }, { transform: [{ translateX: x }] }]}>
+      <Animated.View style={[s.box, { height: compact ? 38 : 54, borderColor: bad ? "#e5192b" : C.plum, transform: [{ translateX: x }] }]}>
         {icon}
         <TextInput placeholderTextColor={C.plumMute} selectionColor={C.terra} autoCorrect={false} spellCheck={false} {...input} onFocus={reveal} style={s.input} />
         {right}
       </Animated.View>
-      {error ? (
-        <T f="sansSB" accessibilityLiveRegion="polite" accessibilityRole="alert" style={{ marginTop: 4, fontSize: 13, lineHeight: 17, color: C.bad }}>
-          {t(error)}
-        </T>
-      ) : hint ? (
-        <T style={{ marginTop: 4, fontSize: 12.5, lineHeight: 17, color: C.plumMute }}>{t(hint)}</T>
-      ) : null}
     </View>
   );
 }
 
 const EyeBtn = ({ show, onPress }) => (
-  <Pressable accessibilityRole="button" accessibilityLabel={show ? t("Ẩn mật khẩu") : t("Hiện mật khẩu")} onPress={onPress} hitSlop={6} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
+  <Pressable accessibilityLabel={show ? t("Ẩn mật khẩu") : t("Hiện mật khẩu")} onPress={onPress} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
     <EyeIcon size={20} off={show} />
   </Pressable>
 );
@@ -662,42 +651,33 @@ function LoginForm({ active }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
-  // { field: "email" | "password" | "reset" | "both", msg } — a field's own mistake is written under it
-  const [error, setError] = useState(null);
+  const [error, setError] = useState("");
   const [shake, setShake] = useState(0);
   const [forgot, setForgot] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [leaving, setLeaving] = useState(false);
   const gap = formGap(compact, vh);
 
-  // a mistake in one field: red box + message under it + shake, no dialog
-  const failField = (field, msg) => {
-    setError({ field, msg });
-    setShake((n) => n + 1);
-  };
-  // the account itself was refused: both boxes go red and the dialog explains (it offers "Quên mật khẩu?")
   const fail = (msg, extra) => {
-    setError({ field: "both", msg });
+    setError(msg);
     setShake((n) => n + 1);
     notify(msg, "error", extra);
   };
-  const errOf = (field) => ({ bad: error?.field === field || error?.field === "both", error: error?.field === field ? error.msg : undefined });
   const toggleForgot = (on) => {
-    setError(null);
+    setError("");
     if (on) setResetEmail((r) => r || email);
     setForgot(on);
   };
   const sendReset = () => {
-    if (!resetEmail.trim()) return failField("reset", "Vui lòng nhập email.");
-    if (!validEmail(resetEmail)) return failField("reset", "Email chưa đúng định dạng. Ví dụ: ban@gmail.com");
+    if (!resetEmail.trim()) return fail("Vui lòng nhập email.", { title: "Thiếu email", ok: "Nhập lại" });
+    if (!validEmail(resetEmail)) return fail("Email chưa đúng định dạng.", { title: "Email chưa đúng", hint: "Ví dụ: ban@gmail.com", ok: "Sửa lại" });
     notify("Nếu email này đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu.", "info", { title: "Đã gửi email" });
     toggleForgot(false);
   };
   const submit = () => {
     Keyboard.dismiss();
-    if (!email.trim()) return failField("email", "Vui lòng nhập email.");
-    if (!validEmail(email)) return failField("email", "Email chưa đúng định dạng. Ví dụ: ban@gmail.com");
-    if (!password) return failField("password", "Vui lòng nhập mật khẩu.");
+    if (!email.trim() || !password) return fail("Vui lòng nhập email và mật khẩu.", { title: "Thiếu thông tin", ok: "Nhập lại" });
+    if (!validEmail(email)) return fail("Email chưa đúng định dạng.", { title: "Email chưa đúng", hint: "Ví dụ: ban@gmail.com", ok: "Sửa lại" });
     const account = login(email, password);
     if (!account) return fail("Email hoặc mật khẩu không đúng.", { title: "Đăng nhập chưa đúng", hint: "Bạn kiểm tra lại nhé.", ok: "Thử lại", more: { label: "Quên mật khẩu?", onPress: () => toggleForgot(true) } });
     setLeaving(true);
@@ -738,12 +718,12 @@ function LoginForm({ active }) {
             <Field
               label="Email"
               icon={<MailIcon size={20} />}
-              {...errOf("reset")}
+              bad={!!error}
               shakeKey={forgot ? shake : 0}
               value={resetEmail}
               onChangeText={(v) => {
                 setResetEmail(v);
-                setError(null);
+                setError("");
               }}
               autoCapitalize="none"
               keyboardType="email-address"
@@ -763,12 +743,12 @@ function LoginForm({ active }) {
             <Field
               label="Email"
               icon={<MailIcon size={20} />}
-              {...errOf("email")}
-              shakeKey={forgot || !errOf("email").bad ? 0 : shake}
+              bad={!!error}
+              shakeKey={forgot ? 0 : shake}
               value={email}
               onChangeText={(v) => {
                 setEmail(v);
-                setError(null);
+                setError("");
               }}
               autoCapitalize="none"
               keyboardType="email-address"
@@ -779,17 +759,17 @@ function LoginForm({ active }) {
             <Field
               label="Mật khẩu"
               icon={<LockIcon size={20} />}
-              {...errOf("password")}
-              shakeKey={forgot || !errOf("password").bad ? 0 : shake}
+              bad={!!error}
+              shakeKey={forgot ? 0 : shake}
               value={password}
               onChangeText={(v) => {
                 setPassword(v);
-                setError(null);
+                setError("");
               }}
               secureTextEntry={!show}
               autoCapitalize="none"
-              autoComplete="password"
-              textContentType="password"
+              autoComplete="off"
+              textContentType="oneTimeCode"
               placeholder={t("Nhập mật khẩu")}
               onSubmitEditing={submit}
               right={<EyeBtn show={show} onPress={() => setShow((x) => !x)} />}
@@ -835,18 +815,15 @@ function RegisterForm({ active }) {
   const fail = (msg, field = REGISTER_ERRORS[msg]) => {
     setError({ field, msg });
     setShake((n) => n + 1);
-    // a typo is fixed in place (message under the field); an email that already has an account needs a way out, so
-    // that one (or anything not tied to a field) still opens the dialog
     const taken = msg === "Email này đã được đăng ký.";
-    if (field && !taken) return;
     notify(msg, "error", {
       title: REGISTER_TITLES[field] ?? "Chưa đăng ký được",
       ok: "Sửa lại",
       ...(taken && { hint: "Bạn có thể đăng nhập luôn.", more: { label: "Đăng nhập", onPress: () => go("login") } }),
     });
   };
-  /** Only the field at fault turns red, shakes and shows the message under it. */
-  const fieldErr = (field) => ({ bad: error?.field === field, error: error?.field === field ? error.msg : undefined, shakeKey: error?.field === field ? shake : 0 });
+  /** Only the field at fault turns red and shakes. */
+  const fieldErr = (field) => ({ bad: error?.field === field, shakeKey: error?.field === field ? shake : 0 });
   const clear = () => setError(null);
 
   const submit = () => {
@@ -886,10 +863,9 @@ function RegisterForm({ active }) {
           onChangeText={(v) => (setPassword(v), clear())}
           secureTextEntry={!show}
           autoCapitalize="none"
-          autoComplete="new-password"
-          textContentType="newPassword"
-          placeholder={t("Nhập mật khẩu")}
-          hint="Ít nhất 8 ký tự"
+          autoComplete="off"
+          textContentType="oneTimeCode"
+          placeholder={t("Ít nhất 8 ký tự")}
           right={<EyeBtn show={show} onPress={() => setShow((x) => !x)} />}
         />
         <Field
@@ -900,8 +876,8 @@ function RegisterForm({ active }) {
           onChangeText={(v) => (setConfirm(v), clear())}
           secureTextEntry={!showConfirm}
           autoCapitalize="none"
-          autoComplete="new-password"
-          textContentType="newPassword"
+          autoComplete="off"
+          textContentType="oneTimeCode"
           placeholder={t("Nhập lại mật khẩu")}
           onSubmitEditing={submit}
           right={<EyeBtn show={showConfirm} onPress={() => setShowConfirm((x) => !x)} />}

@@ -13,7 +13,6 @@ export const C = {
   peach: "#fccaa7",
   peach2: "#fde2cc",
   line: "#e3c8ae",
-  line2: "#cfb597", // darker line: bottom edge of a disabled ChunkyBtn
   ok: "#2e6b4f",
   ok100: "#dcebe1",
   bad: "#a3263a",

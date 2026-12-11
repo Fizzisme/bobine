@@ -47,7 +47,6 @@ Nguyên tắc thị giác:
 | `C.peach` | `#fccaa7` | Chip/tag, nền icon tròn, thanh highlight của segmented control |
 | `C.peach2` | `#fde2cc` | **Nền trạng thái chọn**, dòng phụ đề đang phát, card pitch, khối nổi bật |
 | `C.line` | `#e3c8ae` | Đường kẻ chia, track progress, nút disabled |
-| `C.line2` | `#cfb597` | Cạnh dưới của `ChunkyBtn` khi tắt (đậm hơn `line` một bậc) |
 | `C.ok` / `C.ok100` | `#2e6b4f` / `#dcebe1` | Đúng (quiz) — viền / nền |
 | `C.bad` / `C.bad100` | `#a3263a` / `#f7dadc` | Sai (quiz) — viền / nền |
 | `TAG.gram` / `vocab` / `phrase` | `#4a7fc1` / `#a87410` / `#3f9a6a` | Gạch chân phụ đề theo **thứ cần học**: ngữ pháp (cấu trúc, nét liền) / từ vựng (một từ, mọi loại từ, nét chấm) / cụm từ (nhiều từ, nét đôi). `vocab` được làm đậm để đạt ≥ 3:1 trên cream (3,7:1) và trên nền video tối. Cũng đánh dấu thẻ Ngữ pháp / Từ vựng trong "Phân tích câu" |
@@ -230,7 +229,6 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 | `Hr` | Đường kẻ màu line. |
 | `PulseDot` | Chấm chưa đọc có gợn sóng lan ra định kỳ. |
 | `Dur small` | Badge thời lượng nhỏ cho thumbnail < ~110px, cách mép ảnh ~6px. |
-| `Field` (AuthScreen) | Ô nhập có nhãn. Lỗi của chính ô đó (thiếu, sai định dạng, quá ngắn, không khớp) hiện **ngay dưới ô**: sansSB 13 màu `C.bad`, viền ô `C.bad` 2 và lắc ngang; không mở hộp thoại. Hộp thoại chỉ dành cho lỗi chung của tài khoản (sai email hoặc mật khẩu, email đã đăng ký). `hint` là dòng gợi ý cố định dưới ô (12.5 plumMute), vd. "Ít nhất 8 ký tự" dưới mật khẩu khi đăng ký. Ô mật khẩu khai báo đúng `textContentType` / `autoComplete` (`password`, `newPassword` / `new-password`) để trình quản lý mật khẩu tự điền được. Màn chờ sau khi đăng nhập dài 1 giây. |
 | `ChunkyBtn` (AuthScreen) | Nút 3D có cạnh dưới (`edge` = terra2), lún xuống khi nhấn — chỉ dùng ở luồng chào mừng/đăng nhập. |
 
 ---
@@ -353,7 +351,7 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 
 - Nút chỉ có icon phải có `accessibilityLabel` (qua `t()`).
 - Dùng `accessibilityRole` đúng: `tab`/`tablist`, `radio`/`radiogroup`, `switch`, `progressbar` (+ `accessibilityValue`), `alert` cho toast.
-- Vùng chạm thực ≥ 44×44: nút nhỏ hơn (nút điều khiển video 28–30, nút nghe 30, mắt mật khẩu 32, ✕ trong ô nhập) giữ kích thước nhìn thấy nhưng thêm `hitSlop` cho đủ 44. Thanh tua video có dải chạm cao 44 (`marginVertical: -10`).
+- Vùng chạm thực ≥ 44×44: nút nhỏ hơn (nút điều khiển video 28–30, nút nghe 30, ✕ trong ô nhập) giữ kích thước nhìn thấy nhưng thêm `hitSlop` cho đủ 44. Thanh tua video có dải chạm cao 44 (`marginVertical: -10`).
 - `Press` (và mọi thứ dựng trên nó: `Btn`, `Ribbon`, `IconBtn`) mặc định `accessibilityRole="button"` khi có `onPress` (chỉ trên iOS/Android: trên web role này sinh thẻ `<button>` thật, và Press nằm trong Press sẽ thành `<button>` lồng nhau), và tự thêm `disabled` vào `accessibilityState`; truyền role khác khi cần (`radio`, `tab`, `switch`, `link`…).
 - Nút và chip dùng `minHeight` thay cho `height` (`Btn` 50, `TChip` 24) để chữ không bị cắt khi người dùng phóng to cỡ chữ hệ thống.
 - Chuyển động: `useReducedMotion()` (ui.js) trả `true` khi người dùng bật "giảm chuyển động"; khi đó bỏ confetti và hiện ngay trạng thái cuối (vd. màn chúc mừng chuỗi ngày).
