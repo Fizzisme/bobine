@@ -50,7 +50,7 @@ export default function WordDetailScreen({ route }) {
   const popStyle = (lo) => ({ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [lo, 1] }) }] });
 
   const back = (
-    <IconBtn accessibilityLabel={t("Quay lại")} onPress={goBack} style={{ marginLeft: -6, width: 30 }}>
+    <IconBtn accessibilityLabel={t("Quay lại")} onPress={goBack} hitSlop={{ left: 8, right: 8, top: 2, bottom: 2 }} style={{ marginLeft: -6, width: 30 }}>
       <ChevronLeft size={24} color={C.plum} />
     </IconBtn>
   );
@@ -94,7 +94,7 @@ export default function WordDetailScreen({ route }) {
             </View>
             <View style={{ marginTop: 8, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
               {item.kind !== "sentence" && (
-                <TChip style={{ height: 32, borderRadius: 9, paddingHorizontal: 12 }} textStyle={{ fontSize: 15 }}>
+                <TChip style={{ minHeight: 32, borderRadius: 9, paddingHorizontal: 12 }} textStyle={{ fontSize: 15 }}>
                   {t(item.pos ?? (item.kind === "phrase" ? "Cụm từ" : "Từ"))}
                 </TChip>
               )}

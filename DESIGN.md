@@ -348,7 +348,10 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 
 - Nút chỉ có icon phải có `accessibilityLabel` (qua `t()`).
 - Dùng `accessibilityRole` đúng: `tab`/`tablist`, `radio`/`radiogroup`, `switch`, `progressbar` (+ `accessibilityValue`), `alert` cho toast.
-- Vùng chạm ≥ 40×40.
+- Vùng chạm thực ≥ 44×44: nút nhỏ hơn (nút điều khiển video 28–30, nút nghe 30, mắt mật khẩu 32, ✕ trong ô nhập) giữ kích thước nhìn thấy nhưng thêm `hitSlop` cho đủ 44. Thanh tua video có dải chạm cao 44 (`marginVertical: -10`).
+- `Press` (và mọi thứ dựng trên nó: `Btn`, `Ribbon`, `IconBtn`) mặc định `accessibilityRole="button"` khi có `onPress`, và tự thêm `disabled` vào `accessibilityState`; truyền role khác khi cần (`radio`, `tab`, `switch`, `link`…).
+- Nút và chip dùng `minHeight` thay cho `height` (`Btn` 50, `TChip` 24) để chữ không bị cắt khi người dùng phóng to cỡ chữ hệ thống.
+- Chuyển động: `useReducedMotion()` (ui.js) trả `true` khi người dùng bật "giảm chuyển động"; khi đó bỏ confetti và hiện ngay trạng thái cuối (vd. màn chúc mừng chuỗi ngày).
 - Không truyền màu chỉ qua màu: đúng/sai có thêm icon ✓/✗ và chữ.
 - Tuân theo bảng tương phản §2.4.
 

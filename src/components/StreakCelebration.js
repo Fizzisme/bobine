@@ -3,7 +3,7 @@ import { Animated, Easing, Image, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, Play } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Holes, Perf, Ribbon, T, clamp, useVW } from "./ui";
+import { Holes, Perf, Ribbon, T, clamp, useReducedMotion, useVW } from "./ui";
 import { Spark } from "./icons";
 import { useStore } from "../lib/store";
 import { t } from "../lib/i18n";
@@ -41,8 +41,14 @@ function Celebration({ n, onClose }) {
   const burst = useRef(new Animated.Value(0)).current;
   const flip = useRef(new Animated.Value(0)).current;
   const outro = useRef(new Animated.Value(0)).current;
+  const still = useReducedMotion(); // "reduce motion": show the end state at once, no confetti
 
   useEffect(() => {
+    if (still) {
+      [enter, mascot, strip, drop, flip, outro].forEach((v) => v.setValue(1));
+      impact.setValue(0.75);
+      return;
+    }
     const T = (v, toValue, duration, easing) => Animated.timing(v, { toValue, duration, easing, useNativeDriver: true });
     const anim = Animated.sequence([
       Animated.parallel([T(enter, 1, 220), Animated.spring(mascot, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true })]),
@@ -60,7 +66,7 @@ function Celebration({ n, onClose }) {
     ]);
     anim.start();
     return () => anim.stop();
-  }, [enter, mascot, strip, drop, impact, burst, flip, outro]);
+  }, [still, enter, mascot, strip, drop, impact, burst, flip, outro]);
 
   const big = clamp(96, vw(30), 128);
   // The digits use the font's natural line height (no lineHeight): web centres the glyph inside extra leading while
@@ -147,7 +153,7 @@ function Celebration({ n, onClose }) {
                     ) : (
                       <>
                         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.peach2, opacity: impact.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }) }]} />
-                        <Confetti burst={burst} />
+                        {!still && <Confetti burst={burst} />}
                         <Animated.View
                           style={[
                             s.stamp,

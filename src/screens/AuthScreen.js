@@ -153,7 +153,7 @@ export default function AuthScreen({ route, navigation }) {
     if (route.params?.mode) setTarget(route.params.mode);
   }, [route.params?.mode]);
   const welcome = target === "welcome";
-  const compact = vh < 900;
+  const compact = vh < 700; // short phones only (iPhone SE…); taller ones keep the full-size fields
   const [splash, setSplash] = useState(false);
   const [notice, setNotice] = useState(null);
   const noticeTimer = useRef(undefined);
@@ -519,7 +519,7 @@ function Field({ label, icon, bad, shakeKey, right, ...input }) {
 }
 
 const EyeBtn = ({ show, onPress }) => (
-  <Pressable accessibilityLabel={show ? t("Ẩn mật khẩu") : t("Hiện mật khẩu")} onPress={onPress} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
+  <Pressable accessibilityRole="button" accessibilityLabel={show ? t("Ẩn mật khẩu") : t("Hiện mật khẩu")} onPress={onPress} hitSlop={6} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
     <EyeIcon size={20} off={show} />
   </Pressable>
 );

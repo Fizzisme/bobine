@@ -1,5 +1,5 @@
 import { Children, useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { ChevronLeft, Volume2 } from "lucide-react-native";
 import { C, F, IMG, RATIO } from "../theme";
@@ -34,10 +34,13 @@ const kids = (children, textStyle, f) =>
   );
 
 /* ---------------- press feedback (scale .95 / opacity .85, like the web) ---------------- */
-export function Press({ style, noFeedback, disabled, ...p }) {
+// anything pressable reads as a button to screen readers unless it says otherwise (radio, tab, switch, link…)
+export function Press({ style, noFeedback, disabled, accessibilityRole, accessibilityState, ...p }) {
   return (
     <Pressable
       {...p}
+      accessibilityRole={accessibilityRole ?? (p.onPress ? "button" : undefined)}
+      accessibilityState={disabled ? { ...accessibilityState, disabled: true } : accessibilityState}
       disabled={disabled}
       style={({ pressed }) => [typeof style === "function" ? style({ pressed }) : style, pressed && !noFeedback && !disabled && s.pressed]}
     />
@@ -52,6 +55,23 @@ export function useVW() {
   const { width, height } = useWindowDimensions();
   const w = Math.min(width, 430);
   return { vw: (n) => (n * w) / 100, vh: (n) => (n * height) / 100, width: w, height };
+}
+
+/** True while the system "reduce motion" setting is on: skip confetti, bounces and long transitions. */
+export function useReducedMotion() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    AccessibilityInfo.isReduceMotionEnabled?.()
+      .then((v) => alive && setOn(!!v))
+      .catch(() => {});
+    const sub = AccessibilityInfo.addEventListener?.("reduceMotionChanged", (v) => setOn(!!v));
+    return () => {
+      alive = false;
+      sub?.remove?.();
+    };
+  }, []);
+  return on;
 }
 
 /** `.pop`: fade + rise in (0.16s), replayed whenever `k` changes. */
@@ -433,14 +453,14 @@ const s = StyleSheet.create({
   tagText: { fontSize: 12.5, lineHeight: 14.5 },
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   subBar: { flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingLeft: 8, paddingRight: 16 },
-  loginChip: { height: 36, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12, justifyContent: "center" },
+  loginChip: { minHeight: 36, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12, justifyContent: "center" },
   dur: { position: "absolute", right: 10, bottom: 10, height: 22, paddingHorizontal: 7, borderRadius: 5, backgroundColor: "rgba(30,15,21,0.82)", alignItems: "center", justifyContent: "center" },
   durSm: { right: 12, bottom: 12, height: 17, paddingHorizontal: 5, borderRadius: 4 },
   notch: { position: "absolute", top: "50%" },
   scal: { position: "absolute", width: 14, height: 14, borderRadius: 7 },
   body: { flexGrow: 1, gap: 12, paddingHorizontal: 16, paddingBottom: 16, paddingTop: 10 },
-  chip: { height: 24, borderRadius: 7, backgroundColor: C.peach, paddingHorizontal: 9, justifyContent: "center", alignSelf: "flex-start" },
-  btn: { height: 50, borderRadius: 12, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
+  chip: { minHeight: 24, borderRadius: 7, backgroundColor: C.peach, paddingHorizontal: 9, justifyContent: "center", alignSelf: "flex-start" },
+  btn: { minHeight: 50, borderRadius: 12, paddingHorizontal: 18, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   ribbon: { height: 54, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingHorizontal: 30, overflow: "hidden", alignSelf: "stretch" },
   switch: { width: 54, height: 30, borderRadius: 15 },
   knob: { position: "absolute", top: 3, width: 24, height: 24, borderRadius: 12, backgroundColor: C.paper },

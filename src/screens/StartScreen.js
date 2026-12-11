@@ -92,7 +92,7 @@ export default function StartScreen() {
             </T>
           </View>
         </View>
-        <Btn block style={{ marginTop: 16, height: 56, width: "100%", maxWidth: 320 }} textStyle={{ fontSize: 24, textTransform: "uppercase" }} onPress={() => go("/home", { reset: true })}>
+        <Btn block style={{ marginTop: 16, minHeight: 56, width: "100%", maxWidth: 320 }} textStyle={{ fontSize: 24, textTransform: "uppercase" }} onPress={() => go("/home", { reset: true })}>
           {t("Bắt đầu học")}
         </Btn>
       </Pop>
@@ -160,7 +160,7 @@ export default function StartScreen() {
       </Pop>
 
       <View style={{ borderTopWidth: 1, borderTopColor: C.line, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 24 + insets.bottom }}>
-        <Btn block disabled={!canNext} style={{ height: 54 }} textStyle={{ fontSize: 24, textTransform: "uppercase" }} onPress={next}>
+        <Btn block disabled={!canNext} style={{ minHeight: 54 }} textStyle={{ fontSize: 24, textTransform: "uppercase" }} onPress={next}>
           {step + 1 < STEPS.length ? t("Tiếp tục") : t("Hoàn tất")}
         </Btn>
       </View>

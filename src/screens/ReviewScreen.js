@@ -337,7 +337,7 @@ function QuizStep({ card, onAnswer, all }) {
       </View>
 
       <View style={{ flex: 1, minHeight: 8 }} />
-      <Btn block style={{ height: 56 }} textStyle={{ fontSize: 26 }} disabled={sel === null} onPress={() => (checked ? onAnswer(rating) : check())}>
+      <Btn block style={{ minHeight: 56 }} textStyle={{ fontSize: 26 }} disabled={sel === null} onPress={() => (checked ? onAnswer(rating) : check())}>
         {checked ? t("Tiếp tục") : t("Kiểm tra")}
       </Btn>
      </ScrollView>
@@ -443,7 +443,7 @@ function FillStep({ card, onAnswer }) {
             style={{ flex: 1, minWidth: 0, height: "100%", fontSize: 19, fontFamily: F.sansM, color: state === "right" ? C.ok : C.plum, paddingVertical: 0, ...(state === "revealed" && val.trim() && { color: C.bad, textDecorationLine: "line-through" }), textAlignVertical: "center", ...(Platform.OS === "web" ? { outlineStyle: "none" } : null) }}
           />
           {!!val && !done && (
-            <Press accessibilityLabel={t("Xoá")} onPress={() => edit("")}>
+            <Press accessibilityLabel={t("Xoá")} onPress={() => edit("")} hitSlop={11}>
               <CircleX size={22} color={C.plumMute} />
             </Press>
           )}
@@ -463,15 +463,15 @@ function FillStep({ card, onAnswer }) {
           <RateButtons card={card} onAnswer={onAnswer} ratings={["again", "hard"]} labels={FILL_LABEL} title="Bạn thuộc từ này chưa?" />
         </View>
       ) : state === "right" ? (
-        <Btn block style={{ height: 52 }} textStyle={{ fontSize: 26 }} onPress={() => onAnswer(tries ? "hard" : "good")}>
+        <Btn block style={{ minHeight: 52 }} textStyle={{ fontSize: 26 }} onPress={() => onAnswer(tries ? "hard" : "good")}>
           {t("Tiếp tục")}
         </Btn>
       ) : (
         <View style={{ flexDirection: "row", gap: 10 }}>
-          <Btn v="out" style={{ flex: 1, height: 52 }} textStyle={{ fontSize: 20 }} onPress={() => setState("revealed")}>
+          <Btn v="out" style={{ flex: 1, minHeight: 52 }} textStyle={{ fontSize: 20 }} onPress={() => setState("revealed")}>
             {t("Xem đáp án")}
           </Btn>
-          <Btn style={{ flex: 1.3, height: 52 }} textStyle={{ fontSize: 26 }} disabled={!val.trim()} onPress={check}>
+          <Btn style={{ flex: 1.3, minHeight: 52 }} textStyle={{ fontSize: 26 }} disabled={!val.trim()} onPress={check}>
             {t("Kiểm tra")}
           </Btn>
         </View>

@@ -544,7 +544,7 @@ function Watch({ video, startParam }) {
                 <T f="dispB" style={{ flexShrink: 1, fontSize: phraseSize, lineHeight: phraseSize + 4 }}>
                   {look.text}
                 </T>
-                <Press accessibilityLabel={t("Nghe phát âm")} onPress={() => speak(look.text)} style={s.speakSm}>
+                <Press accessibilityLabel={t("Nghe phát âm")} onPress={() => speak(look.text)} hitSlop={6} style={s.speakSm}>
                   <Volume2 size={18} color={C.cream} />
                 </Press>
               </View>
@@ -575,7 +575,7 @@ function Watch({ video, startParam }) {
                 <T f="dispB" style={{ flexShrink: 1, fontSize: 30, lineHeight: 34 }}>
                   {entry.word}
                 </T>
-                <Press accessibilityLabel={t("Nghe phát âm")} onPress={() => speak(entry.word)} style={s.speakSm}>
+                <Press accessibilityLabel={t("Nghe phát âm")} onPress={() => speak(entry.word)} hitSlop={6} style={s.speakSm}>
                   <Volume2 size={18} color={C.cream} />
                 </Press>
               </View>
@@ -623,17 +623,17 @@ function Watch({ video, startParam }) {
   );
 
   const fsBtn = (
-    <Press accessibilityLabel={full ? t("Thoát toàn màn hình") : t("Toàn màn hình")} onPress={full ? exitFull : enterFull} style={s.ctrlBtn}>
+    <Press accessibilityLabel={full ? t("Thoát toàn màn hình") : t("Toàn màn hình")} onPress={full ? exitFull : enterFull} hitSlop={7} style={s.ctrlBtn}>
       {full ? <Minimize size={18} color={C.cream} /> : <Maximize size={18} color={C.cream} />}
     </Press>
   );
   const scriptBtn = (
-    <Press accessibilityLabel={script ? t("Ẩn script") : t("Hiện script")} accessibilityState={{ expanded: script }} onPress={() => setScript(!script)} style={[s.ctrlBtn, script && { backgroundColor: C.cream }]}>
+    <Press accessibilityLabel={script ? t("Ẩn script") : t("Hiện script")} accessibilityState={{ expanded: script }} onPress={() => setScript(!script)} hitSlop={7} style={[s.ctrlBtn, script && { backgroundColor: C.cream }]}>
       <ScrollText size={18} color={script ? C.plum : C.cream} />
     </Press>
   );
   const gearBtn = (
-    <Press accessibilityLabel={t("Cài đặt video")} accessibilityState={{ expanded: !!menu }} onPress={() => setMenu(menu ? null : "root")} style={[s.ctrlBtn, menu && { backgroundColor: C.cream }]}>
+    <Press accessibilityLabel={t("Cài đặt video")} accessibilityState={{ expanded: !!menu }} onPress={() => setMenu(menu ? null : "root")} hitSlop={7} style={[s.ctrlBtn, menu && { backgroundColor: C.cream }]}>
       <Settings size={18} color={menu ? C.plum : C.cream} />
     </Press>
   );
@@ -764,7 +764,7 @@ function Watch({ video, startParam }) {
           }}
         >
           <View style={s.controls}>
-            <Press onPress={togglePlay} disabled={!ready} accessibilityLabel={playing ? t("Tạm dừng") : t("Phát")} style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}>
+            <Press onPress={togglePlay} disabled={!ready} accessibilityLabel={playing ? t("Tạm dừng") : t("Phát")} hitSlop={8} style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center" }}>
               {playing ? <Pause size={20} color={C.cream} fill={C.cream} /> : <Play size={20} color={C.cream} fill={C.cream} />}
             </Press>
             <ClockText clock={clock} style={s.ctrlText} />
@@ -936,7 +936,7 @@ function Scrubber({ clock, duration, disabled, onSeek }) {
     });
   }, []);
   return (
-    <View {...pan.panHandlers} accessibilityLabel={t("Tua video")} onLayout={(e) => (w.current = e.nativeEvent.layout.width || 1)} style={{ flex: 1, height: 24, justifyContent: "center" }}>
+    <View {...pan.panHandlers} accessibilityLabel={t("Tua video")} onLayout={(e) => (w.current = e.nativeEvent.layout.width || 1)} style={{ flex: 1, height: 44, marginVertical: -10, justifyContent: "center" }}>
       <View pointerEvents="none" style={{ height: 4, borderRadius: 2, backgroundColor: "#896f73" }}>
         <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${pct}%`, borderRadius: 2, backgroundColor: C.cream }} />
         <View style={{ position: "absolute", top: -5, marginLeft: -7, left: `${pct}%`, width: 14, height: 14, borderRadius: 7, backgroundColor: C.cream }} />
