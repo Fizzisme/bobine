@@ -292,7 +292,11 @@ function Watch({ video, startParam }) {
       return;
     }
     if (isSaved(item.id)) unsave(item.id);
-    else save(item);
+    else {
+      save(item);
+      // a sentence is saved from a button away from the text: say which one went into the notebook
+      if (item.kind === "sentence") showToast(t("Đã lưu câu: “{s}”", { s: item.text.length > 48 ? `${item.text.slice(0, 46)}…` : item.text }));
+    }
   };
 
   /**
@@ -367,7 +371,12 @@ function Watch({ video, startParam }) {
     jumpTo.current = -1;
     listRef.current?.scrollTo({ y: Math.max(0, y.y - listH.current / 2 + y.h / 2), animated: false });
   };
-  act.current = { pickLine, onWord, lineY };
+  // bookmark on the playing row: saves THAT line, even if the video moves on while the finger travels
+  const saveLine = (i) => {
+    const l = video.lines[i];
+    toggleSaved(mkSaved("sentence", l.en, l.vi, {}, l));
+  };
+  act.current = { pickLine, onWord, lineY, saveLine };
 
   const term = normalize(query.replace(/\s+/g, ""));
   const visible = video.lines.map((l, i) => ({ l, i })).filter(({ l }) => !term || normalize(`${l.en}${l.vi}`.replace(/\s+/g, "")).includes(term));
@@ -856,6 +865,7 @@ function Watch({ video, startParam }) {
                 subIdx={subIdx}
                 tags={tagsOn && l.tags}
                 lookWi={look?.li === i && !look.tag ? look.wi : -1}
+                lineSaved={i === cur && isSaved(`sentence:${l.en.toLowerCase()}`)}
                 activeR={look?.li === i && look.tag ? look.tag.r : -1}
                 act={act}
               />
@@ -966,7 +976,7 @@ function Skeleton({ label }) {
 }
 
 /** One row of the subtitle list. Memoized: tapping a word or moving to the next line re-renders only the rows involved. */
-const SubLine = memo(function SubLine({ l, i, on, subIdx, tags, lookWi, activeR, act }) {
+const SubLine = memo(function SubLine({ l, i, on, subIdx, tags, lookWi, activeR, lineSaved, act }) {
   const showEn = subIdx === 0 || subIdx === 1;
   const showVi = subIdx === 0 || subIdx === 2;
   const font = on ? "sansSB" : "sans";
@@ -994,9 +1004,16 @@ const SubLine = memo(function SubLine({ l, i, on, subIdx, tags, lookWi, activeR,
           ))}
         {showVi && <T style={{ fontSize: showEn ? 13 : 16, lineHeight: showEn ? 18 : 22, color: on ? C.plum2 : C.plumMute }}>{l.vi}</T>}
       </View>
-      <T accessibilityLabel={t("Tua đến {time}", { time: fmtTime(l.t) })} style={{ paddingTop: 3, fontSize: 12.5, color: C.plumMute }}>
-        {fmtTime(l.t)}
-      </T>
+      <View style={{ alignItems: "center", gap: 6 }}>
+        <T accessibilityLabel={t("Tua đến {time}", { time: fmtTime(l.t) })} style={{ paddingTop: 3, fontSize: 12.5, color: C.plumMute }}>
+          {fmtTime(l.t)}
+        </T>
+        {on && (
+          <Press accessibilityLabel={lineSaved ? t("Bỏ lưu câu này") : t("Lưu câu này")} accessibilityState={{ selected: lineSaved }} onPress={() => act.current.saveLine(i)} hitSlop={10} style={s.lineSave}>
+            <Bookmark size={16} color={lineSaved ? C.terra : C.plum} fill={lineSaved ? C.terra : "none"} />
+          </Press>
+        )}
+      </View>
     </Pressable>
   );
 });
@@ -1153,6 +1170,7 @@ const s = StyleSheet.create({
   menuItem: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 8, paddingHorizontal: 10 },
   searchBox: { height: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12 },
   line: { flexDirection: "row", gap: 8, borderRadius: 10, paddingVertical: 9, paddingLeft: 8, paddingRight: 12 },
+  lineSave: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
   saveBtn: { height: 50, width: 52, alignItems: "center", justifyContent: "center", borderRadius: 10, borderWidth: 1.5, borderColor: C.plum },
   popClose: { position: "absolute", top: -12, right: -12, zIndex: 2, width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
   pop: { position: "absolute", zIndex: 8, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, padding: 12, ...shadowFloat },
