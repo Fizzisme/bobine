@@ -585,6 +585,8 @@ const EN = {
   "Xem video và lưu từ đầu tiên nhé.": "Watch a video and save your first word.",
   "Xem video": "Watch",
   "Chạm vào từ để xem nghĩa nhé!": "Tap a word to see what it means!",
+  "Chưa chấm thẻ nào": "No cards rated",
+  "Bạn đã bỏ qua cả {n} thẻ. Lịch ôn của chúng giữ nguyên.": "You skipped all {n} cards. Their schedule stays the same.",
 };
 
 /** Translate a Vietnamese UI string into the current language, filling {placeholders} from `vars`. */

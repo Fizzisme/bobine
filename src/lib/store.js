@@ -343,7 +343,7 @@ export function StoreProvider({ children }) {
           const log = { ...s.log, [day]: { done: was.done + ids.length, right: was.right + ids.length - againIds.length } };
           const week = [...s.week];
           const today = (new Date(now).getDay() + 6) % 7; // Monday = 0
-          week[today] = Math.min(100, week[today] + 12);
+          if (ids.length) week[today] = Math.min(100, week[today] + 12); // every card skipped: nothing was studied
           return {
             ...s,
             week,
