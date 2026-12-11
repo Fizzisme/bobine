@@ -124,10 +124,13 @@ export default function GuideScreen() {
               <View style={{ marginTop: 12, gap: 10 }}>
                 {sec.steps.map((step, i) => (
                   <View key={i} style={{ flexDirection: "row", gap: 10 }}>
-                    <View style={s.num}>
-                      <T f="dispSB" style={{ fontSize: 12, lineHeight: 15, color: C.cream }}>
-                        {i + 1}
-                      </T>
+                    {/* numbers sit in the icon's column, so every text line starts where the title does */}
+                    <View style={s.gutter}>
+                      <View style={s.num}>
+                        <T f="dispSB" style={{ fontSize: 12, lineHeight: 15, color: C.cream }}>
+                          {i + 1}
+                        </T>
+                      </View>
                     </View>
                     <T style={{ flex: 1, fontSize: 14.5, lineHeight: 21 }}>{t(step)}</T>
                   </View>
@@ -151,6 +154,8 @@ const s = StyleSheet.create({
   intro: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, backgroundColor: C.peach2, padding: 14 },
   card: { borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, padding: 16 },
   icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.peach, alignItems: "center", justifyContent: "center" },
+  gutter: { width: 40, alignItems: "center" }, // as wide as the tab icon above
   num: { marginTop: 1, width: 20, height: 20, borderRadius: 10, backgroundColor: C.terra, alignItems: "center", justifyContent: "center" },
-  try: { marginTop: 12, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 2 },
+  // lines up with the title and the steps (icon 40 + gap 10)
+  try: { marginTop: 12, marginLeft: 50, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 2 },
 });
