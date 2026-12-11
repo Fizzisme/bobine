@@ -28,7 +28,8 @@ export default function ExploreScreen({ route }) {
   const list = VIDEOS.filter((v) => {
     if (topic !== "Tất cả" && v.topic !== topic) return false;
     if (!term) return true;
-    const hay = normalize(`${v.title}${v.desc}${v.level}${v.topic}${v.lines.map((l) => l.en).join("")}`.replace(/\s+/g, ""));
+    // the topic is searchable by its English name too (what the chips show in English mode)
+    const hay = normalize(`${v.title}${v.desc}${v.level}${v.topic}${t(v.topic)}${v.lines.map((l) => l.en).join("")}`.replace(/\s+/g, ""));
     return hay.includes(term);
   });
 

@@ -597,6 +597,8 @@ const EN = {
   "Xem kết quả": "See result",
   "Lưu": "Save",
   "Đã lưu câu: “{s}”": "Sentence saved: “{s}”",
+  "thẻ bị quên": "cards forgotten",
+  "Không quên thẻ nào": "No cards forgotten",
   "Mỗi ngày ôn bao nhiêu thẻ?": "How many cards a day?",
   "Bạn có thể đổi lại trong Cài đặt": "You can change this in Settings",
   "Bạn đã bỏ qua cả {n} thẻ. Lịch ôn của chúng giữ nguyên.": "You skipped all {n} cards. Their schedule stays the same.",

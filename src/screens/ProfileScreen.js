@@ -3,7 +3,7 @@ import { Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, V
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Bookmark, ChevronRight, Clapperboard, Flame, History, LogOut, Settings, X } from "lucide-react-native";
 import { C, IMG } from "../theme";
-import { Header, Holes, Press, T } from "../components/ui";
+import { Header, Press, T } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
 import ProgressStats from "../components/ProgressStats";
 import { useStore } from "../lib/store";
@@ -36,13 +36,11 @@ function PhotoViewer({ source, onClose }) {
   );
 }
 
-const DAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]; // translated via t() when rendered
 
 export default function ProfileScreen() {
   const go = useGo();
-  const { user, logout, level, week, saved, baseSaved, streak, watched = {} } = useStore();
+  const { user, logout, level, saved, baseSaved, streak, watched = {} } = useStore();
   const [viewing, setViewing] = useState(null);
-  const today = (new Date().getDay() + 6) % 7;
   const isFizz = user?.email === FIZZ_EMAIL;
   if (!user) return <LoginPrompt title={t("Hồ sơ của bạn")} body={t("Đăng nhập để theo dõi tiến độ học, chuỗi ngày và từ đã lưu.")} />;
 
@@ -87,31 +85,8 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        {/* "Tiến độ" already shows the last 7 days (goal stamps), so there is no second weekly chart */}
         <ProgressStats />
-
-        <View>
-          <T f="dispSB" style={{ marginBottom: 12, fontSize: 24, lineHeight: 28 }}>
-            {t("Hoạt động tuần này")}
-          </T>
-          <View style={s.chart}>
-            <Holes style={{ left: 8, right: 8, top: 6, height: 6 }} />
-            <Holes style={{ left: 8, right: 8, bottom: 6, height: 6 }} />
-            <View style={{ height: 96, flexDirection: "row", gap: 6 }} accessibilityRole="image" accessibilityLabel={t("Biểu đồ thời gian học 7 ngày gần nhất")}>
-              {week.map((h, i) => (
-                <View key={i} style={{ flex: 1, justifyContent: "flex-end", borderRadius: 2, backgroundColor: C.cream, paddingHorizontal: 8, paddingBottom: 6 }}>
-                  <View style={{ height: `${h}%`, backgroundColor: i === today ? C.terra : "#8c4a55" }} />
-                </View>
-              ))}
-            </View>
-          </View>
-          <View style={{ marginTop: 8, flexDirection: "row", gap: 6, paddingHorizontal: 8 }}>
-            {DAYS.map((d, i) => (
-              <T key={d} f="sansSB" style={{ flex: 1, textAlign: "center", fontSize: 13, color: i === today ? C.terra : C.plum }}>
-                {t(d)}
-              </T>
-            ))}
-          </View>
-        </View>
 
         <View style={s.group}>
           {rows.map(({ Icon, label, value, href, flame }, i) => {
@@ -169,7 +144,6 @@ export default function ProfileScreen() {
 const s = StyleSheet.create({
   avatarRing: { width: 104, height: 104, borderRadius: 52, backgroundColor: C.cream, padding: 4 },
   avatar: { flex: 1, borderRadius: 999, backgroundColor: C.plum, padding: 5 },
-  chart: { borderRadius: 8, backgroundColor: C.plum, paddingHorizontal: 8, paddingVertical: 16 },
   group: { borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 16 },
   row: { minHeight: 56, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
   divider: { borderTopWidth: 1, borderTopColor: C.line },

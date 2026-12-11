@@ -82,7 +82,7 @@ export default function FlashcardsScreen() {
             {[
               ["new", "Mới"],
               ["learn", "Đang học"],
-              ["review", "Ôn lại"],
+              ["review", "Đang ôn"], // same stage name as the notebook and "Độ thuộc từ"
             ].map(([k, label]) => (
               <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: STAGE_DOT[k] }} />

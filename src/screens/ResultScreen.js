@@ -92,11 +92,11 @@ export default function ResultScreen() {
               <T f="dispB" style={{ fontSize: 26, color: C.cream }}>
                 {wrong}
               </T>{" "}
-              {t("thẻ cần ôn lại")}
+              {t("thẻ bị quên")}
             </T>
           ) : (
             <T f="sansM" style={{ textAlign: "center", fontSize: 20, color: C.cream }}>
-              {t("Không còn thẻ nào cần ôn lại")}
+              {t("Không quên thẻ nào")}
             </T>
           )}
         </Ticket>
