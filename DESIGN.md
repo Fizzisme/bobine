@@ -215,6 +215,7 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 | `Press` | Pressable có phản hồi nhấn (scale .95, opacity .85). `noFeedback` để tắt. |
 | `Pop k={…}` | Fade + trượt lên 160ms, chạy lại khi `k` đổi. |
 | `Header` | Logo + tagline "HỌC TIẾNG ANH / QUA PHIM" (bỏ bằng `tag={false}`), slot bên phải. Không đặt nút tắt sang tab Video ở slot này (Sổ từ, trang chi tiết từ, Flashcard đều không có): tab Video đã nằm ở bottom nav. |
+| `BackBtn` | Nút quay lại dùng chung cho mọi màn con: `IconBtn` tròn 40 + `ChevronLeft` 24 plum, kéo sát mép (`marginLeft -8`, `marginRight -6`). Đặt trong `Header left={<BackBtn />}` (Thông báo, Đã xem, chi tiết từ, xem video) hoặc đầu trang Cài đặt; không tự dựng nút back khác (không dùng `ArrowLeft`). |
 | `SubBar` | Thanh con: nút back trái, title giữa (dispSB 24), số đếm phải. |
 | `NotifBell` | Chuông vẽ tay, chấm cam khi có thẻ cần ôn; khách → chip "Đăng nhập". |
 | `IconBtn` | Nút tròn 40, `out` = viền plum. |

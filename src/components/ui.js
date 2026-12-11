@@ -120,6 +120,19 @@ export function IconBtn({ out, style, children, ...p }) {
   );
 }
 
+/**
+ * The back button of every sub-page header (`Header left={<BackBtn />}`, Cài đặt, video): round 40 chevron, pulled
+ * toward the edge so the logo / title keeps its place. Without `onPress` it goes back (or home).
+ */
+export function BackBtn({ onPress }) {
+  const back = useBack();
+  return (
+    <IconBtn accessibilityLabel={t("Quay lại")} onPress={onPress ?? back} style={{ marginLeft: -8, marginRight: -6 }}>
+      <ChevronLeft size={24} color={C.plum} />
+    </IconBtn>
+  );
+}
+
 export function SubBar({ title, count, onBack }) {
   const back = useBack();
   return (

@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import { Bookmark, ChevronLeft, X } from "lucide-react-native";
+import { Bookmark, X } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Btn, Dur, Header, Holes, IconBtn, Pop, Press, T, clamp, useVW } from "../components/ui";
+import { BackBtn, Body, Btn, Dur, Header, Holes, Pop, Press, T, clamp, useVW } from "../components/ui";
 import { VIDEOS } from "../lib/data";
 import { fmtTime, useStore } from "../lib/store";
 import { useBack, useGo } from "../lib/nav";
@@ -54,9 +54,7 @@ export default function HistoryScreen() {
     <View style={{ flex: 1 }}>
       <Header
         left={
-          <IconBtn accessibilityLabel={t("Quay lại")} onPress={back} style={{ marginLeft: -8, marginRight: -6 }}>
-            <ChevronLeft size={24} color={C.plum} />
-          </IconBtn>
+          <BackBtn onPress={back} />
         }
       >
         {null}

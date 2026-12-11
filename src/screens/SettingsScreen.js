@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ArrowLeft, BookOpen, ChevronDown, ChevronRight, ChevronUp, Film, Globe, RefreshCw, Wrench } from "lucide-react-native";
+import { BookOpen, ChevronDown, ChevronRight, ChevronUp, Film, Globe, RefreshCw, Wrench } from "lucide-react-native";
 import { C, shadowFloat } from "../theme";
-import { Btn, FilterChip, IconBtn, Press, Radio, Switch, T } from "../components/ui";
+import { BackBtn, Btn, FilterChip, Press, Radio, Switch, T } from "../components/ui";
 import GoalPicker from "../components/GoalPicker";
 import { useStore } from "../lib/store";
 import { useBack } from "../lib/nav";
@@ -19,9 +19,7 @@ export default function SettingsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, paddingBottom: 4, paddingTop: 8 }}>
-        <IconBtn accessibilityLabel={t("Quay lại")} onPress={back} style={{ marginLeft: -8 }}>
-          <ArrowLeft size={24} color={C.plum} />
-        </IconBtn>
+        <BackBtn onPress={back} />
         <T f="dispB" style={{ fontSize: 32, lineHeight: 35 }}>
           {t("Cài đặt học tập")}
         </T>

@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import { Animated, Image, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChevronLeft, Star } from "lucide-react-native";
+import { Star } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Header, IconBtn, Press, Speak, T, TChip, clamp, useVW } from "../components/ui";
+import { BackBtn, Body, Header, Press, Speak, T, TChip, clamp, useVW } from "../components/ui";
 import Clip from "../components/Clip";
 import Contexts from "../components/Contexts";
 import MainSwap from "../components/MainSwap";
@@ -50,9 +50,7 @@ export default function WordDetailScreen({ route }) {
   const popStyle = (lo) => ({ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [lo, 1] }) }] });
 
   const back = (
-    <IconBtn accessibilityLabel={t("Quay lại")} onPress={goBack} hitSlop={{ left: 8, right: 8, top: 2, bottom: 2 }} style={{ marginLeft: -6, width: 30 }}>
-      <ChevronLeft size={24} color={C.plum} />
-    </IconBtn>
+    <BackBtn onPress={goBack} />
   );
 
   if (!item)

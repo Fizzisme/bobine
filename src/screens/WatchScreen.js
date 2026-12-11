@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from
 import { ActivityIndicator, Animated, BackHandler, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
 import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, ExternalLink, Maximize, Minimize, Pause, Play, RotateCcw, ScrollText, Search, Underline, Volume2, X } from "lucide-react-native";
 import { C, F, IMG, RATIO, TAG, shadowFloat } from "../theme";
-import { Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
+import { BackBtn, Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import YTPlayer from "../components/YTPlayer";
 import ScriptWheel from "../components/ScriptWheel";
 import AnalysisSheet from "../components/AnalysisSheet";
@@ -662,9 +662,7 @@ function Watch({ video, startParam }) {
       <Header
         left={
           // opened over a word page (Player) this returns to it; from the Video tab, to the list
-          <IconBtn accessibilityLabel={t("Quay lại")} onPress={back} style={{ marginLeft: -8, marginRight: -6 }}>
-            <ChevronLeft size={24} color={C.plum} />
-          </IconBtn>
+          <BackBtn onPress={back} />
         }
       >
         <IconBtn
