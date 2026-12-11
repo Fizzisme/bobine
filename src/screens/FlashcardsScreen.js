@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import { CalendarDays, Copy, Headphones, Layers, ListChecks, Mic, Pencil, Play } from "lucide-react-native";
+import { CalendarDays, Play } from "lucide-react-native";
+import { SvgXml } from "react-native-svg";
+import { MODE_ICON } from "../components/icons";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Brush, Header, HelpBtn, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
@@ -9,13 +11,14 @@ import { DAY, forecast, srsOf, stageOf } from "../lib/srs";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 
+// icons: hand-drawn MODE_ICON (icons.js), keyed by the mode id
 const MODES = [
-  { id: "mix", label: "KẾT HỢP", Icon: Layers },
-  { id: "flip", label: "LẬT THẺ", Icon: Copy },
-  { id: "quiz", label: "TRẮC NGHIỆM", Icon: ListChecks },
-  { id: "fill", label: "ĐIỀN TỪ", Icon: Pencil },
-  { id: "dictate", label: "NGHE CHÉP", Icon: Headphones },
-  { id: "shadow", label: "NHẠI THEO", Icon: Mic },
+  { id: "mix", label: "KẾT HỢP" },
+  { id: "flip", label: "LẬT THẺ" },
+  { id: "quiz", label: "TRẮC NGHIỆM" },
+  { id: "fill", label: "ĐIỀN TỪ" },
+  { id: "dictate", label: "NGHE CHÉP" },
+  { id: "shadow", label: "NHẠI THEO" },
 ];
 
 export default function FlashcardsScreen() {
@@ -109,7 +112,7 @@ export default function FlashcardsScreen() {
         <View style={{ marginTop: 6, gap: 10 }} accessibilityRole="radiogroup" accessibilityLabel={t("Chế độ ôn tập")}>
           {modeRows.map((row, r) => (
             <View key={r} style={{ flexDirection: "row", gap: 10 }}>
-              {row.map(({ id, label, Icon }) => {
+              {row.map(({ id, label }) => {
                 const on = reviewMode === id;
                 return (
                   <Press
@@ -117,9 +120,9 @@ export default function FlashcardsScreen() {
                     accessibilityRole="radio"
                     accessibilityState={{ checked: on }}
                     onPress={() => setReviewMode(id)}
-                    style={{ flex: 1, height: 50, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 12, paddingHorizontal: 14, ...(on ? { borderWidth: 2, borderColor: C.terra, backgroundColor: C.peach2 } : { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper }) }}
+                    style={{ flex: 1, minHeight: 54, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, paddingHorizontal: 12, ...(on ? { borderWidth: 2, borderColor: C.terra, backgroundColor: C.peach2 } : { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper }) }}
                   >
-                    <Icon size={20} color={C.plum} />
+                    <SvgXml xml={MODE_ICON[id]} width={30} height={30} />
                     {/* shrinks to fit a narrow phone (half-width button) instead of spilling out */}
                     <T f="dispSB" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1, fontSize: 17 }}>
                       {t(label)}
