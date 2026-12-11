@@ -982,7 +982,12 @@ const SubLine = memo(function SubLine({ l, i, on, subIdx, tags, lookWi, activeR,
   const font = on ? "sansSB" : "sans";
   const color = on ? C.plum : C.plumMute;
   return (
-    <Pressable onPress={() => act.current.pickLine(l.t, i)} onLayout={(e) => (act.current.lineY.current[i] = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })} style={[s.line, on && { backgroundColor: C.peach2 }]}>
+    <Pressable
+      accessibilityRole="button"
+      // a screen reader hears the sentence itself, not just the time it seeks to
+      accessibilityLabel={`${showEn || subIdx === 3 ? l.en : ""}${showVi ? ` ${l.vi}` : ""}. ${t("Tua đến {time}", { time: fmtTime(l.t) })}`.trim()}
+      onPress={() => act.current.pickLine(l.t, i)}
+      onLayout={(e) => (act.current.lineY.current[i] = { y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })} style={[s.line, on && { backgroundColor: C.peach2 }]}>
       <View style={{ width: 16, paddingTop: 4 }}>{on && <Play size={14} color={C.terra} fill={C.terra} />}</View>
       <View style={{ flex: 1, minWidth: 0 }}>
         {subIdx === 3 && <T style={{ color: C.plumMute }}>• • •</T>}

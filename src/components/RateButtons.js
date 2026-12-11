@@ -17,8 +17,9 @@ export const RATE_STYLE = {
  * `ratings` picks which buttons (default all 4); `labels` renames them for a mode (e.g. shadowing: "Chưa giống"…).
  */
 export default function RateButtons({ card, onAnswer, ratings = RATINGS, labels = RATING_LABEL, title = "Bạn nhớ thẻ này thế nào?" }) {
+  // each one rates and moves on at once: buttons, not radios (nothing stays selected)
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={t(title)} style={{ flexDirection: "row", gap: 6 }}>
+    <View accessibilityLabel={t(title)} style={{ flexDirection: "row", gap: 6 }}>
       {ratings.map((r) => (
         <Press key={r} accessibilityLabel={`${t(labels[r])}, ${t("gặp lại sau {d}", { d: preview(card, r) })}`} onPress={() => onAnswer(r)} style={[s.rate, RATE_STYLE[r].box]}>
           <T f="dispSB" numberOfLines={1} style={{ fontSize: 20, lineHeight: 26, color: RATE_STYLE[r].fg }}>
