@@ -430,6 +430,13 @@ function Cta({ disabled, onPress, children }) {
 /** Bottom block of the welcome screen. */
 function WelcomeBlock({ active, bottom }) {
   const { go } = useContext(AuthCtx);
+  const nav = useGo();
+  const { continueAsGuest } = useStore();
+  // guest path: same entry rule as an account (survey first, then Trang chủ)
+  const tryAsGuest = () => {
+    continueAsGuest();
+    nav("/start", { reset: true });
+  };
   const a = useTo(active ? 1 : 0, (to) => (to ? { duration: 450, delay: 180 } : { duration: 300 }));
   return (
     <Animated.View
@@ -442,6 +449,11 @@ function WelcomeBlock({ active, bottom }) {
         <ChunkyBtn onPress={() => go("login")} bg={C.paper} edge={C.line} fg={C.terra} border h={54} fontSize={24} depth={3}>
           {t("đăng nhập")}
         </ChunkyBtn>
+        <Pressable accessibilityRole="button" onPress={tryAsGuest} hitSlop={4} style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+          <T f="sansSB" style={{ fontSize: 14, color: C.terra, textDecorationLine: "underline" }}>
+            {t("Xem thử không cần tài khoản")}
+          </T>
+        </Pressable>
       </View>
     </Animated.View>
   );

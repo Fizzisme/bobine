@@ -476,6 +476,7 @@ const EN = {
   "Chào mừng trở lại!": "Welcome back!",
   "Đăng nhập để tiếp tục học": "Log in to keep learning",
   "Tạo tài khoản": "Create account",
+  "Xem thử không cần tài khoản": "Try it without an account",
   "Chỉ mất một phút để bắt đầu": "It only takes a minute to get started",
   "Chưa được rồi": "Not quite",
   "Đã xong": "Done",
