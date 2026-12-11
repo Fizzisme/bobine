@@ -31,7 +31,7 @@ export default function FlashcardsScreen() {
   const split = { new: 0, learn: 0, review: 0 };
   dueCards.forEach((c) => (split[stageOf(c) === "new" ? "new" : stageOf(c) === "learn" ? "learn" : "review"] += 1));
   const days = forecast(saved, now, 7);
-  if (!user) return <LoginPrompt guide="flashcards" title={t("Ôn bằng Flashcard")} body={t("Đăng nhập để lưu từ vựng và ôn tập theo lịch với flashcard.")} />;
+  if (!user) return <LoginPrompt guide title={t("Ôn bằng Flashcard")} body={t("Đăng nhập để lưu từ vựng và ôn tập theo lịch với flashcard.")} />;
 
   const start = () => {
     let ids = dueCards.map((c) => c.id);
@@ -47,7 +47,7 @@ export default function FlashcardsScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Header>
-        <HelpBtn section="flashcards" />
+        <HelpBtn />
       </Header>
       <Body contentStyle={{ paddingTop: 16 }}>
         <View>

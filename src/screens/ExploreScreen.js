@@ -37,7 +37,7 @@ export default function ExploreScreen({ route }) {
     <View style={{ flex: 1 }}>
       <Header logoH={36}>
         <HeaderIcons>
-          <HelpBtn section="video" />
+          <HelpBtn />
           <NotifBell />
         </HeaderIcons>
       </Header>

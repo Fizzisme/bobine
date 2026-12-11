@@ -78,7 +78,7 @@ export default function HomeScreen() {
             </Press>
           )}
           <HeaderIcons>
-            <HelpBtn section="home" />
+            <HelpBtn />
             <NotifBell />
           </HeaderIcons>
         </View>

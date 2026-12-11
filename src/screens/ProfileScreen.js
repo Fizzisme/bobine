@@ -41,7 +41,7 @@ export default function ProfileScreen() {
   const { user, logout, level, saved, baseSaved, streak, watched = {} } = useStore();
   const [viewing, setViewing] = useState(null);
   const isFizz = user?.email === FIZZ_EMAIL;
-  if (!user) return <LoginPrompt guide="profile" title={t("Hồ sơ của bạn")} body={t("Đăng nhập để theo dõi tiến độ học, chuỗi ngày và từ đã lưu.")} />;
+  if (!user) return <LoginPrompt guide title={t("Hồ sơ của bạn")} body={t("Đăng nhập để theo dõi tiến độ học, chuỗi ngày và từ đã lưu.")} />;
 
   const rows = [
     { icon: "time", label: t("Thời gian học"), value: t("3 giờ 40 phút") },
@@ -54,7 +54,7 @@ export default function ProfileScreen() {
     <ScrollView style={{ flex: 1 }}>
       <PhotoViewer source={viewing} onClose={() => setViewing(null)} />
       <Header>
-        <HelpBtn section="profile" />
+        <HelpBtn />
       </Header>
       <Pressable accessibilityLabel={t("Xem ảnh bìa")} onPress={() => setViewing(isFizz ? IMG.fizzCover : IMG.photoProfile)}>
         <Image source={isFizz ? IMG.fizzCover : IMG.photoProfile} style={{ height: 112, width: "100%" }} resizeMode="cover" />

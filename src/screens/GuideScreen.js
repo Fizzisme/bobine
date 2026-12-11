@@ -1,6 +1,4 @@
-import { useRef } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
-import { useRoute } from "@react-navigation/native";
 import { SvgXml } from "react-native-svg";
 import { ChevronRight } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,8 +11,8 @@ import { t } from "../lib/i18n";
 
 /**
  * How to use Bobine, one card per tab (same order and icons as the bottom nav). Opened from the "?" button in the
- * header of every tab (`/guide?s=<section>`: that tab's card is highlighted and scrolled into view) and from
- * Cá nhân → "Hướng dẫn sử dụng". Each card ends with "Thử ngay", which opens that tab.
+ * header of every tab and from Cá nhân → "Hướng dẫn sử dụng"; it always opens at the top. Each card ends with
+ * "Thử ngay", which opens that tab.
  */
 const SECTIONS = [
   {
@@ -86,17 +84,13 @@ export default function GuideScreen() {
   const back = useBack();
   const { vw } = useVW();
   const insets = useSafeAreaInsets();
-  const route = useRoute();
   const { user } = useStore();
-  const focus = route.params?.s;
-  const scrollRef = useRef(null);
-  const scrolled = useRef(null); // the section already scrolled to (once per opening)
   const title = clamp(40, vw(14), 54);
 
   return (
     <View style={{ flex: 1 }}>
       <Header left={<BackBtn onPress={back} />} />
-      <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 24 + insets.bottom }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 24 + insets.bottom }}>
         <View>
           <T f="dispB" style={{ fontSize: title, lineHeight: title * 1.08 }}>
             {t("HƯỚNG DẪN")}
@@ -116,20 +110,8 @@ export default function GuideScreen() {
         </View>
 
         {SECTIONS.map((sec) => {
-          const on = sec.id === focus;
           return (
-            <View
-              key={sec.id}
-              accessibilityLabel={t(sec.title)}
-              onLayout={(e) => {
-                // open on the tab the "?" was pressed on
-                if (!on || scrolled.current === focus) return;
-                scrolled.current = focus;
-                const y = e.nativeEvent.layout.y;
-                setTimeout(() => scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true }), 60);
-              }}
-              style={[s.card, on && s.cardOn]}
-            >
+            <View key={sec.id} accessibilityLabel={t(sec.title)} style={s.card}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
                 <View style={s.icon}>
                   <SvgXml xml={NAV_ICON[sec.icon].on} width={26} height={26} />
@@ -168,8 +150,6 @@ export default function GuideScreen() {
 const s = StyleSheet.create({
   intro: { flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 14, backgroundColor: C.peach2, padding: 14 },
   card: { borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, padding: 16 },
-  // the tab the "?" was pressed on
-  cardOn: { borderWidth: 2.5, borderColor: C.terra },
   icon: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.peach, alignItems: "center", justifyContent: "center" },
   num: { marginTop: 1, width: 20, height: 20, borderRadius: 10, backgroundColor: C.terra, alignItems: "center", justifyContent: "center" },
   try: { marginTop: 12, alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 2 },

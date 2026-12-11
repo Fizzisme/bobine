@@ -31,7 +31,7 @@ export default function NotebookScreen() {
     setPos("all");
   };
 
-  if (!user) return <LoginPrompt guide="notebook" title={t("Sổ từ của bạn")} body={t("Đăng nhập để lưu từ, cụm từ và câu bạn gặp khi xem video.")} />;
+  if (!user) return <LoginPrompt guide title={t("Sổ từ của bạn")} body={t("Đăng nhập để lưu từ, cụm từ và câu bạn gặp khi xem video.")} />;
 
   const term = normalize(q.replace(/\s+/g, ""));
   const byPos = tab === "word" || tab === "phrase";
@@ -47,7 +47,7 @@ export default function NotebookScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Header>
-        <HelpBtn section="notebook" />
+        <HelpBtn />
       </Header>
       <Body contentStyle={{ paddingTop: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-end" }}>

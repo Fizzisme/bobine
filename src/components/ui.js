@@ -158,11 +158,10 @@ export function BackBtn({ onPress }) {
 }
 
 /**
- * "?" in the header of every tab: opens Hướng dẫn at that tab's section (`section`: home · video · notebook ·
- * flashcards · profile). Drawn like the bell next to it at rest: ink outline (2.3) on a cream body, no orange,
+ * "?" in the header of every tab: opens Hướng dẫn at its top. Drawn like the bell next to it at rest: ink outline (2.3) on a cream body, no orange,
  * 32 in the same 40 box, squeezing while pressed. Next to the bell, put both in <HeaderIcons> so the gap matches.
  */
-export function HelpBtn({ section }) {
+export function HelpBtn() {
   const go = useGo();
   const press = useRef(new Animated.Value(1)).current;
   const squeeze = (v) => Animated.timing(press, { toValue: v, duration: 100, useNativeDriver: true }).start();
@@ -170,7 +169,7 @@ export function HelpBtn({ section }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t("Hướng dẫn sử dụng")}
-      onPress={() => go(section ? `/guide?s=${section}` : "/guide")}
+      onPress={() => go("/guide")}
       onPressIn={() => squeeze(0.72)}
       onPressOut={() => squeeze(1)}
       style={s.iconBtn}
