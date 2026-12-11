@@ -10,7 +10,7 @@ import { getVideo, lookup, normalize, stripWord } from "../lib/data";
 import { lookupRemote } from "../lib/lookup";
 import { speak } from "../lib/speech";
 import { ctxOf, fmtTime, useStore } from "../lib/store";
-import { useGo } from "../lib/nav";
+import { useBack, useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 import { setImmersive } from "../lib/immersive";
 import * as ScreenOrientation from "expo-screen-orientation";
@@ -47,6 +47,7 @@ export default function WatchScreen({ route }) {
 
 function Watch({ video, startParam }) {
   const go = useGo();
+  const back = useBack();
   const { width: frameW } = useVW();
   const { user, settings, progress, setProgress, save, unsave, isSaved, showToast, saved, addContext, removeContext, askToSave } = useStore();
 
@@ -584,7 +585,14 @@ function Watch({ video, startParam }) {
   return (
     <View style={{ flex: 1 }} onLayout={(e) => setRoot({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       <View onLayout={(e) => (headerH.current = e.nativeEvent.layout.height)}>
-      <Header>
+      <Header
+        left={
+          // opened over a word page (Player) this returns to it; from the Video tab, to the list
+          <IconBtn accessibilityLabel={t("Quay lại")} onPress={back} style={{ marginLeft: -8, marginRight: -6 }}>
+            <ChevronLeft size={24} color={C.plum} />
+          </IconBtn>
+        }
+      >
         <IconBtn
           accessibilityLabel={t("Tìm trong phụ đề")}
           accessibilityState={{ selected: searchOpen }}
