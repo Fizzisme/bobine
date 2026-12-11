@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 import { Image, ScrollView, View } from "react-native";
-import { Bookmark, Search } from "lucide-react-native";
+import { Bookmark } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Btn, Film, FilterChip, Header, HelpBtn, Holes, Press, SearchField, T, TChip, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
@@ -59,7 +59,7 @@ export default function NotebookScreen() {
           </View>
           <Image source={IMG.reels} style={{ marginBottom: 6, width: reelsW, height: reelsW / RATIO.reels }} resizeMode="contain" />
         </View>
-        <SearchField value={q} onChange={setQ} placeholder={t("Tìm từ, cụm từ, câu…")} icon={<Search size={18} color={C.plumMute} />} />
+        <SearchField value={q} onChange={setQ} placeholder={t("Tìm từ, cụm từ, câu…")} />
 
         <View accessibilityRole="tablist" accessibilityLabel={t("Loại mục")} style={{ borderRadius: 4, backgroundColor: C.plum, paddingHorizontal: 4, paddingVertical: 14 }}>
           <Holes style={{ left: 8, right: 8, top: 4, height: 6 }} />

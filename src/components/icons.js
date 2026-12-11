@@ -1,5 +1,5 @@
 /** Hand-drawn form / goal / topic icons from the Bobine design (ported from bobine-web components/icons.tsx). */
-import Svg, { Circle, Ellipse, G, Path, Rect } from "react-native-svg";
+import Svg, { Circle, Ellipse, G, Path, Rect, SvgXml } from "react-native-svg";
 
 const base = { fill: "#390c21", stroke: "#390c21", strokeWidth: 2, strokeLinejoin: "round", strokeLinecap: "round" };
 const goal = { fill: "#ff990e", stroke: "#390c21", strokeWidth: 3.4, strokeLinecap: "round", strokeLinejoin: "round" };
@@ -213,6 +213,12 @@ const MODE_XML = {
   shadow: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M5 14V16a11 11 0 0 0 22 0V14M16 27V30M11 30H21" fill="none" stroke="#390c21" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><rect x="9.5" y="2" width="13" height="20" rx="6.5" fill="#ff900c" stroke="#390c21" stroke-width="2.5"/><path d="M11 9H14M11 13H14M21 9H18M21 13H18" fill="none" stroke="#390c21" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/><path d="M13 6Q14 4.5 16 4.5" fill="none" stroke="#ffebd3" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`, // nhai-theo.svg
 };
 export const MODE_ICON = Object.fromEntries(Object.entries(MODE_XML).map(([k, x]) => [k, { on: x, off: grayscale(x) }]));
+
+/* Search (magnifier): hand-drawn like the tab icons. As in the tab bar, it is grey and faded until "selected"
+   (`on`: the search field is focused or holds text, or the subtitle search is open), full color when it is. */
+const SEARCH_XML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M20 20L27.4 27.4" stroke="#390c21" stroke-width="7.2" stroke-linecap="round"/><path d="M23 23L27.4 27.4" stroke="#ff900c" stroke-width="2.6" stroke-linecap="round"/><circle cx="13.2" cy="13.2" r="11" fill="#ff900c" stroke="#390c21" stroke-width="2.8"/><path d="M6.5 13A7 7 0 0 1 13 6.5" stroke="#ffebd3" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>`; // search.svg
+const SEARCH_ICON = { on: SEARCH_XML, off: grayscale(SEARCH_XML) };
+export const SearchIcon = ({ size = 20, on }) => <SvgXml xml={on ? SEARCH_ICON.on : SEARCH_ICON.off} width={size} height={size} style={{ opacity: on ? 1 : 0.6 }} />;
 
 /* Rows of Cá nhân (Thời gian học, Từ đã lưu, Video đã xem, Chuỗi ngày học, Cài đặt học tập, Hướng dẫn sử dụng,
    Đăng xuất) and their "›": hand-drawn 32×32, same palette. XML strings, drawn with <SvgXml>. */

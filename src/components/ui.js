@@ -2,7 +2,7 @@ import { Children, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Path, SvgXml } from "react-native-svg";
 import { ChevronLeft, Volume2 } from "lucide-react-native";
-import { NAV_ICON } from "./icons";
+import { NAV_ICON, SearchIcon } from "./icons";
 import { C, F, IMG, RATIO } from "../theme";
 import { speak } from "../lib/speech";
 import { useStore } from "../lib/store";
@@ -506,13 +506,17 @@ export const Brush = ({ w = 150, style }) => (
   </Svg>
 );
 
+// the magnifier is faded like an unselected tab, and lights up while the field is focused or holds a query
 export function SearchField({ value, onChange, placeholder, icon, style }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={[s.search, style]}>
-      {icon}
+      {icon ?? <SearchIcon size={20} on={focused || !!value} />}
       <TextInput
         value={value}
         onChangeText={onChange}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         placeholder={placeholder}
         placeholderTextColor={C.plumMute}
         accessibilityLabel={placeholder}

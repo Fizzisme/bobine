@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
-import { History, MessagesSquare, Search } from "lucide-react-native";
+import { History, MessagesSquare } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Dur, FilterChip, Header, HeaderIcons, HelpBtn, Holes, NotifBell, Press, SearchField, T } from "../components/ui";
 import { TOPIC_ICON } from "../components/icons";
@@ -54,7 +54,7 @@ export default function ExploreScreen({ route }) {
             </T>
           </Press>
         </View>
-        <SearchField value={q} onChange={setQ} placeholder={t("Tìm video, chủ đề, từ vựng…")} icon={<Search size={18} color={C.plumMute} />} />
+        <SearchField value={q} onChange={setQ} placeholder={t("Tìm video, chủ đề, từ vựng…")} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={t("Chủ đề")} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
           {FILTERS.map((f) => (
             <FilterChip key={f} label={t(f)} on={topic === f} onPress={() => setTopic(f)} />

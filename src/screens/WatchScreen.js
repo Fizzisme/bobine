@@ -1,8 +1,9 @@
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ActivityIndicator, Animated, BackHandler, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
-import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, ExternalLink, Maximize, Minimize, Pause, Play, RotateCcw, ScrollText, Search, Underline, Volume2 } from "lucide-react-native";
+import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, ExternalLink, Maximize, Minimize, Pause, Play, RotateCcw, ScrollText, Underline, Volume2 } from "lucide-react-native";
 import { C, F, IMG, RATIO, TAG, shadowFloat } from "../theme";
 import { BackBtn, CloseBtn, Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
+import { SearchIcon } from "../components/icons";
 import YTPlayer from "../components/YTPlayer";
 import ScriptWheel from "../components/ScriptWheel";
 import AnalysisSheet from "../components/AnalysisSheet";
@@ -671,7 +672,7 @@ function Watch({ video, startParam }) {
             setQuery("");
           }}
         >
-          <Search size={24} color={C.plum} />
+          <SearchIcon size={28} on={searchOpen} />
         </IconBtn>
       </Header>
       </View>
@@ -816,7 +817,8 @@ function Watch({ video, startParam }) {
 
           {searchOpen && (
             <View style={s.searchBox}>
-              <Search size={16} color={C.plumMute} />
+              {/* the box only shows while the search is open, so its magnifier is lit */}
+              <SearchIcon size={18} on />
               <TextInput
                 autoFocus
                 value={query}
