@@ -120,9 +120,12 @@ export default function FlashcardsScreen() {
                     accessibilityRole="radio"
                     accessibilityState={{ checked: on }}
                     onPress={() => setReviewMode(id)}
-                    style={{ flex: 1, minHeight: 54, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 14, paddingHorizontal: 12, ...(on ? { borderWidth: 2, borderColor: C.terra, backgroundColor: C.peach2 } : { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper }) }}
+                    style={{ flex: 1, minHeight: 54, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 14, paddingHorizontal: 12, ...(on ? { borderWidth: 2, borderColor: C.terra, backgroundColor: C.peach2 } : { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper }) }}
                   >
-                    <SvgXml xml={MODE_ICON[id]} width={30} height={30} />
+                    {/* like the tab bar: grey and faded until picked, full color when picked */}
+                    <View style={{ opacity: on ? 1 : 0.6 }}>
+                      <SvgXml xml={on ? MODE_ICON[id].on : MODE_ICON[id].off} width={24} height={24} />
+                    </View>
                     {/* shrinks to fit a narrow phone (half-width button) instead of spilling out */}
                     <T f="dispSB" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ flexShrink: 1, fontSize: 17 }}>
                       {t(label)}
