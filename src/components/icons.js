@@ -218,6 +218,8 @@ export const MODE_ICON = Object.fromEntries(Object.entries(MODE_XML).map(([k, x]
    (`on`: the search field is focused or holds text, or the subtitle search is open), full color when it is. */
 const SEARCH_XML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path d="M20 20L27.4 27.4" stroke="#390c21" stroke-width="7.2" stroke-linecap="round"/><path d="M23 23L27.4 27.4" stroke="#ff900c" stroke-width="2.6" stroke-linecap="round"/><circle cx="13.2" cy="13.2" r="11" fill="#ff900c" stroke="#390c21" stroke-width="2.8"/><path d="M6.5 13A7 7 0 0 1 13 6.5" stroke="#ffebd3" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg>`; // search.svg
 const SEARCH_ICON = { on: SEARCH_XML, off: grayscale(SEARCH_XML) };
+/** Any hand-drawn XML icon: full color when `on`, else the tab bar's "not selected" look (grayscale, opacity 0.6). */
+export const HandIcon = ({ xml, size = 20, on }) => <SvgXml xml={on ? xml : grayscale(xml)} width={size} height={size} style={{ opacity: on ? 1 : 0.6 }} />;
 export const SearchIcon = ({ size = 20, on }) => <SvgXml xml={on ? SEARCH_ICON.on : SEARCH_ICON.off} width={size} height={size} style={{ opacity: on ? 1 : 0.6 }} />;
 
 /* Rows of Cá nhân (Thời gian học, Từ đã lưu, Video đã xem, Chuỗi ngày học, Cài đặt học tập, Hướng dẫn sử dụng,

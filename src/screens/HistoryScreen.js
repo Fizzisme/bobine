@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import { Bookmark } from "lucide-react-native";
+import { HandIcon, PROFILE_ICON } from "../components/icons";
 import { C, IMG, RATIO } from "../theme";
 import { BackBtn, Body, Btn, CloseBtn, Dur, Header, Holes, Pop, Press, T, clamp, useVW } from "../components/ui";
 import { VIDEOS } from "../lib/data";
@@ -163,7 +163,8 @@ function Row({ x, rank, max, meta, pct: p }) {
         </T>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           <View style={[s.words, n === 0 && { backgroundColor: C.cream2 }]}>
-            <Bookmark size={12} color={n ? C.terra : C.plumMute} fill={n ? C.terra : "none"} />
+            {/* hand-drawn "Từ đã lưu": full color when words were saved from this video, faded when none */}
+            <HandIcon xml={PROFILE_ICON.saved} size={14} on={n > 0} />
             <T f="sansSB" style={{ fontSize: 12, color: n ? C.terra : C.plumMute }}>
               {n ? t("{n} từ đã lưu", { n }) : t("Chưa lưu từ nào")}
             </T>

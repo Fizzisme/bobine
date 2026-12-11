@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
-import { History, MessagesSquare } from "lucide-react-native";
+import { MessagesSquare } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Dur, FilterChip, Header, HeaderIcons, HelpBtn, Holes, NotifBell, Press, SearchField, T } from "../components/ui";
-import { TOPIC_ICON } from "../components/icons";
+import { HandIcon, PROFILE_ICON, TOPIC_ICON } from "../components/icons";
 import { TOPICS, VIDEOS, normalize } from "../lib/data";
 import { fmtTime, useStore } from "../lib/store";
 import { useGo } from "../lib/nav";
@@ -48,7 +48,8 @@ export default function ExploreScreen({ route }) {
           </T>
           {/* watch history, like YouTube's "History" */}
           <Press onPress={() => go("/history")} accessibilityLabel={t("Video đã xem")} style={st.history}>
-            <History size={16} color={C.plum} />
+            {/* the user's hand-drawn "Video đã xem" icon, faded like an unselected tab */}
+            <HandIcon xml={PROFILE_ICON.watched} size={20} />
             <T f="sansSB" style={{ fontSize: 13.5 }}>
               {t("Đã xem")}
             </T>
