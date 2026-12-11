@@ -306,7 +306,7 @@ function QuizStep({ card, onAnswer, all }) {
           const state = !checked ? (picked ? "pick" : "idle") : i === right ? "right" : picked ? "wrong" : "idle";
           const box = {
             idle: { borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper },
-            pick: { borderWidth: 2.5, borderColor: C.plum, backgroundColor: "#f7e1df" },
+            pick: { borderWidth: 2.5, borderColor: C.plum, backgroundColor: C.peach2 }, // the app's "selected" fill, unlike bad100
             right: { borderWidth: 2.5, borderColor: C.ok, backgroundColor: C.ok100 },
             wrong: { borderWidth: 2.5, borderColor: C.bad, backgroundColor: C.bad100 },
           }[state];

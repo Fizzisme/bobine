@@ -550,7 +550,7 @@ function Watch({ video, startParam }) {
               </View>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 <View style={s.tagKind}>
-                  <View style={[s.legendBar, { backgroundColor: TAG[look.tag.kind] }]} />
+                  <TagLine kind={look.tag.kind} width={16} />
                   <T f="sansSB" style={{ fontSize: 12.5 }}>
                     {t(TAG_LABEL[look.tag.kind])}
                   </T>
@@ -824,7 +824,7 @@ function Watch({ video, startParam }) {
             <View accessibilityLabel={t("Chú thích màu gạch chân")} style={s.legend}>
               {Object.keys(TAG).map((k) => (
                 <View key={k} style={s.legendItem}>
-                  <View style={[s.legendBar, { backgroundColor: TAG[k] }]} />
+                  <TagLine kind={k} width={16} />
                   <T style={{ fontSize: 12, color: C.plumMute }}>{t(TAG_LABEL[k])}</T>
                 </View>
               ))}
@@ -1082,14 +1082,44 @@ function TaggedWords({ text, tags, size, font, color, onPhrase, onWord, activeR 
             key={w.wi}
             ref={(v) => (refs.current[w.wi] = v)}
             collapsable={false}
-            style={[{ paddingRight: joined ? sp + 1 : 0, marginRight: joined ? -1 : sp, /* 1px overlap: no hairline seam between words of a phrase */ borderBottomWidth: 2, borderBottomColor: kind ? TAG[kind] : "transparent" }, on && { backgroundColor: C.apricot, borderTopLeftRadius: !rg || first === w ? 4 : 0, borderTopRightRadius: !rg || last === w ? 4 : 0 }]}
+            style={[{ paddingRight: joined ? sp + 1 : 0, marginRight: joined ? -1 : sp, /* 1px overlap: no hairline seam between words of a phrase */ paddingBottom: 4 }, on && { backgroundColor: C.apricot, borderTopLeftRadius: !rg || first === w ? 4 : 0, borderTopRightRadius: !rg || last === w ? 4 : 0 }]}
           >
             <T f={font} onPressIn={press && w.r >= 0 ? () => setPressedR(w.r) : undefined} onPress={press} suppressHighlighting style={[{ fontSize: size, lineHeight: Math.round(size * 1.18), color }, on && { color: C.plum }]}>
               {w.tok}
             </T>
+            {kind && <TagLine kind={kind} />}
           </View>
         );
       })}
+    </View>
+  );
+}
+
+/**
+ * One underline kind: its TAG color plus its own pattern, so the kinds differ without relying on color alone —
+ * ngữ pháp solid, từ vựng dotted, cụm từ double. Spans the parent's bottom edge, or is `width` wide (legend, card chip).
+ */
+function TagLine({ kind, width }) {
+  const color = TAG[kind];
+  const box = [{ height: 4, overflow: "hidden" }, width ? { width } : { position: "absolute", left: 0, right: 0, bottom: 0 }];
+  if (kind === "phrase")
+    return (
+      <View pointerEvents="none" style={[box, { justifyContent: "space-between" }]}>
+        <View style={{ height: 1.5, backgroundColor: color }} />
+        <View style={{ height: 1.5, backgroundColor: color }} />
+      </View>
+    );
+  if (kind === "vocab")
+    return (
+      <View pointerEvents="none" style={[box, { flexDirection: "row", alignItems: "flex-end" }]}>
+        {Array.from({ length: 48 }, (_, i) => (
+          <View key={i} style={{ width: 3, height: 2.5, marginRight: 2, borderRadius: 1, backgroundColor: color }} />
+        ))}
+      </View>
+    );
+  return (
+    <View pointerEvents="none" style={[box, { justifyContent: "flex-end" }]}>
+      <View style={{ height: 2.5, backgroundColor: color }} />
     </View>
   );
 }
@@ -1110,7 +1140,6 @@ const s = StyleSheet.create({
   legend: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   tagKind: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: 8, paddingHorizontal: 8, height: 24, borderRadius: 7, backgroundColor: C.peach2 },
-  legendBar: { width: 16, height: 3, borderRadius: 2 },
   fullSubText: { textAlign: "center", color: C.cream, backgroundColor: "rgba(30,15,21,0.72)", paddingHorizontal: 8, borderRadius: 4 },
   pausedBadge: { position: "absolute", left: 8, top: 8, zIndex: 20, height: 26, flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 13, backgroundColor: "rgba(30,15,21,0.8)", paddingHorizontal: 10 },
   controls: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 6, paddingTop: 8 },

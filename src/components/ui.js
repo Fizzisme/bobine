@@ -395,7 +395,7 @@ export const ribbonFg = (variant) => RIBBON[variant][3];
 
 export function Switch({ on, onChange, label }) {
   return (
-    <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => onChange(!on)} style={[s.switch, { backgroundColor: on ? C.terra : "#cdb8a6" }]}>
+    <Pressable accessibilityRole="switch" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={() => onChange(!on)} style={[s.switch, { backgroundColor: on ? C.terra : C.plumMute }]}>
       <View style={[s.knob, { right: on ? 3 : 27 }]} />
     </Pressable>
   );

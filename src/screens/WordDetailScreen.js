@@ -156,7 +156,8 @@ export default function WordDetailScreen({ route }) {
         <View accessibilityLabel={t("Lịch ôn")} style={st.card}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: STAGE_DOT[stageOf(item)] }} />
-            <T f="sansSB" style={{ fontSize: 13, color: STAGE_DOT[stageOf(item)] }}>
+            {/* apricot is too light for text: "Mới" is written in plum, only its dot is apricot */}
+            <T f="sansSB" style={{ fontSize: 13, color: stageOf(item) === "new" ? C.plum : STAGE_DOT[stageOf(item)] }}>
               {t(STAGE_LABEL[stageOf(item)])}
             </T>
           </View>
