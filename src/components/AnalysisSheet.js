@@ -211,9 +211,10 @@ export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceI
   );
 }
 
+// uppercased in JS: iOS textTransform with letterSpacing can leave Vietnamese letters lowercase
 const Label = ({ children, style }) => (
   <T f="sansSB" style={[s.label, style]}>
-    {children}
+    {typeof children === "string" ? children.toUpperCase() : children}
   </T>
 );
 const Empty = ({ children }) => <T style={{ fontSize: 13.5, lineHeight: 19, color: C.plumMute }}>{children}</T>;
@@ -621,7 +622,7 @@ const s = StyleSheet.create({
   card: { borderRadius: 12, backgroundColor: C.peach2, padding: 12 },
   strip: { borderRadius: 4, backgroundColor: C.plum, paddingHorizontal: 3, paddingVertical: 11 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 5 },
-  label: { fontSize: 11.5, letterSpacing: 0.4, color: C.plumMute, textTransform: "uppercase", marginBottom: 4 },
+  label: { fontSize: 11.5, letterSpacing: 0.4, color: C.plumMute, marginBottom: 4 },
   table: { borderRadius: 12, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.paper, paddingHorizontal: 12 },
   tr: { flexDirection: "row", gap: 10, paddingVertical: 9 },
   th: { width: 92, fontSize: 12.5, lineHeight: 18, color: C.plumMute },

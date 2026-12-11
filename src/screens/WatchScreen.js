@@ -472,7 +472,7 @@ function Watch({ video, startParam }) {
         {menu === "root" ? (
           <>
             <T f="sansSB" style={s.menuHead}>
-              {t("Cài đặt video")}
+              {t("Cài đặt video").toUpperCase()}
             </T>
             {[
               { id: "speed", icon: Gauge, label: t("Tốc độ phát"), value: `${speed}×` },
@@ -1177,7 +1177,7 @@ const s = StyleSheet.create({
   ctrlBtn: { width: 30, height: 30, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   strip: { height: 19, backgroundColor: C.plum },
   menu: { position: "absolute", zIndex: 31, width: MENU_W, borderRadius: 12, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, padding: 6, ...shadowFloat, elevation: 31 },
-  menuHead: { fontSize: 12, letterSpacing: 0.4, color: C.plumMute, textTransform: "uppercase", paddingHorizontal: 10, paddingTop: 4, paddingBottom: 4 },
+  menuHead: { fontSize: 12, letterSpacing: 0.4, color: C.plumMute, paddingHorizontal: 10, paddingTop: 4, paddingBottom: 4 },
   menuSource: { marginTop: 4, borderTopWidth: 1, borderTopColor: C.line, borderRadius: 0 },
   menuBack: { borderBottomWidth: 1, borderBottomColor: C.line, borderRadius: 0, marginBottom: 4 },
   menuItem: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 8, paddingHorizontal: 10 },

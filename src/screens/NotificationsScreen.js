@@ -151,8 +151,8 @@ function Notice({ n }) {
       )}
 
       <View style={{ flex: 1, minWidth: 0 }}>
-        <T f="sansSB" style={{ fontSize: 12, letterSpacing: 0.4, color: n.read ? C.plumMute : C.terra, textTransform: "uppercase" }}>
-          {review ? t("Ôn từ vựng") : t("Có thể bạn sẽ thích")}
+        <T f="sansSB" style={{ fontSize: 12, letterSpacing: 0.4, color: n.read ? C.plumMute : C.terra }}>
+          {(review ? t("Ôn từ vựng") : t("Có thể bạn sẽ thích")).toUpperCase()}
         </T>
         <T f="dispSB" numberOfLines={2} style={{ marginTop: 2, paddingRight: 14, fontSize: 18, lineHeight: 22, color: n.read ? C.plum2 : C.plum }}>
           {title}

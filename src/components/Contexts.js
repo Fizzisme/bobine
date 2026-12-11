@@ -136,7 +136,7 @@ export default function Contexts({ item, onMakeMain }) {
       {mine.length > 0 && (
         <>
           <T f="sansSB" style={s.sub}>
-            {t("Ngữ cảnh đã lưu")}
+            {t("Ngữ cảnh đã lưu").toUpperCase()}
           </T>
           <View style={s.card}>{mine.map(row)}</View>
         </>
@@ -145,7 +145,7 @@ export default function Contexts({ item, onMakeMain }) {
       {ideas.length > 0 ? (
         <>
           <T f="sansSB" style={s.sub}>
-            {t("Gợi ý")}
+            {t("Gợi ý").toUpperCase()}
           </T>
           <View style={[s.card, { borderStyle: "dashed" }]}>{ideas.map(row)}</View>
         </>
@@ -172,7 +172,7 @@ function Glow({ onEnd }) {
 
 const s = StyleSheet.create({
   card: { borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12, overflow: "hidden" },
-  sub: { marginTop: 2, marginBottom: -2, fontSize: 12.5, letterSpacing: 0.6, textTransform: "uppercase", color: C.plumMute },
+  sub: { marginTop: 2, marginBottom: -2, fontSize: 12.5, letterSpacing: 0.6, color: C.plumMute },
   row: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 12 },
   rowMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10 },
   act: { width: 36, height: 36, borderRadius: 10, borderWidth: 1.5, borderColor: C.terra, alignItems: "center", justifyContent: "center" },

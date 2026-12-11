@@ -69,7 +69,7 @@ export default function ScriptWheel({ lines, cur, showVi, onSeek, onClose, width
     <View style={[s.panel, { width, height }]}>
       <View style={[s.head, { height: HEAD }]}>
         <T f="dispSB" style={s.title}>
-          {t("Script")}
+          {t("Script").toUpperCase()}
         </T>
         <T f="sansM" style={s.count}>
           {playingRow + 1}/{lines.length}
@@ -151,7 +151,7 @@ export default function ScriptWheel({ lines, cur, showVi, onSeek, onClose, width
 const s = StyleSheet.create({
   panel: { backgroundColor: "rgba(30,15,21,0.86)", borderLeftWidth: 1.5, borderLeftColor: C.plum },
   head: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14 },
-  title: { fontSize: 16, color: C.cream, letterSpacing: 1, textTransform: "uppercase" },
+  title: { fontSize: 16, color: C.cream, letterSpacing: 1 }, // text uppercased in JS (iOS textTransform + letterSpacing)
   count: { fontSize: 12, color: "rgba(254,242,226,0.55)" },
   iconBtn: { width: 30, height: 30, borderRadius: 7, alignItems: "center", justifyContent: "center" },
   row: { marginHorizontal: 8, flexDirection: "row", alignItems: "center", borderRadius: 10, paddingVertical: 6, paddingRight: 22 },

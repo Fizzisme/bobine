@@ -101,8 +101,8 @@ export default function FlashcardsScreen() {
           </T>
         )}
 
-        <T f="sansSB" style={{ marginTop: 10, marginBottom: -4, fontSize: 12.5, letterSpacing: 0.6, textTransform: "uppercase", color: C.plumMute }}>
-          {t("Chọn cách ôn")}
+        <T f="sansSB" style={{ marginTop: 10, marginBottom: -4, fontSize: 12.5, letterSpacing: 0.6, color: C.plumMute }}>
+          {t("Chọn cách ôn").toUpperCase()}
         </T>
         <View style={{ marginTop: 6, gap: 10 }} accessibilityRole="radiogroup" accessibilityLabel={t("Chế độ ôn tập")}>
           {modeRows.map((row, r) => (

@@ -96,8 +96,8 @@ function Celebration({ n, onClose }) {
     <Animated.View onStartShouldSetResponder={() => true} onResponderRelease={onClose} accessibilityViewIsModal accessibilityRole="alert" accessibilityLabel={t("Chuỗi {n} ngày liên tiếp", { n })} style={[s.root, { opacity: enter, paddingTop: insets.top, paddingBottom: insets.bottom + 20 }]}>
       <Perf />
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 24 }}>
-        <T f="dispSB" style={{ fontSize: 15, letterSpacing: 1.2, color: C.plum2, textTransform: "uppercase" }}>
-          {t("Điểm danh hôm nay")}
+        <T f="dispSB" style={{ fontSize: 15, letterSpacing: 1.2, color: C.plum2 }}>
+          {t("Điểm danh hôm nay").toUpperCase()}
         </T>
 
         {/* mascot + sparks */}
@@ -182,8 +182,8 @@ function Celebration({ n, onClose }) {
                             <T f="dispB" style={{ fontSize: stamp * 0.33, lineHeight: stamp * 0.42, color: C.terra }}>
                               +1
                             </T>
-                            <T f="dispSB" style={{ marginTop: -6, fontSize: 9, lineHeight: 13, letterSpacing: 0.6, color: C.terra, textTransform: "uppercase" }}>
-                              {t("Hôm nay")}
+                            <T f="dispSB" style={{ marginTop: -6, fontSize: 9, lineHeight: 13, letterSpacing: 0.6, color: C.terra }}>
+                              {t("Hôm nay").toUpperCase()}
                             </T>
                           </View>
                         </Animated.View>
