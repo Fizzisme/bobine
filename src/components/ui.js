@@ -1,5 +1,5 @@
 import { Children, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { ChevronLeft, Volume2, X } from "lucide-react-native";
 import { C, F, IMG, RATIO } from "../theme";
@@ -34,12 +34,15 @@ const kids = (children, textStyle, f) =>
   );
 
 /* ---------------- press feedback (scale .95 / opacity .85, like the web) ---------------- */
-// anything pressable reads as a button to screen readers unless it says otherwise (radio, tab, switch, link…)
+// anything pressable reads as a button to screen readers unless it says otherwise (radio, tab, switch, link…).
+// Phone only: on the web the "button" role turns the element into a real <button>, and a Press inside another
+// Press (a bookmark inside a subtitle row…) would then nest buttons, which HTML forbids.
+const PRESS_ROLE = Platform.OS === "web" ? undefined : "button";
 export function Press({ style, noFeedback, disabled, accessibilityRole, accessibilityState, ...p }) {
   return (
     <Pressable
       {...p}
-      accessibilityRole={accessibilityRole ?? (p.onPress ? "button" : undefined)}
+      accessibilityRole={accessibilityRole ?? (p.onPress ? PRESS_ROLE : undefined)}
       accessibilityState={disabled ? { ...accessibilityState, disabled: true } : accessibilityState}
       disabled={disabled}
       style={({ pressed }) => [typeof style === "function" ? style({ pressed }) : style, pressed && !noFeedback && !disabled && s.pressed]}

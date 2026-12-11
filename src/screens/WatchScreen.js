@@ -990,7 +990,8 @@ const SubLine = memo(function SubLine({ l, i, on, subIdx, tags, lookWi, activeR,
   const color = on ? C.plum : C.plumMute;
   return (
     <Pressable
-      accessibilityRole="button"
+      // not "button" on the web: the row holds the bookmark button, and <button> cannot nest
+      accessibilityRole={Platform.OS === "web" ? undefined : "button"}
       // a screen reader hears the sentence itself, not just the time it seeks to
       accessibilityLabel={`${showEn || subIdx === 3 ? l.en : ""}${showVi ? ` ${l.vi}` : ""}. ${t("Tua đến {time}", { time: fmtTime(l.t) })}`.trim()}
       onPress={() => act.current.pickLine(l.t, i)}
