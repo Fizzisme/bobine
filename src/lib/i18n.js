@@ -575,6 +575,9 @@ const EN = {
   "trong 30 ngày": "in 30 days",
   "Độ thuộc từ": "How well you know them",
   "Mục tiêu hôm nay: {a}/{b} thẻ": "Today's goal: {a}/{b} cards",
+  "Đang tải video": "Loading video",
+  "Không tải được video": "Couldn't load the video",
+  "Mất kết nối mạng nên chưa tra được từ này.": "You're offline, so this word couldn't be looked up.",
 };
 
 /** Translate a Vietnamese UI string into the current language, filling {placeholders} from `vars`. */

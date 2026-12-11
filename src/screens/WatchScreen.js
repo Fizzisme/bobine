@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Animated, BackHandler, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
-import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, Maximize, Minimize, Pause, Play, ScrollText, Search, Underline, Volume2, X } from "lucide-react-native";
-import { C, F, TAG, shadowFloat } from "../theme";
+import { ActivityIndicator, Animated, BackHandler, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
+import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, Maximize, Minimize, Pause, Play, RotateCcw, ScrollText, Search, Underline, Volume2, X } from "lucide-react-native";
+import { C, F, IMG, RATIO, TAG, shadowFloat } from "../theme";
 import { Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import YTPlayer from "../components/YTPlayer";
 import ScriptWheel from "../components/ScriptWheel";
@@ -74,6 +74,9 @@ function Watch({ video, startParam }) {
   };
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+  const [vidErr, setVidErr] = useState(false); // the player failed (offline, video removed…): offer "Thử lại"
+  const [attempt, setAttempt] = useState(0); // bumped by "Thử lại": remounts the player
   const [started, setStarted] = useState(false); // until the first frame plays, our poster hides YouTube's cue screen
   const [ad, setAd] = useState(false); // a YouTube ad is running (it labels itself): its "Skip" button must stay tappable
   const [speed, setSpeed] = useState(1);
@@ -124,6 +127,21 @@ function Watch({ video, startParam }) {
     }, 200);
     return () => clearInterval(poll);
   }, [ready]);
+
+  // no ready signal at all (offline: the player page never loads) counts as an error too
+  useEffect(() => {
+    if (ready || vidErr) return;
+    const h = setTimeout(() => setVidErr(true), 15000);
+    return () => clearTimeout(h);
+  }, [ready, vidErr, attempt]);
+  const retryVideo = () => {
+    setVidErr(false);
+    setReady(false);
+    setBuffering(false);
+    setPlaying(false);
+    setStarted(false);
+    setAttempt((a) => a + 1);
+  };
 
   // remember where the learner stopped
   useEffect(() => {
@@ -226,16 +244,22 @@ function Watch({ video, startParam }) {
   // words missing from the built-in dictionary are looked up online
   const lookKey = look && !look.tag ? normalize(look.text) : "";
   const local = lookKey ? lookup(look.text) : null;
+  const [lookTry, setLookTry] = useState(0); // bumped by "Thử lại" after a network failure
   useEffect(() => {
     if (!lookKey || lookup(lookKey)) return;
     let alive = true;
-    lookupRemote(lookKey).then((entry) => alive && setRemote({ key: lookKey, entry }));
+    setRemote(null);
+    lookupRemote(lookKey).then(
+      (entry) => alive && setRemote({ key: lookKey, entry }),
+      () => alive && setRemote({ key: lookKey, entry: null, offline: true }),
+    );
     return () => {
       alive = false;
     };
-  }, [lookKey]);
-  // undefined = still loading, null = not found
+  }, [lookKey, lookTry]);
+  // undefined = still loading, null = not found (or the network failed: lookOffline)
   const entry = local ?? (remote?.key === lookKey ? remote.entry : undefined);
+  const lookOffline = !local && remote?.key === lookKey && !!remote.offline;
 
   // `ln`: the subtitle line the item comes from. A tapped word or phrase must keep ITS line (look.li), not the line
   // the video happens to be on: otherwise the notebook and the flashcard clip show the wrong sentence.
@@ -560,6 +584,16 @@ function Watch({ video, startParam }) {
               </T>
               {entry === undefined ? (
                 <Skeleton label={t("Đang tra từ…")} />
+              ) : lookOffline ? (
+                <View accessibilityRole="alert">
+                  <T style={{ marginTop: 8, fontSize: 14, lineHeight: 19, color: C.plumMute }}>{t("Mất kết nối mạng nên chưa tra được từ này.")}</T>
+                  <Press onPress={() => setLookTry((n) => n + 1)} style={[s.saveWord, { flexDirection: "row", gap: 6, backgroundColor: C.terra }]}>
+                    <RotateCcw size={16} color={C.cream} />
+                    <T f="dispSB" style={{ fontSize: 17, textTransform: "uppercase", color: C.cream }}>
+                      {t("Thử lại")}
+                    </T>
+                  </Press>
+                </View>
               ) : (
                 <T style={{ marginTop: 8, fontSize: 14, color: C.plumMute }}>{t("Chưa tìm thấy nghĩa của từ này.")}</T>
               )}
@@ -626,26 +660,52 @@ function Watch({ video, startParam }) {
         <View style={[s.vid, { width: vidW, height: vidH }, full && { marginTop: (stageH - barH - vidH) / 2 }, full && (scriptOn ? { marginLeft: (web ? 0 : insets.left) + (stageW - panelW - vidW) / 2 } : { alignSelf: "center" })]}>
           <Image source={{ uri: video.img }} style={StyleSheet.absoluteFill} resizeMode="cover" />
           <YTPlayer
+            key={attempt}
             ref={playerRef}
             videoId={video.id}
             start={startT}
             width={vidW}
             height={vidH}
-            onReady={() => setReady(true)}
+            onReady={() => {
+              setReady(true);
+              setVidErr(false); // a slow start that beat the timeout after all
+            }}
             onPlaying={(p) => {
               setPlaying(p);
               if (p) setStarted(true);
             }}
             onAd={setAd}
+            onBuffering={setBuffering}
+            onError={() => setVidErr(true)}
           />
           {!started && !ad && <Image source={{ uri: video.img }} style={[StyleSheet.absoluteFill, { zIndex: 5, elevation: 5 }]} resizeMode="cover" />}
           <Pressable pointerEvents={ad ? "none" : "auto"} onPress={togglePlay} disabled={!ready} accessibilityLabel={playing ? t("Tạm dừng") : t("Phát")} style={[StyleSheet.absoluteFill, s.shield, !playing && !ad && { backgroundColor: "rgba(30,15,21,0.35)" }]}>
-            {!playing && !ad && (
-              <View style={s.bigPlay}>
-                <Play size={26} color={C.cream} fill={C.cream} />
-              </View>
+            {!ad && !vidErr && (!ready || (buffering && playing)) ? (
+              <ActivityIndicator size="large" color={C.cream} accessibilityLabel={t("Đang tải video")} />
+            ) : (
+              !playing &&
+              !ad &&
+              !vidErr && (
+                <View style={s.bigPlay}>
+                  <Play size={26} color={C.cream} fill={C.cream} />
+                </View>
+              )
             )}
           </Pressable>
+          {vidErr && (
+            <View accessibilityRole="alert" style={[StyleSheet.absoluteFill, s.vidErr]}>
+              <Image source={IMG.mascotPeek} style={{ width: 64, height: 64 / RATIO.mascotPeek }} resizeMode="contain" />
+              <T f="dispSB" style={{ fontSize: 17, color: C.cream, textAlign: "center" }}>
+                {t("Không tải được video")}
+              </T>
+              <Press onPress={retryVideo} style={s.retryBtn}>
+                <RotateCcw size={16} color={C.cream} />
+                <T f="dispSB" style={{ fontSize: 15, color: C.cream }}>
+                  {t("Thử lại")}
+                </T>
+              </Press>
+            </View>
+          )}
           {full && !ad && line && subIdx !== 3 && (
             <View pointerEvents="box-none" style={s.fullSub}>
               {showEn &&
@@ -1014,6 +1074,8 @@ const s = StyleSheet.create({
   // above the WebView on Android too (elevation), so YouTube never receives a touch
   shield: { alignItems: "center", justifyContent: "center", zIndex: 10, elevation: 10 },
   bar: { backgroundColor: C.plum, paddingBottom: 18 },
+  vidErr: { zIndex: 15, elevation: 15, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "rgba(30,15,21,0.82)", padding: 16 },
+  retryBtn: { height: 40, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 12, backgroundColor: C.terra, paddingHorizontal: 16 },
   bigPlay: { width: 56, height: 56, borderRadius: 28, borderWidth: 2.5, borderColor: C.cream, backgroundColor: "rgba(30,15,21,0.35)", alignItems: "center", justifyContent: "center" },
   fullSub: { position: "absolute", left: 24, right: 24, bottom: 14, zIndex: 12, elevation: 12, alignItems: "center", gap: 2 },
   fullSubBox: { backgroundColor: "rgba(30,15,21,0.72)", paddingHorizontal: 10, paddingTop: 2, paddingBottom: 4, borderRadius: 4 },
