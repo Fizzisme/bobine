@@ -403,8 +403,9 @@ function ChunkyBtn({ onPress, disabled, bg, edge, fg, border, h, fontSize, f = "
           <View style={{ borderRadius: 12, backgroundColor: edge, paddingBottom: down ? 1 : depth, marginTop: down ? depth - 1 : 0 }}>
             <View style={[{ height: h, borderRadius: 12, backgroundColor: bg, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }, border && { borderWidth: 1.5, borderColor: C.plum }]}>
               {typeof children === "string" ? (
-                <T f={f} style={{ fontSize, color: fg, textTransform: "uppercase", letterSpacing: 0.4 }}>
-                  {children}
+                // uppercased here, not with textTransform: iOS left "ả" lowercase in "TẠO TÀI KHOẢN" (letterSpacing set)
+                <T f={f} style={{ fontSize, color: fg, letterSpacing: 0.4 }}>
+                  {children.toUpperCase()}
                 </T>
               ) : (
                 children
@@ -620,8 +621,8 @@ function SocialLogin() {
   const btn = (icon, label, color) => (
     <ChunkyBtn style={{ flex: 1 }} bg={C.paper} edge={C.line} border h={compact ? 40 : 50} depth={3}>
       {icon}
-      <T f="sansB" style={{ fontSize: 14, color, textTransform: "uppercase", letterSpacing: 0.4 }}>
-        {label}
+      <T f="sansB" style={{ fontSize: 14, color, letterSpacing: 0.4 }}>
+        {label.toUpperCase()}
       </T>
     </ChunkyBtn>
   );
@@ -703,8 +704,9 @@ function LoginForm({ active }) {
 
   const textBtn = (label, onPress) => (
     <Pressable onPress={onPress} style={{ alignSelf: "center" }}>
-      <T f="sansB" style={{ fontSize: 14, color: C.terra, textTransform: "uppercase", letterSpacing: 0.4 }}>
-        {t(label)}
+      {/* uppercased in JS like ChunkyBtn: iOS textTransform leaves some Vietnamese letters (ẩ in "Quên mật khẩu") lowercase */}
+      <T f="sansB" style={{ fontSize: 14, color: C.terra, letterSpacing: 0.4 }}>
+        {t(label).toUpperCase()}
       </T>
     </Pressable>
   );
