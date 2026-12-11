@@ -592,6 +592,12 @@ const EN = {
   "Đã xoá khỏi lịch sử": "Removed from history",
   "Email chưa đúng định dạng. Ví dụ: ban@gmail.com": "That email doesn't look right. Example: you@gmail.com",
   "Vui lòng nhập mật khẩu.": "Please enter your password.",
+  "‹ Câu trước": "‹ Previous",
+  "Tiếp": "Next",
+  "Xem kết quả": "See result",
+  "Lưu": "Save",
+  "Mỗi ngày ôn bao nhiêu thẻ?": "How many cards a day?",
+  "Bạn có thể đổi lại trong Cài đặt": "You can change this in Settings",
   "Bạn đã bỏ qua cả {n} thẻ. Lịch ôn của chúng giữ nguyên.": "You skipped all {n} cards. Their schedule stays the same.",
 };
 

@@ -79,7 +79,7 @@ export default function ProfileScreen() {
             <View style={{ borderRadius: 8, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 10, paddingVertical: 4 }}>
               <T f="sansSB">{t("Trình độ {level}", { level })}</T>
             </View>
-            <Press onPress={() => go("/start")} style={{ paddingVertical: 8 }}>
+            <Press onPress={() => go("/start?only=level")} style={{ paddingVertical: 8 }}>
               <T f="sansSB" style={{ color: C.terra }}>
                 {t("Đổi trình độ")}
               </T>

@@ -30,7 +30,8 @@ export function resolve(href) {
   if (path === "/settings") return { name: "Settings" };
   if (path === "/notifications") return { name: "Notifications" };
   if (path === "/history") return { name: "History" };
-  if (path === "/start") return { name: "Start" };
+  // /start?only=level: just the level step (Cá nhân → Đổi trình độ), then back to where it was opened from
+  if (path === "/start") return { name: "Start", params: { only: q.only } };
   if (path === "/welcome" || path === "/login" || path === "/register") return { name: "Auth", params: { mode: path.slice(1) } };
   return tab("HomeTab");
 }
