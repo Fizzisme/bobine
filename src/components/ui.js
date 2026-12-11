@@ -1,7 +1,8 @@
 import { Children, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import Svg, { Circle, Path } from "react-native-svg";
-import { ChevronLeft, CircleHelp, Volume2, X } from "lucide-react-native";
+import Svg, { Circle, Path, SvgXml } from "react-native-svg";
+import { ChevronLeft, Volume2 } from "lucide-react-native";
+import { NAV_ICON } from "./icons";
 import { C, F, IMG, RATIO } from "../theme";
 import { speak } from "../lib/speech";
 import { useStore } from "../lib/store";
@@ -158,14 +159,46 @@ export function BackBtn({ onPress }) {
 
 /**
  * "?" in the header of every tab: opens Hướng dẫn at that tab's section (`section`: home · video · notebook ·
- * flashcards · profile). Same round 40 button as the other header icons.
+ * flashcards · profile). Drawn like the bell next to it at rest: ink outline (2.3) on a cream body, no orange,
+ * 32 in the same 40 box, squeezing while pressed. Next to the bell, put both in <HeaderIcons> so the gap matches.
  */
 export function HelpBtn({ section }) {
   const go = useGo();
+  const press = useRef(new Animated.Value(1)).current;
+  const squeeze = (v) => Animated.timing(press, { toValue: v, duration: 100, useNativeDriver: true }).start();
   return (
-    <IconBtn accessibilityLabel={t("Hướng dẫn sử dụng")} onPress={() => go(section ? `/guide?s=${section}` : "/guide")}>
-      <CircleHelp size={24} color={C.plum} />
-    </IconBtn>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("Hướng dẫn sử dụng")}
+      onPress={() => go(section ? `/guide?s=${section}` : "/guide")}
+      onPressIn={() => squeeze(0.72)}
+      onPressOut={() => squeeze(1)}
+      style={s.iconBtn}
+    >
+      <Animated.View style={{ transform: [{ scale: press }] }}>
+        <Svg width={32} height={32} viewBox="0 0 32 32">
+          <Circle cx={16} cy={16} r={12.4} fill="#ffebd3" stroke="#390c21" strokeWidth={2.3} />
+          <Path d="M12.5 12.8c0-2.3 1.6-3.9 3.7-3.9 2.2 0 3.8 1.4 3.8 3.4 0 2.7-3.7 3-3.7 6" fill="none" stroke="#390c21" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" />
+          <Circle cx={16.3} cy={22.6} r={1.7} fill="#390c21" />
+        </Svg>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** "?" + bell (or the guest's "Đăng nhập" chip) side by side in a header, a small fixed gap apart. */
+export const HeaderIcons = ({ children }) => <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>{children}</View>;
+
+/**
+ * Every close / clear "✕" in the app: a plum disc with the hand-drawn cross (cream with an orange shadow), the same
+ * as the close button of the login sheet. `size` = the disc (22 in a search field, 28 on cards, 40 on sheets).
+ * Not for the "wrong answer" ✗ marks of the quizzes: those are marks, not buttons.
+ */
+export function CloseBtn({ size = 40, style, accessibilityLabel, ...p }) {
+  return (
+    <Press accessibilityLabel={accessibilityLabel ?? t("Đóng")} {...p} style={[{ width: size, height: size, borderRadius: size / 2, backgroundColor: C.plum, alignItems: "center", justifyContent: "center" }, style]}>
+      <SvgXml xml={NAV_ICON.close.on} width={Math.round(size * 0.62)} height={Math.round(size * 0.62)} />
+    </Press>
   );
 }
 
@@ -489,9 +522,7 @@ export function SearchField({ value, onChange, placeholder, icon, style }) {
       />
       {/* clear the query in one tap */}
       {!!value && (
-        <Press accessibilityLabel={t("Xoá tìm kiếm")} onPress={() => onChange("")} hitSlop={10} style={s.clear}>
-          <X size={14} color={C.cream} strokeWidth={2.5} />
-        </Press>
+        <CloseBtn size={22} accessibilityLabel={t("Xoá tìm kiếm")} onPress={() => onChange("")} hitSlop={11} />
       )}
     </View>
   );
@@ -541,7 +572,6 @@ const s = StyleSheet.create({
   knob: { position: "absolute", top: 3, width: 24, height: 24, borderRadius: 12, backgroundColor: C.paper },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
   filter: { minHeight: 36, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 18, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14 },
-  clear: { width: 22, height: 22, borderRadius: 11, backgroundColor: C.plumMute, alignItems: "center", justifyContent: "center" },
   search: { height: 46, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14 },
   input: { flex: 1, minWidth: 0, fontSize: 15, color: C.plum, fontFamily: F.sans, paddingVertical: 0, outlineStyle: "none" },
 });

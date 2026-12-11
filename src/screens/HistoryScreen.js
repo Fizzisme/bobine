@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import { Bookmark, X } from "lucide-react-native";
+import { Bookmark } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { BackBtn, Body, Btn, Dur, Header, Holes, Pop, Press, T, clamp, useVW } from "../components/ui";
+import { BackBtn, Body, Btn, CloseBtn, Dur, Header, Holes, Pop, Press, T, clamp, useVW } from "../components/ui";
 import { VIDEOS } from "../lib/data";
 import { fmtTime, useStore } from "../lib/store";
 import { useBack, useGo } from "../lib/nav";
@@ -177,12 +177,10 @@ function Row({ x, rank, max, meta, pct: p }) {
         )}
       </View>
       {rank === undefined && (
-        <Press accessibilityLabel={t("Xoá khỏi lịch sử")} onPress={() => {
+        <CloseBtn size={26} accessibilityLabel={t("Xoá khỏi lịch sử")} onPress={() => {
             forgetWatched(v.id);
             showToast(t("Đã xoá khỏi lịch sử"), () => rememberWatched(v.id, x.at));
-          }} hitSlop={8} style={s.forget}>
-          <X size={16} color={C.plumMute} />
-        </Press>
+          }} hitSlop={9} style={s.forget} />
       )}
     </Press>
   );
@@ -199,5 +197,5 @@ const s = StyleSheet.create({
   fill: { height: "100%", backgroundColor: C.terra },
   words: { height: 22, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 7, borderRadius: 5, backgroundColor: C.peach2 },
   bar: { marginTop: 2, height: 6, borderRadius: 3, backgroundColor: C.cream2, overflow: "hidden" },
-  forget: { alignSelf: "flex-start", width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
+  forget: { alignSelf: "flex-start" },
 });

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, PanResponder, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { Bookmark, Clapperboard, Lightbulb, Play, Volume2, X } from "lucide-react-native";
 import { C, ROLE, ROLE_INK, TAG, shadowSheet } from "../theme";
-import { Holes, Pop, Press, Ribbon, T } from "./ui";
+import { CloseBtn, Holes, Pop, Press, Ribbon, T } from "./ui";
 import { IntonationGuide } from "./Intonation";
 import { PARTS, WORD_CLASSES, analyze, partsOf } from "../lib/analysis";
 import { speak } from "../lib/speech";
@@ -127,9 +127,7 @@ export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceI
           {t("PHÂN TÍCH CÂU")}
         </T>
         {/* a visible way out besides the drag (screen readers, mouse) — slides down like the drag does */}
-        <Press accessibilityRole="button" accessibilityLabel={t("Đóng")} onPress={() => away()} hitSlop={4} style={s.close}>
-          <X size={20} color={C.plum} />
-        </Press>
+        <CloseBtn onPress={() => away()} hitSlop={4} />
       </View>
 
       {/* the sentence, each chunk underlined in its part's color, with the translation */}
@@ -618,7 +616,6 @@ const s = StyleSheet.create({
     ...shadowSheet,
   },
   handle: { alignSelf: "center", height: 5, width: 44, borderRadius: 3, backgroundColor: C.plumMute, marginVertical: 2 },
-  close: { width: 40, height: 40, borderRadius: 20, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
   card: { borderRadius: 12, backgroundColor: C.peach2, padding: 12 },
   strip: { borderRadius: 4, backgroundColor: C.plum, paddingHorizontal: 3, paddingVertical: 11 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingVertical: 5 },

@@ -1,8 +1,8 @@
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ActivityIndicator, Animated, BackHandler, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
-import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, ExternalLink, Maximize, Minimize, Pause, Play, RotateCcw, ScrollText, Search, Underline, Volume2, X } from "lucide-react-native";
+import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, ExternalLink, Maximize, Minimize, Pause, Play, RotateCcw, ScrollText, Search, Underline, Volume2 } from "lucide-react-native";
 import { C, F, IMG, RATIO, TAG, shadowFloat } from "../theme";
-import { BackBtn, Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
+import { BackBtn, CloseBtn, Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import YTPlayer from "../components/YTPlayer";
 import ScriptWheel from "../components/ScriptWheel";
 import AnalysisSheet from "../components/AnalysisSheet";
@@ -547,9 +547,7 @@ function Watch({ video, startParam }) {
         )}
         {(!look.tag || phraseW != null) && (
         <Pop k={`${look.li}-${look.wi}`} accessibilityLabel={t("Nghĩa của {text}", { text: look.text })} style={[s.pop, { width: popGeo.w, left: popGeo.left, ...look.pos }, full && { zIndex: 41, elevation: 41 }]}>
-          <Press accessibilityLabel={t("Đóng")} onPress={closeLook} hitSlop={8} style={s.popClose}>
-            <X size={15} color={C.plum} />
-          </Press>
+          <CloseBtn size={28} onPress={closeLook} hitSlop={8} style={s.popClose} />
           <View style={[s.arrow, "top" in look.pos ? { top: -9, borderLeftWidth: 1.5, borderTopWidth: 1.5 } : { bottom: -9, borderRightWidth: 1.5, borderBottomWidth: 1.5 }, { left: popGeo.arrowX - 7 }]} />
           {look.tag ? (
             <>
@@ -829,9 +827,7 @@ function Watch({ video, startParam }) {
                 style={{ flex: 1, minWidth: 0, fontSize: 14, fontFamily: F.sans, color: C.plum, paddingVertical: 0, ...(Platform.OS === "web" ? { outlineStyle: "none" } : null) }}
               />
               {!!query && (
-                <Press accessibilityLabel={t("Xoá tìm kiếm")} onPress={() => setQuery("")} hitSlop={10} style={s.clearQ}>
-                  <X size={14} color={C.cream} strokeWidth={2.5} />
-                </Press>
+                <CloseBtn size={22} accessibilityLabel={t("Xoá tìm kiếm")} onPress={() => setQuery("")} hitSlop={11} />
               )}
             </View>
           )}
@@ -854,9 +850,7 @@ function Watch({ video, startParam }) {
                 <T f="sansSB" style={{ flex: 1, fontSize: 14, lineHeight: 19 }}>
                   {t("Chạm vào từ để xem nghĩa nhé!")}
                 </T>
-                <Press accessibilityLabel={t("Đã hiểu")} onPress={() => markTip("watch-tap")} hitSlop={10} style={s.tipClose}>
-                  <X size={14} color={C.plum} />
-                </Press>
+                <CloseBtn size={28} accessibilityLabel={t("Đã hiểu")} onPress={() => markTip("watch-tap")} hitSlop={10} />
               </View>
             </Pop>
           )}
@@ -1161,7 +1155,6 @@ const s = StyleSheet.create({
   bar: { backgroundColor: C.plum, paddingBottom: 18 },
   tip: { flexDirection: "row", alignItems: "center", gap: 6 },
   tipBubble: { flex: 1, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 16, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.peach2, paddingVertical: 8, paddingLeft: 12, paddingRight: 8 },
-  tipClose: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
   vidErr: { zIndex: 15, elevation: 15, alignItems: "center", justifyContent: "center", gap: 8, backgroundColor: "rgba(30,15,21,0.82)", padding: 16 },
   retryBtn: { height: 40, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 12, backgroundColor: C.terra, paddingHorizontal: 16 },
   bigPlay: { width: 56, height: 56, borderRadius: 28, borderWidth: 2.5, borderColor: C.cream, backgroundColor: "rgba(30,15,21,0.35)", alignItems: "center", justifyContent: "center" },
@@ -1183,10 +1176,9 @@ const s = StyleSheet.create({
   menuItem: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 8, paddingHorizontal: 10 },
   searchBox: { height: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12 },
   line: { flexDirection: "row", gap: 8, borderRadius: 10, paddingVertical: 9, paddingLeft: 8, paddingRight: 12 },
-  clearQ: { width: 22, height: 22, borderRadius: 11, backgroundColor: C.plumMute, alignItems: "center", justifyContent: "center" },
   lineSave: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
   saveBtn: { height: 50, width: 52, alignItems: "center", justifyContent: "center", borderRadius: 10, borderWidth: 1.5, borderColor: C.plum },
-  popClose: { position: "absolute", top: -12, right: -12, zIndex: 2, width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
+  popClose: { position: "absolute", top: -12, right: -12, zIndex: 2 },
   pop: { position: "absolute", zIndex: 8, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, padding: 12, ...shadowFloat },
   arrow: { position: "absolute", width: 15, height: 15, transform: [{ rotate: "45deg" }], borderColor: C.plum, backgroundColor: C.paper },
   speakSm: { height: 30, width: 34, alignItems: "center", justifyContent: "center", borderRadius: 7, backgroundColor: C.terra },

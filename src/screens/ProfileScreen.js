@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { X } from "lucide-react-native";
 import { SvgXml } from "react-native-svg";
 import { PROFILE_ICON } from "../components/icons";
 import { C, IMG } from "../theme";
-import { Header, HelpBtn, Press, T } from "../components/ui";
+import { CloseBtn, Header, HelpBtn, Press, T } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
 import ProgressStats from "../components/ProgressStats";
 import { useStore } from "../lib/store";
@@ -30,9 +29,7 @@ function PhotoViewer({ source, onClose }) {
             </Pressable>
           </ScrollView>
         )}
-        <Pressable accessibilityLabel={t("Đóng ảnh")} onPress={onClose} hitSlop={10} style={{ position: "absolute", top: insets.top + 8, left: 16, width: 40, height: 40, borderRadius: 20, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}>
-          <X size={22} color={C.cream} />
-        </Pressable>
+        <CloseBtn accessibilityLabel={t("Đóng ảnh")} onPress={onClose} hitSlop={10} style={{ position: "absolute", top: insets.top + 8, left: 16, borderWidth: 1.5, borderColor: "rgba(254,242,226,0.55)" }} />
       </View>
     </Modal>
   );

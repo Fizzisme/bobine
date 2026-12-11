@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, StyleSheet, View } from "react-native";
-import { LocateFixed, Play, X } from "lucide-react-native";
+import { LocateFixed, Play } from "lucide-react-native";
 import { C } from "../theme";
-import { Press, T } from "./ui";
+import { CloseBtn, Press, T } from "./ui";
 import { fmtTime } from "../lib/store";
 import { t } from "../lib/i18n";
 
@@ -75,9 +75,7 @@ export default function ScriptWheel({ lines, cur, showVi, onSeek, onClose, width
           {playingRow + 1}/{lines.length}
         </T>
         <View style={{ flex: 1 }} />
-        <Press accessibilityLabel={t("Đóng script")} onPress={onClose} hitSlop={8} style={s.iconBtn}>
-          <X size={18} color={C.cream} />
-        </Press>
+        <CloseBtn size={30} accessibilityLabel={t("Đóng script")} onPress={onClose} hitSlop={8} style={{ borderWidth: 1.5, borderColor: "rgba(254,242,226,0.55)" }} />
       </View>
 
       <View style={{ height: wheelH }}>
