@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { History, MessagesSquare, Search } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Dur, Header, Holes, NotifBell, Press, SearchField, T } from "../components/ui";
+import { Body, Dur, FilterChip, Header, Holes, NotifBell, Press, SearchField, T } from "../components/ui";
 import { TOPIC_ICON } from "../components/icons";
 import { TOPICS, VIDEOS, normalize } from "../lib/data";
 import { fmtTime, useStore } from "../lib/store";
@@ -52,23 +52,10 @@ export default function ExploreScreen({ route }) {
           </Press>
         </View>
         <SearchField value={q} onChange={setQ} placeholder={t("Tìm video, chủ đề, từ vựng…")} icon={<Search size={18} color={C.plumMute} />} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-          {FILTERS.map((f) => {
-            const on = topic === f;
-            return (
-              <Press
-                key={f}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: on }}
-                onPress={() => setTopic(f)}
-                style={{ height: 38, justifyContent: "center", borderRadius: 10, borderWidth: 1.5, paddingHorizontal: 16, borderColor: on ? C.terra : C.plum, backgroundColor: on ? C.terra : C.paper }}
-              >
-                <T f="sansM" style={{ color: on ? C.cream : C.plum }}>
-                  {t(f)}
-                </T>
-              </Press>
-            );
-          })}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={t("Chủ đề")} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+          {FILTERS.map((f) => (
+            <FilterChip key={f} label={t(f)} on={topic === f} onPress={() => setTopic(f)} />
+          ))}
         </ScrollView>
 
         {list.length ? (

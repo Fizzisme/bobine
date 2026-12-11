@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import { Image, ScrollView, View } from "react-native";
 import { Bookmark, Search } from "lucide-react-native";
 import { C, IMG, RATIO } from "../theme";
-import { Body, Btn, Film, Header, Holes, Press, SearchField, T, TChip, clamp, useVW } from "../components/ui";
+import { Body, Btn, FilterChip, Film, Header, Holes, Press, SearchField, T, TChip, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
 import { POS_FILTERS, normalize, posOf } from "../lib/data";
 import { useStore } from "../lib/store";
@@ -79,19 +79,9 @@ export default function NotebookScreen() {
         {posCounts.length > 0 && (
           // flexGrow 0: a ScrollView grows by default and would push the list to the bottom of the page
           <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={t("Lọc theo loại từ")} style={{ flexGrow: 0, marginHorizontal: -16, marginTop: -4 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-            {[["all", inTab.length], ...posCounts].map(([p, n]) => {
-              const on = pos === p;
-              return (
-                <Press key={p} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setPos(p)} style={[s.posChip, on && { backgroundColor: C.plum }]}>
-                  <T f="sansSB" style={{ fontSize: 13.5, color: on ? C.cream : C.plum }}>
-                    {p === "all" ? t("Tất cả") : t(p)}
-                  </T>
-                  <T f="sansSB" style={{ fontSize: 12, color: on ? C.peach : C.plumMute }}>
-                    {n}
-                  </T>
-                </Press>
-              );
-            })}
+            {[["all", inTab.length], ...posCounts].map(([p, n]) => (
+              <FilterChip key={p} label={p === "all" ? t("Tất cả") : t(p)} count={n} on={pos === p} onPress={() => setPos(p)} />
+            ))}
           </ScrollView>
         )}
 
@@ -141,5 +131,4 @@ export default function NotebookScreen() {
 }
 
 const s = StyleSheet.create({
-  posChip: { height: 32, flexDirection: "row", alignItems: "center", gap: 6, borderRadius: 16, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14 },
 });
