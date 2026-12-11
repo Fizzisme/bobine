@@ -239,7 +239,7 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 - **Card chuẩn:** `{ borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, padding: 16 }`.
 - **Option chọn được (radio/card):** h 50–58, radius 12–14; tắt = viền plum 1.5 + paper; bật = viền terra 2–2.5 + peach2; kèm `accessibilityRole="radio"` + `accessibilityState={{ checked }}`.
 - **Segmented control:** khung viền plum radius 10 padding 3, thanh trượt `C.peach` radius 8 (AuthScreen).
-- **Nhóm list (Cá nhân/Cài đặt):** card viền plum, mỗi dòng ≥56 có icon + label, chia bằng `1px C.line`.
+- **Nhóm list (Cá nhân/Cài đặt):** card viền plum, mỗi dòng ≥56 có icon + label, chia bằng `1px C.line`. Ở Cá nhân, icon là bộ vẽ tay `PROFILE_ICON` (icons.js) cỡ 26: Thời gian học (máy quay), Từ đã lưu (bookmark), Video đã xem (đồng hồ quay lại), Chuỗi ngày học (ngọn lửa), Cài đặt học tập (bánh răng), Hướng dẫn sử dụng (dấu ?), Đăng xuất (cửa + mũi tên); dòng mở trang khác có "›" vẽ tay cỡ 18 (`PROFILE_ICON.chevron`).
 - **Progress bar:** track `C.line` h6 radius 3, fill `C.terra` (onboarding: h12 radius 6).
 - **Ticket CTA:** khối terra có khấc, số lớn dispB kem, label UPPERCASE, phần CTA ngăn bằng đường đứt nét kem 50%.
 - **Link "Xem tất cả":** sansSB 14 terra + `ChevronRight` 16 terra.

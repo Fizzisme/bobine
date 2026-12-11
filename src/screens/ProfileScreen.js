@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Bookmark, ChevronRight, CircleHelp, Clapperboard, Flame, History, LogOut, Settings, X } from "lucide-react-native";
+import { X } from "lucide-react-native";
+import { SvgXml } from "react-native-svg";
+import { PROFILE_ICON } from "../components/icons";
 import { C, IMG } from "../theme";
 import { Header, HelpBtn, Press, T } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
@@ -45,10 +47,10 @@ export default function ProfileScreen() {
   if (!user) return <LoginPrompt guide="profile" title={t("Hồ sơ của bạn")} body={t("Đăng nhập để theo dõi tiến độ học, chuỗi ngày và từ đã lưu.")} />;
 
   const rows = [
-    { Icon: Clapperboard, label: t("Thời gian học"), value: t("3 giờ 40 phút") },
-    { Icon: Bookmark, label: t("Từ đã lưu"), value: t("{n} từ", { n: baseSaved + saved.length }), href: "/notebook" },
-    { Icon: History, label: t("Video đã xem"), value: t("{n} video", { n: Object.keys(watched).length }), href: "/history" },
-    { Icon: Flame, label: t("Chuỗi ngày học"), value: t("{n} ngày", { n: streak.count }), flame: true },
+    { icon: "time", label: t("Thời gian học"), value: t("3 giờ 40 phút") },
+    { icon: "saved", label: t("Từ đã lưu"), value: t("{n} từ", { n: baseSaved + saved.length }), href: "/notebook" },
+    { icon: "watched", label: t("Video đã xem"), value: t("{n} video", { n: Object.keys(watched).length }), href: "/history" },
+    { icon: "streak", label: t("Chuỗi ngày học"), value: t("{n} ngày", { n: streak.count }) },
   ];
 
   return (
@@ -91,17 +93,17 @@ export default function ProfileScreen() {
         <ProgressStats />
 
         <View style={s.group}>
-          {rows.map(({ Icon, label, value, href, flame }, i) => {
+          {rows.map(({ icon, label, value, href }, i) => {
             const inner = (
               <>
-                <Icon size={20} color={flame ? C.terra : C.plum} fill={flame ? C.terra : "none"} />
+                <RowIcon name={icon} />
                 <T f="sansM" style={{ flex: 1 }}>
                   {label}
                 </T>
                 <T f="dispSB" style={{ fontSize: 18, color: C.terra }}>
                   {value}
                 </T>
-                {href ? <ChevronRight size={18} color={C.plum} /> : <View style={{ width: 18 }} />}
+                {href ? <Chevron /> : <View style={{ width: 18 }} />}
               </>
             );
             const style = [s.row, i > 0 && s.divider];
@@ -119,18 +121,18 @@ export default function ProfileScreen() {
 
         <View style={s.group}>
           <Press onPress={() => go("/settings")} style={s.row}>
-            <Settings size={20} color={C.plum} />
+            <RowIcon name="settings" />
             <T f="sansM" style={{ flex: 1 }}>
               {t("Cài đặt học tập")}
             </T>
-            <ChevronRight size={18} color={C.plum} />
+            <Chevron />
           </Press>
           <Press onPress={() => go("/guide")} style={[s.row, s.divider]}>
-            <CircleHelp size={20} color={C.plum} />
+            <RowIcon name="guide" />
             <T f="sansM" style={{ flex: 1 }}>
               {t("Hướng dẫn sử dụng")}
             </T>
-            <ChevronRight size={18} color={C.plum} />
+            <Chevron />
           </Press>
           <Press
             onPress={() => {
@@ -139,7 +141,7 @@ export default function ProfileScreen() {
             }}
             style={[s.row, s.divider]}
           >
-            <LogOut size={20} color={C.terra} />
+            <RowIcon name="logout" />
             <T f="sansM" style={{ flex: 1, color: C.terra }}>
               {t("Đăng xuất")}
             </T>
@@ -149,6 +151,10 @@ export default function ProfileScreen() {
     </ScrollView>
   );
 }
+
+/** Hand-drawn row icon of the Cá nhân lists (PROFILE_ICON), and the matching "›" of rows that open a page. */
+const RowIcon = ({ name }) => <SvgXml xml={PROFILE_ICON[name]} width={26} height={26} />;
+const Chevron = () => <SvgXml xml={PROFILE_ICON.chevron} width={18} height={18} />;
 
 const s = StyleSheet.create({
   avatarRing: { width: 104, height: 104, borderRadius: 52, backgroundColor: C.cream, padding: 4 },
