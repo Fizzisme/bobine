@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { useNavigation, usePreventRemove } from "@react-navigation/native";
 import { Check, CircleX, RotateCcw, Volume2, X } from "lucide-react-native";
-import { C, F } from "../theme";
+import { C, F, shadowFloat } from "../theme";
 import { Btn, Dur, Film, Header, Holes, Perf, Pop, Press, Scallop, Speak, SubBar, T, TChip, clamp, useVW } from "../components/ui";
 import { speak } from "../lib/speech";
 import { fmtTime, useStore } from "../lib/store";
@@ -31,6 +31,11 @@ function Review() {
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState({});
   const started = useRef(false);
+  const [done, setDone] = useState(false);
+  // leaving mid-session (Back, swipe, Android Back, the Flashcard tab) first asks; `leave` = the navigation held back
+  const [leave, setLeave] = useState(null);
+  const rated = Object.keys(answers).length;
+  usePreventRemove(rated > 0 && !done, ({ data }) => setLeave(data.action));
 
   const cards = useMemo(() => (session ? session.ids.map((id) => saved.find((x) => x.id === id)).filter(Boolean) : []), [session, saved]);
 
@@ -38,6 +43,13 @@ function Review() {
     if (!started.current && (!session || cards.length === 0)) navigation.navigate("Flashcards");
     else started.current = true;
   }, [session, cards.length, navigation]);
+
+  // session over: take this screen off the stack before the result, so Back from Kết quả cannot rate the last card again
+  useEffect(() => {
+    if (!done) return;
+    navigation.popToTop();
+    go("/flashcards/result");
+  }, [done]);
 
   const card = cards[idx];
   if (!session || !card) return null;
@@ -51,8 +63,15 @@ function Review() {
     if (idx + 1 < cards.length) setIdx(idx + 1);
     else {
       finishSession(next);
-      go("/flashcards/result");
+      setDone(true);
     }
+  };
+  // "Dừng": keep the cards rated so far, then go where the user was heading
+  const stop = () => {
+    const action = leave;
+    setLeave(null);
+    finishSession(answers);
+    navigation.dispatch(action);
   };
   // a = "again" | "hard" | "good" | "easy" (flip card), or true / false (quiz, fill-in: good / again)
   const answer = (a) => {
@@ -81,6 +100,27 @@ function Review() {
         {step === "dictate" && <DictateStep key={`${idx}-${card.id}`} {...common} onSkip={skip} />}
         {step === "shadow" && <ShadowStep key={`${idx}-${card.id}`} {...common} onSkip={skip} />}
       </View>
+
+      <Modal visible={!!leave} transparent animationType="fade" onRequestClose={() => setLeave(null)}>
+        <Pressable style={s.backdrop} onPress={() => setLeave(null)}>
+          <Pressable accessibilityRole="alert" style={s.dialog} onPress={() => {}}>
+            <T f="dispSB" style={{ fontSize: 24, textAlign: "center" }}>
+              {t("Dừng phiên ôn?")}
+            </T>
+            <T style={{ marginTop: 6, textAlign: "center", fontSize: 15, lineHeight: 21, color: C.plum2 }}>
+              {t("Bạn đã chấm {n}/{total} thẻ. Các thẻ đã chấm sẽ được lưu.", { n: rated, total: cards.length })}
+            </T>
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 18 }}>
+              <Btn v="out" style={{ flex: 1 }} onPress={stop}>
+                {t("Dừng")}
+              </Btn>
+              <Btn style={{ flex: 1 }} onPress={() => setLeave(null)}>
+                {t("Ôn tiếp")}
+              </Btn>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -441,6 +481,9 @@ function FillStep({ card, onAnswer }) {
 }
 
 const s = StyleSheet.create({
+  // leave-session dialog: same look as GoalPicker
+  backdrop: { flex: 1, backgroundColor: "rgba(30,15,21,0.45)", alignItems: "center", justifyContent: "center", padding: 24 },
+  dialog: { width: "100%", maxWidth: 360, borderRadius: 20, backgroundColor: C.cream, padding: 20, ...shadowFloat },
   cardShadow: { shadowColor: "#3a1b28", shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   card: { flex: 1, borderRadius: 6, backgroundColor: C.paper },
   quizWord: { maxWidth: "100%", transform: [{ rotate: "-3deg" }], borderRadius: 4, backgroundColor: C.terra, paddingHorizontal: 14, paddingVertical: 16 },
