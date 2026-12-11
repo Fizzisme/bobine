@@ -830,6 +830,11 @@ function Watch({ video, startParam }) {
                 accessibilityLabel={t("Tìm trong phụ đề")}
                 style={{ flex: 1, minWidth: 0, fontSize: 14, fontFamily: F.sans, color: C.plum, paddingVertical: 0, ...(Platform.OS === "web" ? { outlineStyle: "none" } : null) }}
               />
+              {!!query && (
+                <Press accessibilityLabel={t("Xoá tìm kiếm")} onPress={() => setQuery("")} hitSlop={10} style={s.clearQ}>
+                  <X size={14} color={C.cream} strokeWidth={2.5} />
+                </Press>
+              )}
             </View>
           )}
 
@@ -1179,6 +1184,7 @@ const s = StyleSheet.create({
   menuItem: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 8, paddingHorizontal: 10 },
   searchBox: { height: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12 },
   line: { flexDirection: "row", gap: 8, borderRadius: 10, paddingVertical: 9, paddingLeft: 8, paddingRight: 12 },
+  clearQ: { width: 22, height: 22, borderRadius: 11, backgroundColor: C.plumMute, alignItems: "center", justifyContent: "center" },
   lineSave: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
   saveBtn: { height: 50, width: 52, alignItems: "center", justifyContent: "center", borderRadius: 10, borderWidth: 1.5, borderColor: C.plum },
   popClose: { position: "absolute", top: -12, right: -12, zIndex: 2, width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },

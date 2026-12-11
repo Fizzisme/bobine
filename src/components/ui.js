@@ -1,7 +1,7 @@
 import { Children, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
-import { ChevronLeft, Volume2 } from "lucide-react-native";
+import { ChevronLeft, Volume2, X } from "lucide-react-native";
 import { C, F, IMG, RATIO } from "../theme";
 import { speak } from "../lib/speech";
 import { useStore } from "../lib/store";
@@ -438,6 +438,12 @@ export function SearchField({ value, onChange, placeholder, icon, style }) {
         autoCorrect={false}
         style={s.input}
       />
+      {/* clear the query in one tap */}
+      {!!value && (
+        <Press accessibilityLabel={t("Xoá tìm kiếm")} onPress={() => onChange("")} hitSlop={10} style={s.clear}>
+          <X size={14} color={C.cream} strokeWidth={2.5} />
+        </Press>
+      )}
     </View>
   );
 }
@@ -465,6 +471,7 @@ const s = StyleSheet.create({
   switch: { width: 54, height: 30, borderRadius: 15 },
   knob: { position: "absolute", top: 3, width: 24, height: 24, borderRadius: 12, backgroundColor: C.paper },
   radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
+  clear: { width: 22, height: 22, borderRadius: 11, backgroundColor: C.plumMute, alignItems: "center", justifyContent: "center" },
   search: { height: 46, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14 },
   input: { flex: 1, minWidth: 0, fontSize: 15, color: C.plum, fontFamily: F.sans, paddingVertical: 0, outlineStyle: "none" },
 });

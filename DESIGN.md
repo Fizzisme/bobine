@@ -224,7 +224,7 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 | `TChip` | Chip peach h24 radius 7, chữ sansSB 12.5 (level A2, B1…). |
 | `Switch`, `Radio` | Bật = terra; tắt = `plumMute` (track đủ tương phản với nền). |
 | `Speak` | Nút tròn terra có loa, đọc từ bằng `expo-speech`. |
-| `SearchField` | Ô tìm h46 viền plum nền paper. |
+| `SearchField` | Ô tìm h46 viền plum nền paper. Có chữ thì hiện nút ✕ tròn 22 (nền plumMute, icon cream) ở cuối để xoá nhanh; ô "Tìm trong phụ đề…" ở màn xem video cũng vậy. |
 | `Hr` | Đường kẻ màu line. |
 | `PulseDot` | Chấm chưa đọc có gợn sóng lan ra định kỳ. |
 | `Dur small` | Badge thời lượng nhỏ cho thumbnail < ~110px, cách mép ảnh ~6px. |
