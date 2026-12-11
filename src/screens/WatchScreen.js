@@ -383,6 +383,15 @@ function Watch({ video, startParam }) {
     });
     return () => sub.remove();
   });
+  // Android Back closes the analysis sheet first instead of leaving the screen
+  useEffect(() => {
+    if (!sheet || web) return;
+    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+      closeSheet();
+      return true;
+    });
+    return () => sub.remove();
+  });
   useEffect(
     () => () => {
       setImmersive(false);
