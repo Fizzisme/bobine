@@ -201,7 +201,7 @@ Luôn giữ tỉ lệ bằng `RATIO.*`: `style={{ width: w, height: w / RATIO.ma
 ## 8. Icon
 
 - **Icon tiện ích:** `lucide-react-native`, `size` 16–24 (thường 20), `color={C.plum}` (hoặc `C.cream` trên nền tối, `C.terra` cho link). Icon "play"/"flame" có thể `fill` cùng màu.
-- **Icon vẽ tay** (`icons.js`): nét mực `#390c21` dày, tô cam + kem, dùng cho **bottom nav, form (User/Mail/Lock/Eye), mục tiêu học, chủ đề**. Tab chưa chọn = bản **grayscale** tự sinh + opacity 0.6. Bottom nav có 5 tab theo thứ tự: Trang chủ, Video, Sổ từ (icon cuốn sổ gáy plum, trang kem, ruy băng cam), Flashcard, Cá nhân. Sổ từ là tab riêng (không nằm trong Flashcard) để dễ thấy; thêm tab mới thì thêm cả vào `NAV` trong navigation.js lẫn path trong `lib/nav.js`.
+- **Icon vẽ tay** (`icons.js`): nét mực `#390c21` dày, tô cam + kem, dùng cho **bottom nav, form (User/Mail/Lock/Eye), mục tiêu học, chủ đề**. Tab chưa chọn = bản **grayscale** tự sinh + opacity 0.6. Tab Flashcard có badge số thẻ đến hạn hôm nay (pill terra cao 18, viền cream 1.5, chữ dispSB 11 cream, góc trên phải icon; ẩn khi 0 hoặc là khách), nên màn nào không có chuông vẫn thấy có thẻ cần ôn. Bottom nav có 5 tab theo thứ tự: Trang chủ, Video, Sổ từ (icon cuốn sổ gáy plum, trang kem, ruy băng cam), Flashcard, Cá nhân. Sổ từ là tab riêng (không nằm trong Flashcard) để dễ thấy; thêm tab mới thì thêm cả vào `NAV` trong navigation.js lẫn path trong `lib/nav.js`.
 - Icon trong vòng tròn: nền `C.peach`, 40×40, icon plum 20.
 - Thêm icon vẽ tay mới: viewBox 32×32, cùng palette §2.2, `strokeLinejoin/linecap: round`.
 
