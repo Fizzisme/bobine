@@ -2,11 +2,12 @@
   "expo": {
     "name": "Bobine",
     "slug": "bobine-mobile",
+    "icon": "./assets/icon.png",
     "version": "1.0.0",
     "orientation": "default",
     "userInterfaceStyle": "light",
     "backgroundColor": "#fef2e2",
-    "ios": { "supportsTablet": true },
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.kutin.bobine" },
     "android": { "adaptiveIcon": { "backgroundColor": "#fef2e2" } },
     "web": { "bundler": "metro" },
     "plugins": [["expo-audio", { "microphonePermission": "Bobine cần micro để bạn ghi âm giọng mình khi luyện nhại theo câu trong phim." }]]

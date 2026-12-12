@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
-import { CalendarDays, Play } from "lucide-react-native";
+import { Play } from "lucide-react-native";
 import { SvgXml } from "react-native-svg";
-import { MODE_ICON } from "../components/icons";
+import { MODE_ICON, CALENDAR_ICON } from "../components/icons";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Brush, Header, HelpBtn, Press, Ribbon, T, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
@@ -155,7 +155,7 @@ export default function FlashcardsScreen() {
             <View accessibilityRole="header" style={{ marginTop: 14, flexDirection: "row", alignItems: "center", gap: 12 }}>
               <View style={{ height: 1, flex: 1, backgroundColor: C.plum }} />
               <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <CalendarDays size={20} color={C.plum} />
+                <SvgXml xml={CALENDAR_ICON} width={22} height={22} />
                 <T f="dispSB" style={{ fontSize: 19, textTransform: "uppercase" }}>
                   {t("Lịch ôn")}
                 </T>
