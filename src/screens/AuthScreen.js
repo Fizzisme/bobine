@@ -1,6 +1,8 @@
 import { Children, createContext, useContext, useEffect, useRef, useState } from "react";
 import { Animated, Easing, Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Check } from "lucide-react-native";
+import TermsModal from "../components/TermsModal";
 import { SvgXml } from "react-native-svg";
 import { C, F, IMG, RATIO, shadowSheet } from "../theme";
 import { Btn, Perf, T, clamp } from "../components/ui";
@@ -156,6 +158,7 @@ export default function AuthScreen({ route, navigation }) {
   const compact = vh < 900;
   const [splash, setSplash] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [regH, setRegH] = useState(0); // height of the sign-up fields; the login form spreads out to match
   const noticeTimer = useRef(undefined);
   useEffect(() => () => clearTimeout(noticeTimer.current), []);
   const notify = (msg, kind = "error", extra) => {
@@ -192,6 +195,10 @@ export default function AuthScreen({ route, navigation }) {
   const shrink = small / big;
   const tw = Math.max(vh * 0.06, vh * 0.37 - 160);
   const ta = Math.max(12, vh * 0.03, vh * 0.14 - 115);
+  // login and sign-up share one sheet height (sign-up's, it has the most rows): it may climb until just under the
+  // subtitle, so the hero keeps the mascot + that line, no more
+  const tall = !welcome;
+  const heroMin = ta + small + (tall ? 64 : 112);
 
   // closing (back to welcome) must feel simultaneous: the sheet drops while the mascot grows, so no slow-start bounce and no long delays
   const p = useTo(welcome ? 0 : 1, (to) => (to ? { duration: 700, easing: BOUNCE } : { duration: 520, easing: Easing.bezier(0.2, 0.8, 0.2, 1) }));
@@ -203,7 +210,7 @@ export default function AuthScreen({ route, navigation }) {
   const dot = (d, color, left, top) => <Animated.View pointerEvents="none" style={{ position: "absolute", width: d, height: d, borderRadius: d / 2, backgroundColor: color, left, top, opacity: dots }} />;
 
   return (
-    <AuthCtx.Provider value={{ go, compact, vh, setSplash, kb: typing ? kb : 0, scrollRef, quick, notify }}>
+    <AuthCtx.Provider value={{ go, compact, vh, setSplash, kb: typing ? kb : 0, scrollRef, quick, notify, regH, setRegH }}>
       {/* iOS does not resize the window for the keyboard, so pad the bottom ourselves; Android resizes by itself */}
       <Animated.View style={{ flex: 1, backgroundColor: C.cream, overflow: "hidden", paddingBottom: Platform.OS === "ios" ? anim.interpolate({ inputRange: [0, 1], outputRange: [0, kb] }) : 0 }}>
         {/* plum ground (fades in). Tapping the dark area closes the sheet, like a mobile bottom sheet. */}
@@ -221,7 +228,7 @@ export default function AuthScreen({ route, navigation }) {
           onLayout={(e) => {
             if (!typing) heroNow.current = e.nativeEvent.layout.height;
           }}
-          style={typing ? { height: anim.interpolate({ inputRange: [0, 1], outputRange: [startH, 0] }), overflow: "hidden" } : { flex: 1, minHeight: ta + small + 112 }}
+          style={typing ? { height: anim.interpolate({ inputRange: [0, 1], outputRange: [startH, 0] }), overflow: "hidden" } : { flex: 1, minHeight: heroMin }}
         >
           {dot(12, C.apricot, W / 2 - small / 2 - 28, ta + 12)}
           {dot(10, C.cream, W / 2 + small / 2 + 22, ta + 40)}
@@ -257,19 +264,16 @@ export default function AuthScreen({ route, navigation }) {
             <T style={{ maxWidth: 280, fontSize: 16, color: C.plum2, textAlign: "center" }}>{t("Học tiếng Anh thư thái như một buổi xem phim.")}</T>
           </Animated.View>
 
-          {/* title: fades in after the mascot has shrunk */}
-          <Animated.View style={{ position: "absolute", left: 16, right: 16, top: ta + small + 28, opacity: title, transform: [{ translateY: title.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
-            <T f="dispB" style={{ textAlign: "center", color: C.cream, textTransform: "uppercase", fontSize: clamp(26, W * 0.084, 36), lineHeight: clamp(26, W * 0.084, 36) * 1.1 }}>
-              {t(shown.title)}
-            </T>
-            <T style={{ marginTop: 4, textAlign: "center", fontSize: 14, color: C.peach }}>{t(shown.sub)}</T>
+          {/* subtitle: fades in after the mascot has shrunk */}
+          <Animated.View style={{ position: "absolute", left: 16, right: 16, top: ta + small + 20, opacity: title, transform: [{ translateY: title.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
+            <T style={{ textAlign: "center", fontSize: 15, color: C.peach }}>{t(shown.sub)}</T>
           </Animated.View>
         </Animated.View>
 
         {/* bottom area: welcome buttons and the form sheet share it */}
         <View style={typing ? { flex: 1, justifyContent: "flex-end" } : null}>
           <WelcomeBlock active={welcome} bottom={insets.bottom} />
-          <AuthSheet active={!welcome} bottom={insets.bottom}>
+          <AuthSheet active={!welcome} bottom={insets.bottom} tall={tall} maxH={vh - insets.top - heroMin}>
             <View style={{ marginTop: compact ? 40 : 44 }}>
               <AuthTabs active={target} />
             </View>
@@ -354,7 +358,7 @@ function Stagger({ active, style, children }) {
 }
 
 /** A cream bottom sheet; the X (close.svg on a plum disc) sits above the form. */
-function AuthSheet({ active, bottom, children }) {
+function AuthSheet({ active, bottom, tall, maxH, children }) {
   const { go, compact, vh, kb, scrollRef } = useContext(AuthCtx);
   const [h, setH] = useState(vh);
   const y = useRef(new Animated.Value(active ? 0 : vh)).current;
@@ -371,6 +375,11 @@ function AuthSheet({ active, bottom, children }) {
   const minH = compact ? Math.min(vh - 250, 520) : vh * 0.46;
   const pb = (compact ? clamp(16, vh * 0.12 - 70, 36) : 24) + bottom;
   const x = compact ? 32 : 36;
+  // tall: as high as its content needs on this device, between the usual height and what the hero leaves
+  const [contentH, setContentH] = useState(0);
+  const pt = compact ? 10 : 20;
+  const tallPb = bottom + 10; // just clear of the home indicator
+  const fit = Math.max(minH, Math.min(maxH, contentH + pt + tallPb));
   return (
     <Animated.View
       onLayout={(e) => setH(e.nativeEvent.layout.height)}
@@ -378,11 +387,11 @@ function AuthSheet({ active, bottom, children }) {
       style={[
         s.sheet,
         // keyboard up: fill everything above it (the content scrolls) instead of keeping the tall resting size
-        kb > 0 ? { flex: 1, paddingTop: 10, paddingBottom: 12 } : { minHeight: minH, maxHeight: Math.max(minH, vh - 250), paddingTop: compact ? 10 : 20, paddingBottom: pb },
+        kb > 0 ? { flex: 1, paddingTop: 10, paddingBottom: 12 } : tall && contentH > 0 ? { height: fit, paddingTop: pt, paddingBottom: tallPb } : { minHeight: minH, maxHeight: Math.max(minH, vh - 250), paddingTop: compact ? 10 : 20, paddingBottom: pb },
         { transform: [{ translateY: y }] },
       ]}
     >
-      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20 }}>
+      <ScrollView ref={scrollRef} onContentSizeChange={(_, h) => setContentH(h)} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20 }}>
         <View style={{ flex: 1, width: "100%", maxWidth: 460, alignSelf: "center" }}>{children}</View>
       </ScrollView>
       {/* outside the ScrollView so it is never clipped; sits where the web puts it (top-right of the content column) */}
@@ -657,6 +666,14 @@ function LoginForm({ active }) {
   const [forgot, setForgot] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [leaving, setLeaving] = useState(false);
+  // the login form has fewer rows than sign-up: the difference goes into the gap above the login button so both tabs end level
+  const { regH } = useContext(AuthCtx);
+  const [loginH, setLoginH] = useState(0);
+  const [spread, setSpread] = useState(0);
+  useEffect(() => {
+    if (!regH || !loginH || Math.abs(regH - loginH) < 2) return;
+    setSpread((v) => clamp(0, v + (regH - loginH), 128));
+  }, [regH, loginH]);
   const gap = formGap(compact, vh);
 
   const fail = (msg, extra) => {
@@ -741,42 +758,46 @@ function LoginForm({ active }) {
           </Stagger>
         </Fade>
         <Fade on={!forgot}>
-          <Stagger active={active && !forgot} style={{ gap }}>
-            <Field
-              label="Email"
-              icon={<MailIcon size={20} />}
-              bad={!!error}
-              shakeKey={forgot ? 0 : shake}
-              value={email}
-              onChangeText={(v) => {
-                setEmail(v);
-                setError("");
-              }}
-              autoCapitalize="none"
-              keyboardType="email-address"
-              autoComplete="off"
-              textContentType="none"
-              placeholder="bobine@gmail.com"
-            />
-            <Field
-              label="Mật khẩu"
-              icon={<LockIcon size={20} />}
-              bad={!!error}
-              shakeKey={forgot ? 0 : shake}
-              value={password}
-              onChangeText={(v) => {
-                setPassword(v);
-                setError("");
-              }}
-              secureTextEntry={!show}
-              autoCapitalize="none"
-              autoComplete="off"
-              textContentType="oneTimeCode"
-              placeholder={t("Nhập mật khẩu")}
-              onSubmitEditing={submit}
-              right={<EyeBtn show={show} onPress={() => setShow((x) => !x)} />}
-            />
-            {textBtn("Quên mật khẩu", () => toggleForgot(true))}
+          <View onLayout={(e) => setLoginH(e.nativeEvent.layout.height)}>
+          <Stagger active={active && !forgot} style={{ gap: gap + spread }}>
+            {/* email, password and the forgot link stay together, spaced like the sign-up fields; only the buttons move down */}
+            <View style={{ gap: compact ? clamp(6, vh * 0.05 - 30, 14) : gap }}>
+              <Field
+                label="Email"
+                icon={<MailIcon size={20} />}
+                bad={!!error}
+                shakeKey={forgot ? 0 : shake}
+                value={email}
+                onChangeText={(v) => {
+                  setEmail(v);
+                  setError("");
+                }}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                autoComplete="off"
+                textContentType="none"
+                placeholder="bobine@gmail.com"
+              />
+              <Field
+                label="Mật khẩu"
+                icon={<LockIcon size={20} />}
+                bad={!!error}
+                shakeKey={forgot ? 0 : shake}
+                value={password}
+                onChangeText={(v) => {
+                  setPassword(v);
+                  setError("");
+                }}
+                secureTextEntry={!show}
+                autoCapitalize="none"
+                autoComplete="off"
+                textContentType="oneTimeCode"
+                placeholder={t("Nhập mật khẩu")}
+                onSubmitEditing={submit}
+                right={<EyeBtn show={show} onPress={() => setShow((x) => !x)} />}
+              />
+              {textBtn("Quên mật khẩu", () => toggleForgot(true))}
+            </View>
             <View style={{ gap: compact ? 8 : 12, paddingTop: compact ? 4 : 8 }}>
               <Cta disabled={!validEmail(email) || !password} onPress={submit}>
                 {t("Đăng nhập")}
@@ -784,6 +805,7 @@ function LoginForm({ active }) {
               <SocialLogin />
             </View>
           </Stagger>
+          </View>
         </Fade>
       </Stack>
     </>
@@ -802,7 +824,7 @@ const REGISTER_TITLES = { name: "Thiếu tên", email: "Email chưa dùng đư�
 
 function RegisterForm({ active }) {
   const nav = useGo();
-  const { compact, vh, setSplash, notify, go } = useContext(AuthCtx);
+  const { compact, vh, setSplash, notify, go, setRegH } = useContext(AuthCtx);
   const { register, pendingSave, showToast } = useStore();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -813,6 +835,8 @@ function RegisterForm({ active }) {
   const [error, setError] = useState(null);
   const [shake, setShake] = useState(0);
   const [leaving, setLeaving] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [terms, setTerms] = useState(false);
 
   const fail = (msg, field = REGISTER_ERRORS[msg]) => {
     setError({ field, msg });
@@ -830,6 +854,7 @@ function RegisterForm({ active }) {
 
   const submit = () => {
     Keyboard.dismiss();
+    if (!agreed) return setTerms(true); // "go" on the keyboard before agreeing: show the terms first
     if (password !== confirm) return fail("Mật khẩu nhập lại không khớp.", "confirm");
     const err = register(name, email, password);
     if (err) return fail(err);
@@ -843,7 +868,9 @@ function RegisterForm({ active }) {
 
   return (
     <>
-      <Stagger active={active} style={{ gap: formGap(compact, vh) }}>
+      {/* tighter than the login form on phones: five fields plus the terms row have to fit above the button */}
+      <View onLayout={(e) => setRegH(e.nativeEvent.layout.height)}>
+      <Stagger active={active} style={{ gap: compact ? clamp(6, vh * 0.05 - 30, 14) : formGap(compact, vh) }}>
         <Field label="Tên của bạn" icon={<UserIcon size={20} />} {...fieldErr("name")} value={name} onChangeText={(v) => (setName(v), clear())} autoComplete="name" placeholder="Bobine" />
         <Field
           label="Email"
@@ -884,17 +911,30 @@ function RegisterForm({ active }) {
           onSubmitEditing={submit}
           right={<EyeBtn show={showConfirm} onPress={() => setShowConfirm((x) => !x)} />}
         />
+        {/* ticking opens the terms, so they are on screen before anyone agrees; tapping a ticked box clears it */}
+        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => (agreed ? setAgreed(false) : (Keyboard.dismiss(), setTerms(true)))} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View style={[s.tick, agreed && { backgroundColor: C.terra, borderColor: C.terra }]}>{agreed && <Check size={14} color={C.cream} strokeWidth={3} />}</View>
+          <T style={{ flex: 1, fontSize: 13.5, color: C.plum2 }}>
+            {t("Tôi đồng ý với")}{" "}
+            <T f="sansB" style={{ fontSize: 13.5, color: C.terra, textDecorationLine: "underline" }} onPress={() => setTerms(true)}>
+              {t("Điều khoản sử dụng")}
+            </T>
+          </T>
+        </Pressable>
         <View style={{ paddingTop: compact ? 4 : 8 }}>
-          <Cta disabled={!name.trim() || !validEmail(email) || !password || !confirm} onPress={submit}>
+          <Cta disabled={!name.trim() || !validEmail(email) || !password || !confirm || !agreed} onPress={submit}>
             {t("Tạo tài khoản")}
           </Cta>
         </View>
       </Stagger>
+      </View>
+      <TermsModal visible={terms} onClose={() => setTerms(false)} onAgree={() => (setAgreed(true), setTerms(false))} />
     </>
   );
 }
 
 const s = StyleSheet.create({
+  tick: { width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: C.cream, paddingHorizontal: 20, ...shadowSheet },
   close: { position: "absolute", zIndex: 10, backgroundColor: C.plum, alignItems: "center", justifyContent: "center" },
   tabs: { flexDirection: "row", borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, padding: 3 },

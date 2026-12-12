@@ -16,7 +16,7 @@ import StartScreen from "./screens/StartScreen";
 import HomeScreen from "./screens/HomeScreen";
 import ExploreScreen from "./screens/ExploreScreen";
 import WatchScreen from "./screens/WatchScreen";
-import { useImmersive } from "./lib/immersive";
+import { NAV_BAR_H, navGone as gone, setNavCollapsed, useImmersive, useNavCollapsed, useNavHidden } from "./lib/immersive";
 import FlashcardsScreen from "./screens/FlashcardsScreen";
 import ReviewScreen from "./screens/ReviewScreen";
 import ResultScreen from "./screens/ResultScreen";
@@ -121,10 +121,30 @@ const NAV = [
 function Nav({ state, navigation }) {
   const insets = useSafeAreaInsets();
   const { user, dueCards } = useStore(); // also re-renders the tab labels when the app language changes
-  if (useImmersive()) return null; // full-screen video
+  const immersive = useImmersive();
+  const hidden = useNavHidden();
+  // analysis sheet open: the bar slides down and the sheet gets the whole screen
+  // The bar only slides over the screen (native driver, no layout work per frame); the screen is resized once, while
+  // the bar still covers that strip: at the start when hiding, at the end when coming back.
+  const collapsed = useNavCollapsed();
+  useEffect(() => {
+    if (hidden) setNavCollapsed(true);
+    Animated.timing(gone, { toValue: hidden ? 1 : 0, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(({ finished }) => {
+      if (finished && !hidden) setNavCollapsed(false);
+    });
+  }, [hidden]);
+  if (immersive) return null; // full-screen video
   const due = user ? dueCards.length : 0; // cards due today, on the Flashcard tab (screens without the bell still show it)
+  const height = NAV_BAR_H + insets.bottom;
   return (
-    <View accessibilityRole="tablist" style={[s.nav, { height: 70 + insets.bottom, paddingBottom: insets.bottom }]}>
+    <View style={{ height: collapsed ? 0 : height, zIndex: 1 }}>
+    <Animated.View
+      accessibilityRole="tablist"
+      accessibilityElementsHidden={hidden}
+      importantForAccessibility={hidden ? "no-hide-descendants" : "auto"}
+      pointerEvents={hidden ? "none" : "auto"}
+      style={[s.nav, { position: "absolute", left: 0, right: 0, bottom: 0, height, paddingBottom: insets.bottom, transform: [{ translateY: gone.interpolate({ inputRange: [0, 1], outputRange: [0, height] }) }] }]}
+    >
       {NAV.map((item, i) => (
         <NavItem
           key={item.name}
@@ -136,6 +156,7 @@ function Nav({ state, navigation }) {
           onPress={() => navigation.navigate(item.name, item.root ? { screen: item.root } : undefined)}
         />
       ))}
+    </Animated.View>
     </View>
   );
 }

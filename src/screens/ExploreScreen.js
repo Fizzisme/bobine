@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import { MessagesSquare } from "lucide-react-native";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Dur, FilterChip, Header, HeaderIcons, HelpBtn, Holes, NotifBell, Press, SearchField, T } from "../components/ui";
 import { HandIcon, PROFILE_ICON, TOPIC_ICON } from "../components/icons";
@@ -10,12 +11,63 @@ import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
 
 const FILTERS = ["Tất cả", ...TOPICS];
+
+/** Topic chips in one swipeable row. While there are more to the right, that edge fades out. */
+function TopicRow({ topic, onPick }) {
+  const x = useRef(0);
+  const viewW = useRef(0);
+  const contentW = useRef(0);
+  const [more, setMore] = useState(false);
+  const check = () => setMore(contentW.current - viewW.current - x.current > 4);
+  return (
+    <View style={{ marginHorizontal: -16 }}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={(e) => {
+          x.current = e.nativeEvent.contentOffset.x;
+          check();
+        }}
+        onLayout={(e) => {
+          viewW.current = e.nativeEvent.layout.width;
+          check();
+        }}
+        onContentSizeChange={(w) => {
+          contentW.current = w;
+          check();
+        }}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t("Chủ đề")}
+        style={{ flexGrow: 0 }}
+        contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}
+      >
+        {FILTERS.map((f) => (
+          <FilterChip key={f} label={t(f)} on={topic === f} onPress={() => onPick(f)} />
+        ))}
+      </ScrollView>
+      {more && (
+        <View pointerEvents="none" style={st.fade}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id="topicFade" x1="0" y1="0" x2="1" y2="0">
+                <Stop offset="0" stopColor={C.cream} stopOpacity="0" />
+                <Stop offset="1" stopColor={C.cream} stopOpacity="1" />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#topicFade)" />
+          </Svg>
+        </View>
+      )}
+    </View>
+  );
+}
 // demo names for the CEFR levels, shown next to the code on each video
 const LEVEL_NAME = { A1: "Mới bắt đầu", A2: "Sơ cấp", B1: "Trung cấp", B2: "Trên trung cấp", C1: "Nâng cao" };
 
 export default function ExploreScreen({ route }) {
   const go = useGo();
-  const { progress } = useStore();
+  const { progress, user } = useStore();
   const [q, setQ] = useState("");
   // Trang chủ links here with ?topic=… to pre-select a topic
   const param = route.params?.topic;
@@ -38,7 +90,7 @@ export default function ExploreScreen({ route }) {
       <Header logoH={36}>
         <HeaderIcons>
           <HelpBtn />
-          <NotifBell />
+          {user && <NotifBell />}
         </HeaderIcons>
       </Header>
       <Body contentStyle={{ paddingTop: 2 }}>
@@ -56,11 +108,7 @@ export default function ExploreScreen({ route }) {
           </Press>
         </View>
         <SearchField value={q} onChange={setQ} placeholder={t("Tìm video, chủ đề, từ vựng…")} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="radiogroup" accessibilityLabel={t("Chủ đề")} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
-          {FILTERS.map((f) => (
-            <FilterChip key={f} label={t(f)} on={topic === f} onPress={() => setTopic(f)} />
-          ))}
-        </ScrollView>
+        <TopicRow topic={topic} onPick={setTopic} />
 
         {list.length ? (
           // YouTube-style feed, one Bobine card per video (paper, plum border); the picture sits in a film strip on top
@@ -134,6 +182,7 @@ export default function ExploreScreen({ route }) {
 }
 
 const st = StyleSheet.create({
+  fade: { position: "absolute", top: 0, bottom: 0, right: 0, width: 64 },
   history: { height: 34, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, borderRadius: 17, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper },
   card: { borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, overflow: "hidden" },
   film: { backgroundColor: C.plum, paddingVertical: 17, paddingHorizontal: 7 },

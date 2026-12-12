@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 import { Image, ScrollView, View } from "react-native";
-import { Bookmark } from "lucide-react-native";
+import { SvgXml } from "react-native-svg";
+import { NAV_ICON } from "../components/icons";
 import { C, IMG, RATIO } from "../theme";
 import { Body, Btn, Film, FilterChip, Header, HelpBtn, Holes, Press, SearchField, T, TChip, clamp, useVW } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
@@ -121,7 +122,7 @@ export default function NotebookScreen() {
                   </View>
                 </Press>
                 <Press accessibilityLabel={t("Bỏ lưu {text}", { text: x.text })} onPress={() => unsave(x.id)} style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center" }}>
-                  <Bookmark size={24} fill={C.terra} color={C.terra} />
+                  <SvgXml xml={NAV_ICON.save.on} width={28} height={28} />
                 </Press>
               </View>
             ))}
