@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Image, StyleSheet, View } from "react-native";
-import { Bookmark, BookmarkPlus, Play, Star } from "lucide-react-native";
+import { Play, Star } from "lucide-react-native";
+import { SvgXml } from "react-native-svg";
 import { C, IMG, RATIO } from "../theme";
+import { NAV_ICON } from "./icons";
 import { Press, T } from "./ui";
 import Clip from "./Clip";
 import { contextsOf } from "../lib/data";
@@ -95,13 +97,13 @@ export default function Contexts({ item, onMakeMain }) {
               <Press ref={(r) => ((nodes.current[k] ??= {}).star = r)} accessibilityLabel={t("Đặt làm video chính")} onPress={() => makeMain(h)} hitSlop={4} style={s.act}>
                 <Star size={17} color={C.terra} />
               </Press>
-              <Press accessibilityLabel={t("Bỏ ngữ cảnh này")} accessibilityState={{ selected: true }} onPress={() => drop(h)} hitSlop={4} style={[s.act, { backgroundColor: C.ok, borderColor: C.ok }]}>
-                <Bookmark size={17} color={C.paper} fill={C.paper} />
+              <Press accessibilityLabel={t("Bỏ ngữ cảnh này")} accessibilityState={{ selected: true }} onPress={() => drop(h)} hitSlop={4} style={[s.act, { borderWidth: 0 }]}>
+                <SvgXml xml={NAV_ICON.save.on} width={22} height={22} />
               </Press>
             </View>
           ) : (
-            <Press accessibilityLabel={t("Lưu thêm ngữ cảnh này")} onPress={() => keep(h)} hitSlop={6} style={[s.act, { backgroundColor: C.peach2 }]}>
-              <BookmarkPlus size={17} color={C.terra} />
+            <Press accessibilityLabel={t("Lưu thêm ngữ cảnh này")} onPress={() => keep(h)} hitSlop={6} style={[s.act, { backgroundColor: C.peach2, borderWidth: 0 }]}>
+              <SvgXml xml={NAV_ICON.save.off} width={22} height={22} />
             </Press>
           )}
         </View>

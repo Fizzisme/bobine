@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, PanResponder, Platform, ScrollView, StyleSheet, View } from "react-native";
-import { Bookmark, Clapperboard, Lightbulb, Play, Volume2, X } from "lucide-react-native";
+import { Lightbulb, Play, Volume2, X } from "lucide-react-native";
+import { SvgXml } from "react-native-svg";
 import { C, ROLE, ROLE_INK, TAG, shadowSheet } from "../theme";
-import { CloseBtn, Holes, Pop, Press, Ribbon, T } from "./ui";
+import { NAV_ICON } from "./icons";
+import { CloseBtn, Holes, Pop, Press, T } from "./ui";
 import { IntonationGuide } from "./Intonation";
 import { PARTS, WORD_CLASSES, analyze, partsOf } from "../lib/analysis";
 import { speak } from "../lib/speech";
@@ -25,7 +27,7 @@ const joined = (n) => (Array.isArray(n) ? n[0] : (n.en ?? n.k.map(joined).join("
  * Drag down anywhere while the content is scrolled to the top to close.
  * Data: lib/analysis.js (hand-written demo for the restaurant video, lighter auto analysis elsewhere).
  */
-export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceItem, isSaved, toggleSaved }) {
+export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceItem, isSaved, toggleSaved, expanded, onExpand, onResize, onResizeEnd, bottomInset = 0 }) {
   const a = useMemo(() => analyze(line), [line]);
   const [tab, setTab] = useState("chunks");
 
@@ -35,6 +37,9 @@ export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceI
   }, [y]);
   const close = useRef(onClose);
   close.current = onClose;
+  // latest props for the pan below (built once)
+  const size = useRef({});
+  size.current = { expanded, onResize, onResizeEnd };
   // Pull down anywhere while the content is at its top → the sheet follows the finger and closes.
   // Phones: Android's native scroll view grabs vertical drags for itself (and got stuck when switched off and on), so
   // there the content is scrolled by this one pan instead: drag up/down scrolls it (with a fling), and once it is at
@@ -44,7 +49,7 @@ export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceI
   const sheetH = useRef(areaH || 600);
   const body = useRef(null); // web ScrollView
   const scrollY = useRef(new Animated.Value(0)).current; // phones: content offset
-  const m = useRef({ y: 0, viewH: 0, contentH: 0, start: 0, mode: null }).current;
+  const m = useRef({ y: 0, viewH: 0, contentH: 0, start: 0, onHead: false, resize: false }).current;
   const maxY = () => Math.max(0, m.contentH - m.viewH);
   useEffect(() => {
     const id = scrollY.addListener(({ value }) => {
@@ -75,16 +80,19 @@ export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceI
   };
   const pan = useMemo(() => {
     const vertical = (g) => Math.abs(g.dy) > 6 && Math.abs(g.dy) > Math.abs(g.dx) * 1.4;
-    const want = (g) => vertical(g) && (NATIVE || (m.y <= 2 && g.dy > 0));
+    const want = (g) => vertical(g) && (NATIVE || m.onHead || (m.y <= 2 && g.dy > 0));
     return PanResponder.create({
       onMoveShouldSetPanResponderCapture: (_, g) => want(g),
       onMoveShouldSetPanResponder: (_, g) => want(g),
       onPanResponderTerminationRequest: () => false,
-      onPanResponderGrant: () => {
+      onPanResponderGrant: (_, g) => {
+        // a drag that starts on the handle / title bar resizes the sheet: up = bigger, down (when big) = back to normal
+        m.resize = m.onHead && (size.current.expanded || g.dy < 0);
         scrollY.stopAnimation();
         m.start = m.y;
       },
       onPanResponderMove: (_, g) => {
+        if (m.resize) return size.current.onResize(g.dy);
         // content first; whatever pull is left past its top moves the sheet
         const want = m.start - g.dy;
         if (want >= 0) {
@@ -96,6 +104,10 @@ export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceI
         }
       },
       onPanResponderRelease: (_, g) => {
+        if (m.resize) {
+          size.current.onResizeEnd(g.dy, g.vy);
+          return;
+        }
         const pulled = g.dy - m.start; // how far the sheet itself moved
         if (pulled > 0) {
           // a quick flick down closes from anywhere; a slow drag closes only past half the sheet, else it springs back
@@ -107,7 +119,7 @@ export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceI
           Animated.decay(scrollY, { velocity: -g.vy, deceleration: 0.997, useNativeDriver: false }).start();
         }
       },
-      onPanResponderTerminate: back,
+      onPanResponderTerminate: () => (m.resize ? size.current.onResizeEnd(0, 0) : back()),
     });
   }, [y, scrollY]);
 
@@ -119,15 +131,29 @@ export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceI
   }, [a]);
 
   return (
-    <Animated.View {...pan.panHandlers} onLayout={(e) => (sheetH.current = e.nativeEvent.layout.height)} accessibilityLabel={t("Phân tích câu")} style={[s.sheet, { transform: [{ translateY: y }] }]}>
-      <View style={s.handle} />
+    <Animated.View {...pan.panHandlers} onLayout={(e) => (sheetH.current = e.nativeEvent.layout.height)} accessibilityLabel={t("Phân tích câu")} style={[s.sheet, bottomInset > 0 && { paddingBottom: 0 }, { transform: [{ translateY: y }] }]} onTouchEnd={() => (m.onHead = false)} onTouchCancel={() => (m.onHead = false)}>
+      <View onTouchStart={() => (m.onHead = true)} style={s.head}>
+      {/* tapping the handle does the same as dragging it */}
+      <Press accessibilityLabel={expanded ? t("Thu nhỏ bảng phân tích") : t("Mở rộng bảng phân tích")} onPress={() => onExpand(!expanded)} hitSlop={{ top: 8, bottom: 8, left: 40, right: 40 }} style={{ alignSelf: "center" }}>
+        <View style={s.handle} />
+      </Press>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Clapperboard size={18} color={C.plum} />
         <T f="dispSB" style={{ flex: 1, fontSize: 18, letterSpacing: 0.5 }}>
           {t("PHÂN TÍCH CÂU")}
         </T>
+        {/* save lives up here as an icon (grey = not saved, colour = saved) so the sheet keeps its height for the analysis */}
+        <Press
+          accessibilityLabel={done ? t("Bỏ lưu câu này") : line.grammar ? t("Lưu cấu trúc") : t("Lưu câu này")}
+          accessibilityState={{ selected: done }}
+          onPress={() => toggleSaved(item)}
+          hitSlop={4}
+          style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}
+        >
+          <SvgXml xml={done ? NAV_ICON.save.on : NAV_ICON.save.off} width={24} height={24} />
+        </Press>
         {/* a visible way out besides the drag (screen readers, mouse) — slides down like the drag does */}
-        <CloseBtn onPress={() => away()} hitSlop={4} />
+        <CloseBtn size={32} onPress={() => away()} hitSlop={6} />
+      </View>
       </View>
 
       {/* the sentence, each chunk underlined in its part's color, with the translation */}
@@ -173,14 +199,20 @@ export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceI
 
       {NATIVE ? (
         // phones: scrolled by the sheet's pan (see above)
-        <View style={{ flex: 1, overflow: "hidden" }} onLayout={(e) => (m.viewH = e.nativeEvent.layout.height)}>
+        <View
+          style={{ flex: 1, overflow: "hidden" }}
+          onLayout={(e) => {
+            m.viewH = e.nativeEvent.layout.height;
+            if (m.y > maxY()) scrollY.setValue(maxY()); // the sheet grew: less is left to scroll
+          }}
+        >
           <Animated.View
             onLayout={(e) => {
               // the content got shorter (the video moved on to another line, a shorter tab): keep the offset in range
               m.contentH = e.nativeEvent.layout.height;
               if (m.y > maxY()) scrollY.setValue(maxY());
             }}
-            style={{ paddingBottom: 8, transform: [{ translateY: Animated.multiply(scrollY, -1) }] }}
+            style={{ paddingBottom: 8 + bottomInset, transform: [{ translateY: Animated.multiply(scrollY, -1) }] }}
           >
             <Pop k={tab} style={{ gap: 14 }}>
               {tab === "chunks" && <Chunks a={a} line={line} />}
@@ -191,7 +223,7 @@ export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceI
           </Animated.View>
         </View>
       ) : (
-        <ScrollView ref={body} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 8 }} scrollEventThrottle={16} onScroll={(e) => (m.y = e.nativeEvent.contentOffset.y)}>
+        <ScrollView ref={body} style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 8 + bottomInset }} scrollEventThrottle={16} onScroll={(e) => (m.y = e.nativeEvent.contentOffset.y)}>
           <Pop k={tab} style={{ gap: 14 }}>
             {tab === "chunks" && <Chunks a={a} line={line} />}
             {tab === "grammar" && <Grammar a={a} />}
@@ -200,11 +232,6 @@ export default function AnalysisSheet({ line, areaH, onClose, mkSaved, sentenceI
           </Pop>
         </ScrollView>
       )}
-
-      <Ribbon variant="video" style={{ height: 46 }} textStyle={{ fontSize: 18 }} onPress={() => toggleSaved(item)}>
-        <Bookmark size={18} color={C.cream} fill={done ? C.cream : "none"} />
-        {done ? t("Đã lưu") : line.grammar ? t("Lưu cấu trúc") : t("Lưu câu")}
-      </Ribbon>
     </Animated.View>
   );
 }
@@ -615,6 +642,7 @@ const s = StyleSheet.create({
     paddingTop: 8,
     ...shadowSheet,
   },
+  head: { gap: 10 },
   handle: { alignSelf: "center", height: 5, width: 44, borderRadius: 3, backgroundColor: C.plumMute, marginVertical: 2 },
   card: { borderRadius: 12, backgroundColor: C.peach2, padding: 12 },
   strip: { borderRadius: 4, backgroundColor: C.plum, paddingHorizontal: 3, paddingVertical: 11 },

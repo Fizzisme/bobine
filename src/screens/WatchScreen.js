@@ -1,9 +1,11 @@
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ActivityIndicator, Animated, BackHandler, Image, Keyboard, Linking, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
-import { Bookmark, BookmarkPlus, Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, Clapperboard, ExternalLink, Maximize, Minimize, Pause, Play, RotateCcw, ScrollText, Underline, Volume2 } from "lucide-react-native";
+import { Captions, Check, ChevronLeft, ChevronRight, Gauge, Settings, ExternalLink, Maximize, Minimize, Pause, Play, RotateCcw, ScrollText, Underline, Volume2 } from "lucide-react-native";
 import { C, F, IMG, RATIO, TAG, shadowFloat } from "../theme";
 import { BackBtn, CloseBtn, Header, Holes, IconBtn, Pop, Press, Ribbon, T, clamp, useVW } from "../components/ui";
-import { SearchIcon } from "../components/icons";
+import { useRoute } from "@react-navigation/native";
+import { SvgXml } from "react-native-svg";
+import { NAV_ICON, SearchIcon } from "../components/icons";
 import YTPlayer from "../components/YTPlayer";
 import ScriptWheel from "../components/ScriptWheel";
 import AnalysisSheet from "../components/AnalysisSheet";
@@ -13,7 +15,7 @@ import { speak } from "../lib/speech";
 import { ctxOf, fmtTime, useStore } from "../lib/store";
 import { useBack, useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
-import { setImmersive } from "../lib/immersive";
+import { NAV_BAR_H, navGone, setImmersive, setNavHidden, useNavCollapsed } from "../lib/immersive";
 import * as ScreenOrientation from "expo-screen-orientation";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -91,7 +93,33 @@ function Watch({ video, startParam }) {
   const [phraseW, setPhraseW] = useState(null); // measured one-line width of the tapped phrase
   const [remote, setRemote] = useState(null);
   const [sheet, setSheet] = useState(false);
+  // the analysis sheet can be dragged up over the video to show more of the analysis (0 = half-way up the picture, 1 = full)
+  const [sheetBig, setSheetBig] = useState(false);
+  const sheetGrow = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (sheet) return;
+    setSheetBig(false);
+    sheetGrow.setValue(0);
+  }, [sheet, sheetGrow]);
+  // the bottom tab bar is out of the way while the sheet is open (and always comes back when the screen goes)
+  useEffect(() => {
+    setNavHidden(sheet);
+    return () => setNavHidden(false);
+  }, [sheet]);
+  // While the sheet is open the tab bar gives up its room (inside the tabs only: "Player" has none). Only the sheet
+  // uses it: the screen behind is padded by the same amount, so nothing on it moves.
+  const navCollapsed = useNavCollapsed();
+  const route = useRoute();
+  const insets = useSafeAreaInsets();
+  const navRoom = navCollapsed && route.name === "Watch" ? NAV_BAR_H + insets.bottom : 0;
+  // the bottom buttons slide down and up together with the tab bar (same value, same distance)
+  const barRide = route.name === "Watch" ? { transform: [{ translateY: navGone.interpolate({ inputRange: [0, 1], outputRange: [0, NAV_BAR_H + insets.bottom] }) }] } : null;
+  const settleSheet = (big) => {
+    setSheetBig(big);
+    Animated.timing(sheetGrow, { toValue: big ? 1 : 0, duration: 200, useNativeDriver: false }).start();
+  };
   const [searchOpen, setSearchOpen] = useState(false);
+  const [barOpen, setBarOpen] = useState(true); // "Phân tích câu" + save bar; folds into a small round button to give the script the room
   const [query, setQuery] = useState("");
 
   const areaRef = useRef(null);
@@ -101,11 +129,16 @@ function Watch({ video, startParam }) {
   const lineY = useRef({});
   const playerRef = useRef(null);
   const boxRef = useRef(null);
+  // the title ribbon shows for a moment when the video opens, then folds away so the script gets the room (1 = shown, 0 = gone)
+  const titleShow = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    const id = setTimeout(() => Animated.timing(titleShow, { toValue: 0, duration: 450, useNativeDriver: false }).start(), 2800);
+    return () => clearTimeout(id);
+  }, [titleShow]);
   const [root, setRoot] = useState({ w: 0, h: 0 });
   const [barH, setBarH] = useState(64);
   const win = useWindowDimensions();
   const short = win.height < 740;
-  const insets = useSafeAreaInsets();
   const barBottom = useRef(0);
   const headerH = useRef(0);
   const resumeAfter = useRef(false);
@@ -320,9 +353,9 @@ function Watch({ video, startParam }) {
               addContext(item.id, item);
               showToast(t("Đã thêm ngữ cảnh thứ {n} cho “{w}”", { n, w: have.text }));
             }}
-            style={[s.saveWord, { marginTop: 6, flexDirection: "row", gap: 8, paddingHorizontal: 14, borderWidth: 1.5, borderColor: C.terra, backgroundColor: C.peach2 }]}
+            style={[s.saveWord, { marginTop: 6, flexDirection: "row", gap: 8, paddingHorizontal: 14, backgroundColor: C.peach2 }]}
           >
-            <BookmarkPlus size={18} color={C.terra} />
+            <SvgXml xml={NAV_ICON.save.off} width={22} height={22} />
             <T f="dispSB" numberOfLines={1} style={{ fontSize: 17, textTransform: "uppercase", color: C.terra }}>
               {t("Lưu ngữ cảnh")}
             </T>
@@ -447,6 +480,11 @@ function Watch({ video, startParam }) {
   // full-bleed 16:9 picture; controls sit in the plum bar under it (full screen: letterboxed above the bar)
   const vidW = full ? Math.min(stageW - panelW, ((stageH - barH) * 16) / 9) : frameW;
   const vidH = Math.round((vidW * 9) / 16);
+  // the analysis sheet follows the finger between its two sizes: `dy` is the finger's travel since the drag began
+  const sheetPos = (dy) => Math.min(1, Math.max(0, (sheetBig ? 1 : 0) - dy / (19 + Math.round(vidH / 2))));
+  const resizeSheet = (dy) => sheetGrow.setValue(sheetPos(dy));
+  // let go: a flick decides the size, otherwise whichever is nearer
+  const resizeSheetEnd = (dy, vy) => settleSheet(Math.abs(vy) > 0.5 ? vy < 0 : sheetPos(dy) > 0.5);
   const sentenceSaved = isSaved(sentenceItem.id);
 
   // settings menu (gear in the control bar): page 1 lists Tốc độ phát / Phụ đề with their current value,
@@ -656,7 +694,7 @@ function Watch({ video, startParam }) {
     : { position: "absolute", zIndex: 100, elevation: 100, backgroundColor: "#000", top: 0, left: 0, right: 0, bottom: 0 };
 
   return (
-    <View style={{ flex: 1 }} onLayout={(e) => setRoot({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    <View style={{ flex: 1, paddingBottom: navRoom }} onLayout={(e) => setRoot({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
       <View onLayout={(e) => (headerH.current = e.nativeEvent.layout.height)}>
       <Header
         left={
@@ -809,11 +847,21 @@ function Watch({ video, startParam }) {
       <View ref={areaRef} onLayout={(e) => (areaH.current = e.nativeEvent.layout.height)} style={{ flex: 1 }}>
         <View style={{ flex: 1, gap: 8, paddingHorizontal: 16, paddingBottom: 14, paddingTop: 12 }}>
           {/* short phones (iPhone SE…): a slimmer title leaves more lines of the script in view */}
-          <Ribbon variant="video" style={{ height: short ? 40 : 54, paddingHorizontal: 26 }}>
-            <T f="dispSB" numberOfLines={1} style={{ fontSize: short ? 17 : 22, color: C.cream, textTransform: "uppercase" }}>
-              {video.title}
-            </T>
-          </Ribbon>
+          <Animated.View
+            pointerEvents="none"
+            style={{
+              overflow: "hidden",
+              opacity: titleShow,
+              height: titleShow.interpolate({ inputRange: [0, 1], outputRange: [0, short ? 40 : 54] }),
+              marginBottom: titleShow.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }), // cancels the column gap once folded
+            }}
+          >
+            <Ribbon variant="video" style={{ height: short ? 40 : 54, paddingHorizontal: 26 }}>
+              <T f="dispSB" numberOfLines={1} style={{ fontSize: short ? 17 : 22, color: C.cream, textTransform: "uppercase" }}>
+                {video.title}
+              </T>
+            </Ribbon>
+          </Animated.View>
 
           {searchOpen && (
             <View style={s.searchBox}>
@@ -857,7 +905,7 @@ function Watch({ video, startParam }) {
             </Pop>
           )}
 
-          <ScrollView ref={listRef} keyboardShouldPersistTaps="handled" onContentSizeChange={() => setTimeout(afterJump, 0)} onLayout={(e) => (listH.current = e.nativeEvent.layout.height)} style={{ flex: 1, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 2 }} accessibilityLabel={t("Phụ đề")}>
+          <ScrollView ref={listRef} keyboardShouldPersistTaps="handled" onContentSizeChange={() => setTimeout(afterJump, 0)} onLayout={(e) => (listH.current = e.nativeEvent.layout.height)} style={{ flex: 1, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 2, paddingBottom: barOpen ? 0 : 52 }} accessibilityLabel={t("Phụ đề")}>
             {visible.length === 0 && <T style={{ paddingVertical: 24, textAlign: "center", fontSize: 14, color: C.plumMute }}>{t("Không có câu nào khớp.")}</T>}
             {visible.map(({ l, i }) => (
               <SubLine
@@ -875,16 +923,27 @@ function Watch({ video, startParam }) {
             ))}
           </ScrollView>
 
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Ribbon variant="analysis" style={{ height: 50, flex: 1 }} textStyle={{ fontSize: 20 }} onPress={openSheet}>
-              <Clapperboard size={20} color={C.plum} />
-              {t("Phân tích câu")}
-              <ChevronRight size={18} color={C.plum} />
-            </Ribbon>
-            <Press accessibilityLabel={sentenceSaved ? t("Bỏ lưu câu này") : t("Lưu câu này")} accessibilityState={{ selected: sentenceSaved }} onPress={() => toggleSaved(sentenceItem)} style={s.saveBtn}>
-              <Bookmark size={20} color={sentenceSaved ? C.terra : C.plum} fill={sentenceSaved ? C.terra : "none"} />
-            </Press>
-          </View>
+          {barOpen && (
+            <Animated.View style={[{ flexDirection: "row", alignItems: "center", gap: 10 }, barRide]}>
+              <Ribbon variant="analysis" style={{ height: 44, flex: 1 }} textStyle={{ fontSize: 18 }} onPress={openSheet}>
+                {t("Phân tích câu")}
+                <ChevronRight size={18} color={C.plum} />
+              </Ribbon>
+              <Press accessibilityLabel={sentenceSaved ? t("Bỏ lưu câu này") : t("Lưu câu này")} accessibilityState={{ selected: sentenceSaved }} onPress={() => toggleSaved(sentenceItem)} style={s.saveBtn}>
+                <SvgXml xml={sentenceSaved ? NAV_ICON.save.on : NAV_ICON.save.off} width={26} height={26} />
+              </Press>
+              <Press accessibilityLabel={t("Thu gọn thanh công cụ")} onPress={() => setBarOpen(false)} hitSlop={6} style={s.saveBtn}>
+                <SvgXml xml={NAV_ICON.arrowDown.on} width={26} height={26} />
+              </Press>
+            </Animated.View>
+          )}
+          {!barOpen && (
+            <Animated.View style={[s.barFabSpot, barRide]}>
+              <Press accessibilityLabel={t("Mở Phân tích câu và Lưu")} onPress={() => setBarOpen(true)} style={s.barFab}>
+                <SvgXml xml={NAV_ICON.video.on} width={30} height={30} />
+              </Press>
+            </Animated.View>
+          )}
         </View>
 
         {/* word lookup card (MH-05); in full screen it lives in the full-screen box instead */}
@@ -895,9 +954,9 @@ function Watch({ video, startParam }) {
 
       {/* sentence analysis sheet (MH-06): the video is paused while it is open; the sheet rises to half-way up the picture so the video still shows above it */}
       {sheet && (
-        <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: headerH.current + 19 + Math.round(vidH / 2), zIndex: 20, elevation: 20 }}>
-          <AnalysisSheet line={line} areaH={root.h} onClose={closeSheet} mkSaved={mkSaved} sentenceItem={sentenceItem} isSaved={isSaved} toggleSaved={toggleSaved} />
-        </View>
+        <Animated.View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: sheetGrow.interpolate({ inputRange: [0, 1], outputRange: [headerH.current + 19 + Math.round(vidH / 2), headerH.current] }), zIndex: 20, elevation: 20 }}>
+          <AnalysisSheet line={line} areaH={root.h} onClose={closeSheet} mkSaved={mkSaved} sentenceItem={sentenceItem} isSaved={isSaved} toggleSaved={toggleSaved} expanded={sheetBig} onExpand={settleSheet} onResize={resizeSheet} onResizeEnd={resizeSheetEnd} bottomInset={route.name === "Watch" ? insets.bottom : 0} />
+        </Animated.View>
       )}
 
       {/* speed / subtitle picker, dropped under its chip (inside the box when full screen) */}
@@ -1019,7 +1078,7 @@ const SubLine = memo(function SubLine({ l, i, on, subIdx, tags, lookWi, activeR,
         </T>
         {on && (
           <Press accessibilityLabel={lineSaved ? t("Bỏ lưu câu này") : t("Lưu câu này")} accessibilityState={{ selected: lineSaved }} onPress={() => act.current.saveLine(i)} hitSlop={10} style={s.lineSave}>
-            <Bookmark size={16} color={lineSaved ? C.terra : C.plum} fill={lineSaved ? C.terra : "none"} />
+            <SvgXml xml={lineSaved ? NAV_ICON.save.on : NAV_ICON.save.off} width={18} height={18} />
           </Press>
         )}
       </View>
@@ -1178,8 +1237,10 @@ const s = StyleSheet.create({
   menuItem: { minHeight: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 8, paddingHorizontal: 10 },
   searchBox: { height: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12 },
   line: { flexDirection: "row", gap: 8, borderRadius: 10, paddingVertical: 9, paddingLeft: 8, paddingRight: 12 },
-  lineSave: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
-  saveBtn: { height: 50, width: 52, alignItems: "center", justifyContent: "center", borderRadius: 10, borderWidth: 1.5, borderColor: C.plum },
+  lineSave: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  barFabSpot: { position: "absolute", right: 16, bottom: 14 },
+  barFab: { width: 46, height: 46, borderRadius: 23, backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.plum, alignItems: "center", justifyContent: "center" },
+  saveBtn: { height: 44, width: 44, alignItems: "center", justifyContent: "center", borderRadius: 10 },
   popClose: { position: "absolute", top: -12, right: -12, zIndex: 2 },
   pop: { position: "absolute", zIndex: 8, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, padding: 12, ...shadowFloat },
   arrow: { position: "absolute", width: 15, height: 15, transform: [{ rotate: "45deg" }], borderColor: C.plum, backgroundColor: C.paper },
