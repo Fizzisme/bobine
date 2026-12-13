@@ -28,7 +28,7 @@ const SUB_MODES = [
   { chip: "Tắt", label: "Tắt phụ đề" },
 ];
 const POP_W = 184;
-const POP_EXTRA = 72; // phrase row around the text: padding 24 + borders 3 + gap 8 + speak button 34 + slack
+const POP_EXTRA = 80; // phrase row around the text: padding 24 + borders 3 + gap 8 + speak button 34 + slack (Android draws a few px wider than it measures)
 const MENU_W = 236;
 
 export default function WatchScreen({ route }) {
@@ -591,7 +591,7 @@ function Watch({ video, startParam }) {
           {look.tag ? (
             <>
               <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <T f="dispB" style={{ flexShrink: 1, fontSize: phraseSize, lineHeight: phraseSize + 4 }}>
+                <T f="dispB" textBreakStrategy="simple" style={{ flexShrink: 1, fontSize: phraseSize, lineHeight: phraseSize + 4 }}>
                   {look.text}
                 </T>
                 <Press accessibilityLabel={t("Nghe phát âm")} onPress={() => speak(look.text)} hitSlop={6} style={s.speakSm}>

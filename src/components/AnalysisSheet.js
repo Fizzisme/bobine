@@ -531,7 +531,7 @@ function Phrases({ a }) {
           {/* underline as on the subtitles: Từ vựng (one word) or Cụm từ (several) */}
           <View style={{ flex: 1, alignItems: "flex-start" }}>
             <View style={{ borderBottomWidth: 2, borderBottomColor: tag }}>
-              <T f="sansB" style={{ fontSize: 15.5, lineHeight: 21 }}>
+              <T f="sansB" textBreakStrategy="simple" style={{ fontSize: 15.5, lineHeight: 21 }}>
                 {en}
               </T>
             </View>
