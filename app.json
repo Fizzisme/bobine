@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#fef2e2",
     "ios": { "supportsTablet": true, "bundleIdentifier": "com.kutin.bobine" },
-    "android": { "adaptiveIcon": { "backgroundColor": "#fef2e2" } },
+    "android": { "package": "com.kutin.bobine", "adaptiveIcon": { "backgroundColor": "#fef2e2" } },
     "web": { "bundler": "metro" },
     "plugins": [["expo-audio", { "microphonePermission": "Bobine cần micro để bạn ghi âm giọng mình khi luyện nhại theo câu trong phim." }]]
   }
