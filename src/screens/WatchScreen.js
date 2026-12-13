@@ -598,7 +598,8 @@ function Watch({ video, startParam }) {
                   <Volume2 size={18} color={C.cream} />
                 </Press>
               </View>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+              {/* room under the headword and its sound button, chips on one line */}
+              <View style={{ marginTop: 10, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
                 <View style={s.tagKind}>
                   <TagLine kind={look.tag.kind} width={16} />
                   <T f="sansSB" style={{ fontSize: 12.5 }}>
@@ -606,14 +607,14 @@ function Watch({ video, startParam }) {
                   </T>
                 </View>
                 {!!look.tag.pos && (
-                  <View style={[s.pos, { marginTop: 8 }]}>
+                  <View style={[s.pos, { marginTop: 0 }]}>
                     <T f="sansSB" style={{ fontSize: 12.5 }}>
                       {t(look.tag.pos)}
                     </T>
                   </View>
                 )}
               </View>
-              <T f="sansSB" style={{ marginTop: 4, fontSize: 19, lineHeight: 23 }}>
+              <T f="sansSB" style={{ marginTop: 8, fontSize: 19, lineHeight: 23 }}>
                 {look.tag.vi}
               </T>
               {look.tag.note && <T style={{ marginTop: 6, fontSize: 12.5, lineHeight: 17, color: C.plumMute }}>{look.tag.note}</T>}
@@ -629,13 +630,13 @@ function Watch({ video, startParam }) {
                   <Volume2 size={18} color={C.cream} />
                 </Press>
               </View>
-              {entry.ipa && <T style={{ marginTop: 2 }}>/{entry.ipa}/</T>}
-              <View style={s.pos}>
+              {entry.ipa && <T style={{ marginTop: 6 }}>/{entry.ipa}/</T>}
+              <View style={[s.pos, { marginTop: 10 }]}>
                 <T f="sansSB" style={{ fontSize: 12.5 }}>
                   {t(entry.pos)}
                 </T>
               </View>
-              <T f="sansSB" style={{ marginTop: 4, fontSize: 19, lineHeight: 23 }}>
+              <T f="sansSB" style={{ marginTop: 8, fontSize: 19, lineHeight: 23 }}>
                 {entry.vi}
               </T>
               {entry.ex && (
@@ -1223,7 +1224,7 @@ const s = StyleSheet.create({
   fullSubBox: { backgroundColor: "rgba(30,15,21,0.72)", paddingHorizontal: 10, paddingTop: 2, paddingBottom: 4, borderRadius: 4 },
   legend: { flexDirection: "row", flexWrap: "wrap", columnGap: 14, rowGap: 4 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
-  tagKind: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: 8, paddingHorizontal: 8, height: 24, borderRadius: 7, backgroundColor: C.peach2 },
+  tagKind: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingHorizontal: 8, height: 24, borderRadius: 7, backgroundColor: C.peach2 },
   fullSubText: { textAlign: "center", color: C.cream, backgroundColor: "rgba(30,15,21,0.72)", paddingHorizontal: 8, borderRadius: 4 },
   pausedBadge: { position: "absolute", left: 8, top: 8, zIndex: 20, height: 26, flexDirection: "row", alignItems: "center", gap: 5, borderRadius: 13, backgroundColor: "rgba(30,15,21,0.8)", paddingHorizontal: 10 },
   controls: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingBottom: 6, paddingTop: 8 },

@@ -70,9 +70,9 @@ export default function StartScreen() {
 
   if (done)
     return (
-      <Pop k="done" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 24, paddingBottom: 32 }}>
+      <Pop k="done" style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 24, paddingBottom: 32 + insets.bottom }}>
         <Image source={IMG.mascotCheer} style={{ width: 120, height: 120 / RATIO.mascotCheer }} resizeMode="contain" />
-        <T f="dispB" style={{ fontSize: 40, lineHeight: 42, textTransform: "uppercase", textAlign: "center" }}>
+        <T f="dispB" style={{ fontSize: 40, lineHeight: 54, textTransform: "uppercase", textAlign: "center" }}>
           {t("Đã sẵn sàng!")}
         </T>
         <T style={{ color: C.plum2, textAlign: "center" }}>{t("Bobine đã chọn video phù hợp với bạn.")}</T>
@@ -95,7 +95,7 @@ export default function StartScreen() {
             </T>
           </View>
         </View>
-        <Btn block style={{ marginTop: 16, minHeight: 56, width: "100%", maxWidth: 320 }} textStyle={{ fontSize: 24, textTransform: "uppercase" }} onPress={() => go("/home", { reset: true })}>
+        <Btn style={{ marginTop: 16, minHeight: 56, width: "100%", maxWidth: 320, alignSelf: "center" }} textStyle={{ fontSize: 24, textTransform: "uppercase" }} onPress={() => go("/home", { reset: true })}>
           {t("Bắt đầu học")}
         </Btn>
       </Pop>
@@ -220,6 +220,7 @@ function Option({ on, onPress, icon, badge, label, sub, radio, colored }) {
 }
 
 function PlacementTest({ onClose, onDone }) {
+  const insets = useSafeAreaInsets(); // Android draws under the navigation bar: keep the buttons above it
   const [i, setI] = useState(0);
   // the option picked for each question: a pick is only kept when "Tiếp" is pressed, and "Câu trước" can revisit it
   const [answers, setAnswers] = useState([]);
@@ -238,7 +239,7 @@ function PlacementTest({ onClose, onDone }) {
   };
 
   return (
-    <Animated.View accessibilityViewIsModal accessibilityLabel={t("Bài kiểm tra trình độ")} style={[s.test, { transform: [{ translateY: rise }] }]}>
+    <Animated.View accessibilityViewIsModal accessibilityLabel={t("Bài kiểm tra trình độ")} style={[s.test, { paddingBottom: 16 + insets.bottom, transform: [{ translateY: rise }] }]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16 }}>
         <BackBtn onPress={onClose} />
         <T f="dispSB" style={{ flex: 1, fontSize: 24 }}>

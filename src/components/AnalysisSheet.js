@@ -443,12 +443,12 @@ function Grammar({ a }) {
         )}
         <View style={{ flex: 1 }}>
           {/* blue underline = Ngữ pháp, as on the subtitles */}
-          <View style={{ alignSelf: "flex-start", borderBottomWidth: 2, borderBottomColor: TAG.gram }}>
+          <View style={{ alignSelf: "flex-start", borderBottomWidth: 2, borderBottomColor: TAG.gram, paddingBottom: 1 }}>
             <T f="sansB" style={{ fontSize: 15.5, lineHeight: 21 }}>
               {g.t}
             </T>
           </View>
-          {!!g.n && <T style={{ fontSize: 12.5, lineHeight: 17, color: C.plumMute }}>{g.n}</T>}
+          {!!g.n && <T style={{ marginTop: 6, fontSize: 12.5, lineHeight: 17, color: C.plumMute }}>{g.n}</T>}
         </View>
       </View>
       {!!g.m && (

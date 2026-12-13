@@ -191,14 +191,19 @@ export default function AuthScreen({ route, navigation }) {
 
   // mascot sizes (px): big on welcome, bubble on auth; tops mirror the web's CSS clamp() values
   const big = clamp(120, vh * 0.26, 300);
-  const small = clamp(64, vh * 0.15, 240);
+  const small = clamp(64, vh * 0.14, 240);
   const shrink = small / big;
   const tw = Math.max(vh * 0.06, vh * 0.37 - 160);
   const ta = Math.max(12, vh * 0.03, vh * 0.14 - 115);
   // login and sign-up share one sheet height (sign-up's, it has the most rows): it may climb until just under the
   // subtitle, so the hero keeps the mascot + that line, no more
   const tall = !welcome;
-  const heroMin = ta + small + (tall ? 64 : 112);
+  const heroMin = ta + small + (tall ? 44 : 112); // tall: the sheet may climb to just under the subtitle
+  // room left for the sheet under the hero, measured: the screen minus the perforated strip on top. Android draws
+  // behind the navigation bar, so anything taller would push the buttons under it.
+  const [rootH, setRootH] = useState(0);
+  const [perfH, setPerfH] = useState(0);
+  const room = (rootH || vh - insets.top) - perfH - heroMin;
 
   // closing (back to welcome) must feel simultaneous: the sheet drops while the mascot grows, so no slow-start bounce and no long delays
   const p = useTo(welcome ? 0 : 1, (to) => (to ? { duration: 700, easing: BOUNCE } : { duration: 520, easing: Easing.bezier(0.2, 0.8, 0.2, 1) }));
@@ -212,13 +217,13 @@ export default function AuthScreen({ route, navigation }) {
   return (
     <AuthCtx.Provider value={{ go, compact, vh, setSplash, kb: typing ? kb : 0, scrollRef, quick, notify, regH, setRegH }}>
       {/* iOS does not resize the window for the keyboard, so pad the bottom ourselves; Android resizes by itself */}
-      <Animated.View style={{ flex: 1, backgroundColor: C.cream, overflow: "hidden", paddingBottom: Platform.OS === "ios" ? anim.interpolate({ inputRange: [0, 1], outputRange: [0, kb] }) : 0 }}>
+      <Animated.View onLayout={(e) => setRootH(e.nativeEvent.layout.height)} style={{ flex: 1, backgroundColor: C.cream, overflow: "hidden", paddingBottom: Platform.OS === "ios" ? anim.interpolate({ inputRange: [0, 1], outputRange: [0, kb] }) : 0 }}>
         {/* plum ground (fades in). Tapping the dark area closes the sheet, like a mobile bottom sheet. */}
         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: C.plum, opacity: ground }]}>
           <Pressable accessibilityLabel={t("Đóng")} disabled={welcome} onPress={() => go("welcome")} style={{ flex: 1 }} />
         </Animated.View>
 
-        <Animated.View pointerEvents="none" style={{ opacity: ground }}>
+        <Animated.View pointerEvents="none" onLayout={(e) => setPerfH(e.nativeEvent.layout.height)} style={{ opacity: ground }}>
           <Perf />
         </Animated.View>
 
@@ -273,7 +278,7 @@ export default function AuthScreen({ route, navigation }) {
         {/* bottom area: welcome buttons and the form sheet share it */}
         <View style={typing ? { flex: 1, justifyContent: "flex-end" } : null}>
           <WelcomeBlock active={welcome} bottom={insets.bottom} />
-          <AuthSheet active={!welcome} bottom={insets.bottom} tall={tall} maxH={vh - insets.top - heroMin}>
+          <AuthSheet active={!welcome} bottom={insets.bottom} tall={tall} maxH={room}>
             <View style={{ marginTop: compact ? 40 : 44 }}>
               <AuthTabs active={target} />
             </View>
@@ -387,7 +392,7 @@ function AuthSheet({ active, bottom, tall, maxH, children }) {
       style={[
         s.sheet,
         // keyboard up: fill everything above it (the content scrolls) instead of keeping the tall resting size
-        kb > 0 ? { flex: 1, paddingTop: 10, paddingBottom: 12 } : tall && contentH > 0 ? { height: fit, paddingTop: pt, paddingBottom: tallPb } : { minHeight: minH, maxHeight: Math.max(minH, vh - 250), paddingTop: compact ? 10 : 20, paddingBottom: pb },
+        kb > 0 ? { flex: 1, paddingTop: 10, paddingBottom: 12 } : tall && contentH > 0 ? { height: fit, paddingTop: pt, paddingBottom: tallPb } : { minHeight: Math.min(minH, maxH), maxHeight: Math.min(Math.max(minH, vh - 250), maxH), paddingTop: compact ? 10 : 20, paddingBottom: pb },
         { transform: [{ translateY: y }] },
       ]}
     >
