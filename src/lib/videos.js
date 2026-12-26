@@ -99,6 +99,11 @@ const TAGS = {
     ],
 };
 export const thumb = (id) => `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`;
+/** Picture of a moment of the video: the nearest of the three frames YouTube keeps (at about 1/4, 1/2 and 3/4). */
+export const thumbAt = (id, time) => {
+    const at = time / (getVideo(id)?.duration || 1);
+    return `https://i.ytimg.com/vi/${id}/mq${at < 0.375 ? 1 : at < 0.625 ? 2 : 3}.jpg`;
+};
 const SRC = "Ellii (ESL Library) – Everyday English Dialogues";
 export const VIDEOS = [
     {

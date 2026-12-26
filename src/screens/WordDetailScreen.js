@@ -8,6 +8,7 @@ import Clip from "../components/Clip";
 import Contexts from "../components/Contexts";
 import MainSwap from "../components/MainSwap";
 import { STAGE_LABEL, fmtDue, isDue, srsOf, stageOf } from "../lib/srs";
+import { ipaOf } from "../lib/data";
 import { useStore } from "../lib/store";
 import { useBack, useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
@@ -74,6 +75,7 @@ export default function WordDetailScreen({ route }) {
   const long = item.text.length > 9;
   const oneWord = !item.text.includes(" "); // a single word stays on one line, with room for descenders (y, g, p)
   const at = item.kind === "sentence" ? -1 : item.sentence.toLowerCase().indexOf(item.text.toLowerCase());
+  const ipa = item.ipa || (item.kind !== "sentence" && ipaOf(item.text)); // older saves have none stored
   const titleSize = long ? clamp(30, vw(8.5), 38) : clamp(42, vw(12), 52);
   const quote = clamp(24, vw(7.6), 30);
 
@@ -87,7 +89,7 @@ export default function WordDetailScreen({ route }) {
               {item.text}
             </T>
             <View style={{ marginTop: 20, flexDirection: "row", alignItems: "center", gap: 12 }}>
-              {item.ipa && <T style={{ fontSize: 28 }}>/{item.ipa}/</T>}
+              {!!ipa && <T style={{ flexShrink: 1, fontSize: oneWord ? 28 : 20 }}>/{ipa}/</T>}
               <Speak text={item.text} />
             </View>
             <View style={{ marginTop: 8, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
@@ -127,6 +129,8 @@ export default function WordDetailScreen({ route }) {
           <Clip key={`${item.videoId}@${item.time}`} videoId={item.videoId} start={item.time} thumb={item.thumb} onOpenFull={(at) => go(`/watch/${item.videoId}?t=${at}`, { over: true })} />
         </Animated.View>
 
+        {/* the line it was saved from; a saved sentence is that line, already the title of the page */}
+        {item.kind !== "sentence" && (
         <View style={{ paddingLeft: 18, paddingRight: 10, paddingTop: 4 }}>
           <T f="dispB" style={{ position: "absolute", top: -8, left: 0, fontSize: 40, color: C.terra }}>
             “
@@ -147,6 +151,7 @@ export default function WordDetailScreen({ route }) {
           </T>
           <T style={{ marginTop: 4, fontSize: 16 }}>{item.sentenceVi}</T>
         </View>
+        )}
 
         <Contexts key={item.id} item={item} onMakeMain={swapMain} />
 

@@ -6,6 +6,7 @@ import { C, IMG, RATIO } from "../theme";
 import { Btn, Header, Holes, T, Ticket, clamp, useVW } from "../components/ui";
 import { Spark } from "../components/icons";
 import { useStore } from "../lib/store";
+import { RATE_STYLE } from "../components/RateButtons";
 import { RATINGS, RATING_LABEL } from "../lib/srs";
 import { doneOn } from "../lib/stats";
 import { useGo } from "../lib/nav";
@@ -105,11 +106,11 @@ export default function ResultScreen() {
           <View style={{ alignSelf: "stretch", gap: 8 }}>
             <View style={{ flexDirection: "row", gap: 6 }}>
               {RATINGS.map((r) => (
-                <View key={r} style={{ flex: 1, alignItems: "center", borderRadius: 10, paddingVertical: 6, backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.line }}>
-                  <T f="dispB" style={{ fontSize: 22, color: RATE_FG[r] }}>
+                <View key={r} style={{ flex: 1, alignItems: "center", borderRadius: 10, paddingVertical: 6, ...RATE_STYLE[r].box }}>
+                  <T f="dispB" style={{ fontSize: 22, color: RATE_STYLE[r].fg }}>
                     {result.counts[r]}
                   </T>
-                  <T f="sansM" style={{ fontSize: 12.5, color: C.plum2 }}>
+                  <T f="sansM" style={{ fontSize: 12.5, color: RATE_STYLE[r].fg }}>
                     {t(RATING_LABEL[r])}
                   </T>
                 </View>
@@ -136,8 +137,6 @@ export default function ResultScreen() {
     </ScrollView>
   );
 }
-
-const RATE_FG = { again: C.bad, hard: C.plum, good: C.terra, easy: C.ok };
 
 /**
  * Today's goal card. The number rolls upward like an odometer, one step per card reviewed this session

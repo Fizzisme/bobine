@@ -9,7 +9,7 @@ import { NAV_ICON, SearchIcon } from "../components/icons";
 import YTPlayer from "../components/YTPlayer";
 import ScriptWheel from "../components/ScriptWheel";
 import AnalysisSheet from "../components/AnalysisSheet";
-import { getVideo, lookup, normalize, stripWord } from "../lib/data";
+import { getVideo, ipaOf, lookup, normalize, stripWord } from "../lib/data";
 import { lookupRemote } from "../lib/lookup";
 import { speak } from "../lib/speech";
 import { ctxOf, fmtTime, useStore } from "../lib/store";
@@ -264,7 +264,7 @@ function Watch({ video, startParam }) {
       const cx = (box ? box.x + box.w / 2 : pageX) - ax;
       const top = (box ? box.y : pageY - 12) - ay;
       const bottom = (box ? box.y + box.h : pageY + 12) - ay;
-      const cardH = tag ? 300 : 236;
+      const cardH = tag ? 326 : 236;
       // open above the word when there is room there, else below it; the arrow always points at the word
       const above = top - 12 - cardH > 0 || bottom + 12 + cardH > ah;
       // pause while the card is open (always in full screen, where the card covers the picture); resume on close
@@ -295,7 +295,10 @@ function Watch({ video, startParam }) {
     };
   }, [lookKey, lookTry]);
   // undefined = still loading, null = not found (or the network failed: lookOffline)
-  const entry = local ?? (remote?.key === lookKey ? remote.entry : undefined);
+  const found = local ?? (remote?.key === lookKey ? remote.entry : undefined);
+  // the online dictionary often has no phonetics (e.g. "potatoes"): our own table fills them in
+  const entry = found && !found.ipa ? { ...found, ipa: ipaOf(lookKey) } : found;
+  const tagIpa = look?.tag ? ipaOf(look.text) : undefined;
   const lookOffline = !local && remote?.key === lookKey && !!remote.offline;
 
   // `ln`: the subtitle line the item comes from. A tapped word or phrase must keep ITS line (look.li), not the line
@@ -381,7 +384,7 @@ function Watch({ video, startParam }) {
 
   const sentenceItem = mkSaved("sentence", line.en, line.vi);
   const lookLine = look ? video.lines[look.li] ?? line : line;
-  const phraseItem = look?.tag ? mkSaved(look.text.includes(" ") || look.tag.kind === "gram" ? "phrase" : "word", look.text, look.tag.vi, look.tag.pos ? { pos: look.tag.pos } : {}, lookLine) : null;
+  const phraseItem = look?.tag ? mkSaved(look.text.includes(" ") || look.tag.kind === "gram" ? "phrase" : "word", look.text, look.tag.vi, { ipa: tagIpa, ...(look.tag.pos && { pos: look.tag.pos }) }, lookLine) : null;
   const wordItem = entry && look && !look.tag ? mkSaved("word", lookKey, entry.vi, { id: `word:${lookKey}`, ipa: entry.ipa, pos: entry.pos }, lookLine) : null;
 
   // latest handlers for the memoized subtitle rows (so a tap only re-renders the rows whose props changed)
@@ -598,6 +601,7 @@ function Watch({ video, startParam }) {
                   <Volume2 size={18} color={C.cream} />
                 </Press>
               </View>
+              {tagIpa && <T style={{ marginTop: 6 }}>/{tagIpa}/</T>}
               {/* room under the headword and its sound button, chips on one line */}
               <View style={{ marginTop: 10, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
                 <View style={s.tagKind}>
@@ -906,7 +910,7 @@ function Watch({ video, startParam }) {
             </Pop>
           )}
 
-          <ScrollView ref={listRef} keyboardShouldPersistTaps="handled" onContentSizeChange={() => setTimeout(afterJump, 0)} onLayout={(e) => (listH.current = e.nativeEvent.layout.height)} style={{ flex: 1, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 2, paddingBottom: barOpen ? 0 : 52 }} accessibilityLabel={t("Phụ đề")}>
+          <ScrollView ref={listRef} keyboardShouldPersistTaps="handled" onContentSizeChange={() => setTimeout(afterJump, 0)} onLayout={(e) => (listH.current = e.nativeEvent.layout.height)} style={{ flex: 1, marginHorizontal: -4 }} contentContainerStyle={{ paddingHorizontal: 4, gap: 2, paddingBottom: barOpen ? 24 : 64 }} accessibilityLabel={t("Phụ đề")}>
             {visible.length === 0 && <T style={{ paddingVertical: 24, textAlign: "center", fontSize: 14, color: C.plumMute }}>{t("Không có câu nào khớp.")}</T>}
             {visible.map(({ l, i }) => (
               <SubLine
@@ -925,7 +929,7 @@ function Watch({ video, startParam }) {
           </ScrollView>
 
           {barOpen && (
-            <Animated.View style={[{ flexDirection: "row", alignItems: "center", gap: 10 }, barRide]}>
+            <Animated.View style={[s.toolBar, barRide]}>
               <Ribbon variant="analysis" style={{ height: 44, flex: 1 }} textStyle={{ fontSize: 18 }} onPress={openSheet}>
                 {t("Phân tích câu")}
                 <ChevronRight size={18} color={C.plum} />
@@ -1239,6 +1243,8 @@ const s = StyleSheet.create({
   searchBox: { height: 40, flexDirection: "row", alignItems: "center", gap: 8, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12 },
   line: { flexDirection: "row", gap: 8, borderRadius: 10, paddingVertical: 9, paddingLeft: 8, paddingRight: 12 },
   lineSave: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  // a rule on top: subtitles visibly end above the bar instead of running under it
+  toolBar: { marginTop: -8, marginHorizontal: -16, paddingHorizontal: 16, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line, flexDirection: "row", alignItems: "center", gap: 10 },
   barFabSpot: { position: "absolute", right: 16, bottom: 14 },
   barFab: { width: 46, height: 46, borderRadius: 23, backgroundColor: C.paper, borderWidth: 1.5, borderColor: C.plum, alignItems: "center", justifyContent: "center" },
   saveBtn: { height: 44, width: 44, alignItems: "center", justifyContent: "center", borderRadius: 10 },

@@ -8,7 +8,7 @@
  * - after recording: the learner's line on top of the original one, a score per word (coloured bar under it),
  *   an overall score with Phát âm / Ngữ điệu / Trôi chảy, and a tip for the weakest word with a "listen" button.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { ArrowDownRight, ArrowUpRight, Volume2 } from "lucide-react-native";
@@ -94,11 +94,18 @@ function smooth(pts) {
 export function PitchChart({ p, mine = false, sel, onSel }) {
   const [box, setBox] = useState({}); // word index → { x, w } inside the row
   const [rowW, setRowW] = useState(0);
+  // shrink the words when the line is wider than the screen, so the last word and the arrow are never cut off
+  const [viewW, setViewW] = useState(0);
+  const [fs, setFs] = useState(19);
+  const fitRow = (w) => setRowW(w);
+  useEffect(() => {
+    if (fs === 19 && viewW && rowW > viewW) setFs(Math.max(13, Math.floor((19 * viewW) / rowW)));
+  }, [viewW, rowW, fs]);
   const ready = Object.keys(box).length === p.words.length;
   const pts = (key) => p.words.map((x, i) => [box[i].x + box[i].w / 2, y(x[key])]);
 
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} onLayout={(e) => setViewW(e.nativeEvent.layout.width)} contentContainerStyle={{ flexGrow: 1, justifyContent: "center" }}>
       <View style={{ paddingTop: CH }}>
         {ready && (
           <Svg pointerEvents="none" width={rowW} height={CH} style={{ position: "absolute", left: 0, top: 0 }}>
@@ -109,7 +116,7 @@ export function PitchChart({ p, mine = false, sel, onSel }) {
             )}
           </Svg>
         )}
-        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }} onLayout={(e) => setRowW(e.nativeEvent.layout.width)}>
+        <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }} onLayout={(e) => fitRow(e.nativeEvent.layout.width)}>
           {p.words.map((x, i) => {
             const on = sel === i;
             return (
@@ -124,7 +131,7 @@ export function PitchChart({ p, mine = false, sel, onSel }) {
                 }}
                 style={[{ alignItems: "center", paddingHorizontal: 3, borderRadius: 6 }, on && { backgroundColor: C.peach2 }]}
               >
-                <T f={x.stress ? "dispB" : "dispSB"} style={{ fontSize: 19, lineHeight: 26, color: !mine && x.stress ? C.terra : C.plum }}>
+                <T f={x.stress ? "dispB" : "dispSB"} style={{ fontSize: fs, lineHeight: Math.round(fs * 1.37), color: !mine && x.stress ? C.terra : C.plum }}>
                   {x.w}
                 </T>
                 {/* the word's score as a bar under it */}

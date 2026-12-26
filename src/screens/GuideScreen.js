@@ -61,7 +61,8 @@ const SECTIONS = [
     steps: [
       "Mỗi từ đã lưu là một thẻ. Số trên vé là số thẻ đến hạn ôn hôm nay.",
       "Chọn cách ôn: Lật thẻ, Trắc nghiệm, Điền từ, Nghe chép, Nhại theo, hoặc Kết hợp.",
-      "Tự chấm mỗi thẻ: Quên (gặp lại sau 10 phút), Khó, Nhớ, Dễ. Nhớ càng chắc thì lần ôn sau càng xa.",
+      "Tự chấm mỗi thẻ mới: Quên gặp lại sau 10 phút, Khó sau 1 ngày, Nhớ sau 3 ngày, Dễ sau 10 ngày. Nút càng đậm màu thì thẻ quay lại càng sớm, và các lần sau khoảng cách dài dần.",
+      "Mũi tên ở góc trái đưa về thẻ trước, dấu ✕ ở góc phải để thoát phiên ôn.",
       "Lỡ chấm nhầm thì bấm “Hoàn tác” trên thông báo hiện ngay bên dưới.",
     ],
   },

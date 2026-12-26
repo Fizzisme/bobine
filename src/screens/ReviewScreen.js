@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { useNavigation, usePreventRemove } from "@react-navigation/native";
 import { Check, CircleX, RotateCcw, Volume2, X } from "lucide-react-native";
-import { C, F, shadowFloat } from "../theme";
-import { Btn, Dur, Film, Header, Holes, Perf, Pop, Press, Scallop, Speak, SubBar, T, TChip, clamp, useVW } from "../components/ui";
+import { C, F } from "../theme";
+import { Btn, ConfirmDialog, Dur, Film, Header, Holes, Perf, Pop, Press, Scallop, Speak, SubBar, T, TChip, clamp, useVW } from "../components/ui";
 import { speak } from "../lib/speech";
 import { fmtTime, useStore } from "../lib/store";
 import { RATING_LABEL } from "../lib/srs";
 import { useGo } from "../lib/nav";
 import { t } from "../lib/i18n";
-import { posOf } from "../lib/data";
+import { ipaOf, posOf } from "../lib/data";
 import Clip from "../components/Clip";
 import RateButtons from "../components/RateButtons";
 import { DictateStep, ShadowStep } from "../components/PracticeSteps";
@@ -101,7 +101,7 @@ function Review() {
   return (
     <View style={{ flex: 1 }}>
       <Header tag>{null}</Header>
-      <SubBar title={t(TITLE[step])} count={`${idx + 1}/${cards.length}`} onBack={() => go("/flashcards")} />
+      <SubBar title={t(TITLE[step])} count={`${idx + 1}/${cards.length}`} onBack={idx > 0 ? () => setIdx(idx - 1) : undefined} onClose={() => navigation.popToTop()} />
       <Perf terra />
       <View style={[{ flex: 1, gap: 12, paddingHorizontal: 16, paddingBottom: 14, paddingTop: 16 }, step === "flip" && { backgroundColor: C.peach2 }]}>
         {step === "flip" && <FlipStep key={`${idx}-${card.id}`} {...common} />}
@@ -111,26 +111,15 @@ function Review() {
         {step === "shadow" && <ShadowStep key={`${idx}-${card.id}`} {...common} onSkip={skip} />}
       </View>
 
-      <Modal visible={!!leave} transparent animationType="fade" onRequestClose={() => setLeave(null)}>
-        <Pressable style={s.backdrop} onPress={() => setLeave(null)}>
-          <Pressable accessibilityRole="alert" style={s.dialog} onPress={() => {}}>
-            <T f="dispSB" style={{ fontSize: 24, textAlign: "center" }}>
-              {t("Dừng phiên ôn?")}
-            </T>
-            <T style={{ marginTop: 6, textAlign: "center", fontSize: 15, lineHeight: 21, color: C.plum2 }}>
-              {t("Bạn đã chấm {n}/{total} thẻ. Các thẻ đã chấm sẽ được lưu.", { n: rated, total: cards.length })}
-            </T>
-            <View style={{ flexDirection: "row", gap: 10, marginTop: 18 }}>
-              <Btn v="out" style={{ flex: 1 }} onPress={stop}>
-                {t("Dừng")}
-              </Btn>
-              <Btn style={{ flex: 1 }} onPress={() => setLeave(null)}>
-                {t("Ôn tiếp")}
-              </Btn>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      <ConfirmDialog
+        visible={!!leave}
+        title={t("Dừng phiên ôn?")}
+        body={t("Bạn đã chấm {n}/{total} thẻ. Các thẻ đã chấm sẽ được lưu.", { n: rated, total: cards.length })}
+        cancel={t("Ôn tiếp")}
+        ok={t("Dừng")}
+        onCancel={() => setLeave(null)}
+        onOk={stop}
+      />
     </View>
   );
 }
@@ -183,6 +172,7 @@ function CardChips({ card }) {
 function FlipStep({ card, onAnswer }) {
   const { vw } = useVW();
   const [back, setBack] = useState(false);
+  const ipa = card.ipa || (card.kind !== "sentence" && ipaOf(card.text));
   const rot = useRef(new Animated.Value(0)).current;
   // flips both ways, as often as the learner likes
   const flip = () => {
@@ -230,20 +220,19 @@ function FlipStep({ card, onAnswer }) {
                 <T f="dispB" tight style={{ alignSelf: "stretch", textAlign: "center", fontSize: backSize, lineHeight: backSize * lh }} {...fit}>
                   {card.text}
                 </T>
-                {card.ipa && <T style={{ fontSize: 22 }}>/{card.ipa}/</T>}
+                {!!ipa && <T style={{ fontSize: card.kind === "word" ? 22 : 18, textAlign: "center" }}>/{ipa}/</T>}
                 <Speak text={card.text} size={42} />
                 <View style={{ marginTop: 2, transform: [{ rotate: "-1deg" }], borderRadius: 4, backgroundColor: C.apricot, paddingHorizontal: 18 }}>
                   <T f="dispB" style={{ textAlign: "center", fontSize: clamp(22, vw(7), 30), lineHeight: clamp(22, vw(7), 30) * 1.25 }}>
                     {card.vi}
                   </T>
                 </View>
-                <View style={{ marginVertical: 6, height: 1, alignSelf: "stretch", backgroundColor: C.terra, opacity: 0.5 }} />
-                {card.kind !== "sentence" ? (
+                {/* the line it comes from; a saved sentence IS that line, already written on top */}
+                {card.kind !== "sentence" && (
+                  <>
+                  <View style={{ marginVertical: 6, height: 1, alignSelf: "stretch", backgroundColor: C.terra, opacity: 0.5 }} />
                   <Marked f="quote" sentence={card.sentence} word={card.text} style={{ textAlign: "center", fontSize: clamp(17, vw(5.4), 21), lineHeight: clamp(17, vw(5.4), 21) * 1.375 }} markStyle={{ fontFamily: F.quoteSB, color: C.terra }} />
-                ) : (
-                  <T f="quote" style={{ textAlign: "center", fontSize: clamp(17, vw(5.4), 21), lineHeight: clamp(17, vw(5.4), 21) * 1.375 }}>
-                    {card.sentence}
-                  </T>
+                  </>
                 )}
                 <Clip videoId={card.videoId} start={card.time} thumb={card.thumb} active={back} />
                 <View style={{ marginTop: 6 }}>{hint(t("Chạm để lật lại"))}</View>
@@ -491,9 +480,6 @@ function FillStep({ card, onAnswer }) {
 }
 
 const s = StyleSheet.create({
-  // leave-session dialog: same look as GoalPicker
-  backdrop: { flex: 1, backgroundColor: "rgba(30,15,21,0.45)", alignItems: "center", justifyContent: "center", padding: 24 },
-  dialog: { width: "100%", maxWidth: 360, borderRadius: 20, backgroundColor: C.cream, padding: 20, ...shadowFloat },
   cardShadow: { shadowColor: "#3a1b28", shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   card: { flex: 1, borderRadius: 6, backgroundColor: C.paper },
   quizWord: { maxWidth: "100%", transform: [{ rotate: "-3deg" }], borderRadius: 4, backgroundColor: C.terra, paddingHorizontal: 14, paddingVertical: 16 },

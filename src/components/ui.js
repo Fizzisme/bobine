@@ -1,9 +1,9 @@
 import { Children, useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, Animated, Easing, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Animated, Easing, Image, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Path, SvgXml } from "react-native-svg";
 import { ChevronLeft, Volume2 } from "lucide-react-native";
 import { NAV_ICON, SearchIcon } from "./icons";
-import { C, F, IMG, RATIO } from "../theme";
+import { C, F, IMG, RATIO, shadowFloat } from "../theme";
 import { speak } from "../lib/speech";
 import { useStore } from "../lib/store";
 import { useBack, useGo } from "../lib/nav";
@@ -148,10 +148,10 @@ export function IconBtn({ out, style, children, ...p }) {
  * The back button of every sub-page header (`Header left={<BackBtn />}`, Cài đặt, video): round 40 chevron, pulled
  * toward the edge so the logo / title keeps its place. Without `onPress` it goes back (or home).
  */
-export function BackBtn({ onPress }) {
+export function BackBtn({ onPress, disabled }) {
   const back = useBack();
   return (
-    <IconBtn accessibilityLabel={t("Quay lại")} onPress={onPress ?? back} style={{ marginLeft: -8, marginRight: -6 }}>
+    <IconBtn accessibilityLabel={t("Quay lại")} onPress={onPress ?? back} disabled={disabled} style={[{ marginLeft: -8, marginRight: -6 }, disabled && { opacity: 0.25 }]}>
       <ChevronLeft size={24} color={C.plum} />
     </IconBtn>
   );
@@ -201,20 +201,58 @@ export function CloseBtn({ size = 40, style, accessibilityLabel, ...p }) {
   );
 }
 
-export function SubBar({ title, count, onBack }) {
+/**
+ * Title row of a review session. The two ways out are separate: ‹ goes to the previous card (faded on the first one),
+ * ✕ on the right leaves the session.
+ */
+export function SubBar({ title, count, onBack, onClose }) {
   return (
     <View style={s.subBar}>
-      {/* same back button as every header; the slot is as wide as the count on the right so the title stays centred */}
-      <View style={{ width: 48 }}>
-        <BackBtn onPress={onBack} />
+      {/* the left slot is as wide as count + ✕ on the right, so the title stays centred */}
+      <View style={{ width: 84 }}>
+        <BackBtn onPress={onBack} disabled={!onBack} />
       </View>
       <T f="dispSB" style={{ flex: 1, textAlign: "center", fontSize: 24 }}>
         {title}
       </T>
-      <T f="sansSB" style={{ width: 48, textAlign: "right" }}>
-        {count}
-      </T>
+      <View style={{ width: 84, flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 10 }}>
+        <T f="sansSB">{count}</T>
+        <CloseBtn size={32} accessibilityLabel={t("Thoát phiên ôn")} onPress={onClose} hitSlop={6} />
+      </View>
     </View>
+  );
+}
+
+/** Dialog in the middle of the screen (cream, radius 20) over a dark backdrop; a tap outside closes it. */
+export function Dialog({ visible, title, onClose, children }) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable accessibilityLabel={t("Đóng")} style={s.backdrop} onPress={onClose}>
+        <Pressable accessibilityRole="alert" accessibilityLabel={title} style={s.dialog} onPress={() => {}}>
+          <T f="dispSB" style={{ fontSize: 24, textAlign: "center" }}>
+            {title}
+          </T>
+          {children}
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+/** Asks before something that is a nuisance to hit by mistake (Đăng xuất, leaving a session). */
+export function ConfirmDialog({ visible, title, body, cancel, ok, onCancel, onOk }) {
+  return (
+    <Dialog visible={visible} title={title} onClose={onCancel}>
+      <T style={{ marginTop: 6, textAlign: "center", fontSize: 15, lineHeight: 21, color: C.plum2 }}>{body}</T>
+      <View style={{ flexDirection: "row", gap: 10, marginTop: 18 }}>
+        <Btn v="out" style={{ flex: 1 }} onPress={onOk}>
+          {ok}
+        </Btn>
+        <Btn style={{ flex: 1 }} onPress={onCancel}>
+          {cancel}
+        </Btn>
+      </View>
+    </Dialog>
   );
 }
 
@@ -561,6 +599,8 @@ const s = StyleSheet.create({
   tag: { borderLeftWidth: 1.5, borderLeftColor: C.plum, paddingLeft: 10 },
   tagText: { fontSize: 12.5, lineHeight: 14.5 },
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  backdrop: { flex: 1, backgroundColor: "rgba(30,15,21,0.45)", alignItems: "center", justifyContent: "center", padding: 24 },
+  dialog: { width: "100%", maxWidth: 360, borderRadius: 20, backgroundColor: C.cream, padding: 20, ...shadowFloat },
   subBar: { flexDirection: "row", alignItems: "center", paddingVertical: 6, paddingHorizontal: 16 },
   loginChip: { minHeight: 36, borderRadius: 10, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 12, justifyContent: "center" },
   dur: { position: "absolute", right: 10, bottom: 10, height: 22, paddingHorizontal: 7, borderRadius: 5, backgroundColor: "rgba(30,15,21,0.82)", alignItems: "center", justifyContent: "center" },

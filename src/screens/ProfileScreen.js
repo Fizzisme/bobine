@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Image, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
+import { Pencil } from "lucide-react-native";
 import { PROFILE_ICON } from "../components/icons";
 import { C, IMG } from "../theme";
-import { CloseBtn, Header, HelpBtn, Press, T } from "../components/ui";
+import { CloseBtn, ConfirmDialog, Header, HelpBtn, Press, T } from "../components/ui";
 import LoginPrompt from "../components/LoginPrompt";
 import ProgressStats from "../components/ProgressStats";
 import { useStore } from "../lib/store";
@@ -38,7 +39,8 @@ function PhotoViewer({ source, onClose }) {
 
 export default function ProfileScreen() {
   const go = useGo();
-  const { user, logout, level, saved, baseSaved, streak, watched = {} } = useStore();
+  const { user, logout, showToast, level, saved, baseSaved, streak, watched = {} } = useStore();
+  const [leaving, setLeaving] = useState(false); // "Đăng xuất" asks first
   const [viewing, setViewing] = useState(null);
   const isFizz = user?.email === FIZZ_EMAIL;
   if (!user) return <LoginPrompt guide title={t("Hồ sơ của bạn")} body={t("Đăng nhập để theo dõi tiến độ học, chuỗi ngày và từ đã lưu.")} />;
@@ -53,12 +55,28 @@ export default function ProfileScreen() {
   return (
     <ScrollView style={{ flex: 1 }}>
       <PhotoViewer source={viewing} onClose={() => setViewing(null)} />
+      <ConfirmDialog
+        visible={leaving}
+        title={t("Đăng xuất?")}
+        body={t("Sổ từ và tiến độ của bạn vẫn được giữ. Đăng nhập lại để học tiếp.")}
+        cancel={t("Ở lại")}
+        ok={t("Đăng xuất")}
+        onCancel={() => setLeaving(false)}
+        onOk={() => {
+          setLeaving(false);
+          logout();
+          go("/welcome", { reset: true });
+        }}
+      />
       <Header>
         <HelpBtn />
       </Header>
-      <Pressable accessibilityLabel={t("Xem ảnh bìa")} onPress={() => setViewing(isFizz ? IMG.fizzCover : IMG.photoProfile)}>
-        <Image source={isFizz ? IMG.fizzCover : IMG.photoProfile} style={{ height: 112, width: "100%" }} resizeMode="cover" />
-      </Pressable>
+      <View>
+        <Pressable accessibilityLabel={t("Xem ảnh bìa")} onPress={() => setViewing(isFizz ? IMG.fizzCover : IMG.photoProfile)}>
+          <Image source={isFizz ? IMG.fizzCover : IMG.photoProfile} style={{ height: 112, width: "100%" }} resizeMode="cover" />
+        </Pressable>
+        <EditBtn label={t("Đổi ảnh bìa")} onPress={() => showToast(t("Đổi ảnh sẽ có ở bản sau."))} style={{ right: 12, top: 12 }} />
+      </View>
 
       <View style={{ gap: 32, paddingHorizontal: 20, paddingBottom: 32 }}>
         {/* identity */}
@@ -69,6 +87,7 @@ export default function ProfileScreen() {
                 <Image source={isFizz ? IMG.fizzAvatar : IMG.avatar} style={{ width: "100%", height: "100%", borderRadius: 999 }} accessibilityLabel={t("Ảnh đại diện")} />
               </Pressable>
             </View>
+            <EditBtn label={t("Đổi ảnh đại diện")} onPress={() => showToast(t("Đổi ảnh sẽ có ở bản sau."))} style={{ right: 0, bottom: 0 }} />
           </View>
           <T f="dispB" style={{ marginTop: 12, fontSize: 32, lineHeight: 35, textAlign: "center" }}>
             {user.name}
@@ -132,10 +151,7 @@ export default function ProfileScreen() {
             <Chevron />
           </Press>
           <Press
-            onPress={() => {
-              logout();
-              go("/welcome", { reset: true });
-            }}
+            onPress={() => setLeaving(true)}
             style={[s.row, s.divider]}
           >
             <RowIcon name="logout" />
@@ -149,11 +165,19 @@ export default function ProfileScreen() {
   );
 }
 
+/** Pencil on the cover and the avatar: says both can be changed (the change itself is not built yet, a toast says so). */
+const EditBtn = ({ label, onPress, style }) => (
+  <Press accessibilityLabel={label} onPress={onPress} hitSlop={8} style={[s.edit, style]}>
+    <Pencil size={16} color={C.plum} strokeWidth={2.4} />
+  </Press>
+);
+
 /** Hand-drawn row icon of the Cá nhân lists (PROFILE_ICON), and the matching "›" of rows that open a page. */
 const RowIcon = ({ name }) => <SvgXml xml={PROFILE_ICON[name]} width={26} height={26} />;
 const Chevron = () => <SvgXml xml={PROFILE_ICON.chevron} width={18} height={18} />;
 
 const s = StyleSheet.create({
+  edit: { position: "absolute", width: 32, height: 32, borderRadius: 16, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, alignItems: "center", justifyContent: "center" },
   avatarRing: { width: 104, height: 104, borderRadius: 52, backgroundColor: C.cream, padding: 4 },
   avatar: { flex: 1, borderRadius: 999, backgroundColor: C.plum, padding: 5 },
   group: { borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 16 },

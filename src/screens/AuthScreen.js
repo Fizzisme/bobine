@@ -1,7 +1,7 @@
 import { Children, createContext, useContext, useEffect, useRef, useState } from "react";
 import { Animated, Easing, Image, Keyboard, Platform, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Check } from "lucide-react-native";
+import { Check, CircleAlert } from "lucide-react-native";
 import TermsModal from "../components/TermsModal";
 import { SvgXml } from "react-native-svg";
 import { C, F, IMG, RATIO, shadowSheet } from "../theme";
@@ -266,7 +266,8 @@ export default function AuthScreen({ route, navigation }) {
           {/* logo + tagline right under the mascot's feet */}
           <Animated.View style={{ position: "absolute", left: 16, right: 16, top: tw + big + 2, alignItems: "center", gap: 8, opacity: brand, transform: [{ translateY: brand.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
             <Image source={IMG.logo} accessibilityLabel={t("Bobine – Học tiếng Anh qua phim")} resizeMode="contain" style={{ width: Math.min(clamp(230, W * 0.32, 330), W * 0.62), height: Math.min(clamp(230, W * 0.32, 330), W * 0.62) / RATIO.logo }} />
-            <T style={{ maxWidth: 280, fontSize: 16, color: C.plum2, textAlign: "center" }}>{t("Học tiếng Anh thư thái như một buổi xem phim.")}</T>
+            {/* the line break is written in the string, so no word is ever left alone on the second line */}
+            <T f="sansB" style={{ fontSize: 19, lineHeight: 27, color: C.plum, textAlign: "center" }}>{t("Học tiếng Anh thư thái\nnhư một buổi xem phim")}</T>
           </Animated.View>
 
           {/* subtitle: fades in after the mascot has shrunk */}
@@ -501,8 +502,21 @@ function AuthTabs({ active }) {
   );
 }
 
-/** Labelled input box; `shake` replays the .shake animation, `bad` turns the border red. */
-function Field({ label, icon, bad, shakeKey, right, ...input }) {
+/** Red line right under the input (or checkbox) it is about. */
+const FieldError = ({ children }) => (
+  <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ marginTop: 4, flexDirection: "row", alignItems: "flex-start", gap: 5 }}>
+    <CircleAlert size={15} color={C.bad} style={{ marginTop: 1.5 }} />
+    <T f="sansSB" style={{ flex: 1, fontSize: 13, lineHeight: 18, color: C.bad }}>
+      {children}
+    </T>
+  </View>
+);
+
+/**
+ * Labelled input box. `error` (a message, or true for the red border alone) marks the field itself: red label, border
+ * and the message right under the box. `shakeKey` replays the .shake animation; `required` adds a red * to the label.
+ */
+function Field({ label, icon, error, required, shakeKey, right, ...input }) {
   const { compact, scrollRef } = useContext(AuthCtx);
   const wrap = useRef(null);
   const x = useRef(new Animated.Value(0)).current;
@@ -523,15 +537,20 @@ function Field({ label, icon, bad, shakeKey, right, ...input }) {
     <View ref={wrap} collapsable={false}>
       <T f="sansSB" style={compact ? { marginBottom: 2, fontSize: 13, lineHeight: 18 } : { marginBottom: 4, fontSize: 14 }}>
         {t(label)}
+        {required && <T f="sansB" style={{ fontSize: compact ? 13 : 14, color: C.bad }}> *</T>}
       </T>
-      <Animated.View style={[s.box, { height: compact ? 38 : 54, borderColor: bad ? "#e5192b" : C.plum, transform: [{ translateX: x }] }]}>
+      <Animated.View style={[s.box, { height: compact ? 38 : 54, borderColor: error ? C.bad : C.plum }, !!error && { borderWidth: 2, backgroundColor: C.bad100 }, { transform: [{ translateX: x }] }]}>
         {icon}
-        <TextInput placeholderTextColor={C.plumMute} selectionColor={C.terra} autoCorrect={false} spellCheck={false} {...input} onFocus={reveal} style={s.input} />
+        <TextInput accessibilityLabel={required ? `${t(label)}, ${t("bắt buộc")}` : t(label)} placeholderTextColor={C.plumMute} selectionColor={C.terra} autoCorrect={false} spellCheck={false} {...input} onFocus={reveal} style={s.input} />
         {right}
       </Animated.View>
+      {typeof error === "string" && <FieldError>{error}</FieldError>}
     </View>
   );
 }
+
+/** Tick box of the forms ("Ghi nhớ đăng nhập", the terms). */
+const Tick = ({ on, bad }) => <View style={[s.tick, bad && { borderColor: C.bad, borderWidth: 2 }, on && { backgroundColor: C.terra, borderColor: C.terra }]}>{on && <Check size={14} color={C.cream} strokeWidth={3} />}</View>;
 
 const EyeBtn = ({ show, onPress }) => (
   <Pressable accessibilityLabel={show ? t("Ẩn mật khẩu") : t("Hiện mật khẩu")} onPress={onPress} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
@@ -662,11 +681,12 @@ const formGap = (compact, vh) => (compact ? clamp(6, vh * 0.08 - 47, 20) : clamp
 function LoginForm({ active }) {
   const nav = useGo();
   const { compact, vh, setSplash, notify } = useContext(AuthCtx);
-  const { login, user, pendingSave, showToast } = useStore();
-  const [email, setEmail] = useState("");
+  const { login, user, pendingSave, showToast, rememberedEmail } = useStore();
+  const [email, setEmail] = useState(rememberedEmail);
+  const [remember, setRemember] = useState(true);
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
-  const [error, setError] = useState("");
+  const [errors, setErrors] = useState({}); // { email, password, reset } → message, or true for the red border alone
   const [shake, setShake] = useState(0);
   const [forgot, setForgot] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
@@ -681,28 +701,31 @@ function LoginForm({ active }) {
   }, [regH, loginH]);
   const gap = formGap(compact, vh);
 
-  const fail = (msg, extra) => {
-    setError(msg);
+  // every mistake is told at the field itself, never in a dialog
+  const fail = (next) => {
+    setErrors(next);
     setShake((n) => n + 1);
-    notify(msg, "error", extra);
   };
+  const emailError = (v) => (!v.trim() ? t("Vui lòng nhập email.") : !validEmail(v) ? `${t("Email chưa đúng định dạng.")} ${t("Ví dụ: ban@gmail.com")}` : undefined);
   const toggleForgot = (on) => {
-    setError("");
+    setErrors({});
     if (on) setResetEmail((r) => r || email);
     setForgot(on);
   };
   const sendReset = () => {
-    if (!resetEmail.trim()) return fail("Vui lòng nhập email.", { title: "Thiếu email", ok: "Nhập lại" });
-    if (!validEmail(resetEmail)) return fail("Email chưa đúng định dạng.", { title: "Email chưa đúng", hint: "Ví dụ: ban@gmail.com", ok: "Sửa lại" });
+    const reset = emailError(resetEmail);
+    if (reset) return fail({ reset });
+    Keyboard.dismiss();
     notify("Nếu email này đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu.", "info", { title: "Đã gửi email" });
     toggleForgot(false);
   };
   const submit = () => {
     Keyboard.dismiss();
-    if (!email.trim() || !password) return fail("Vui lòng nhập email và mật khẩu.", { title: "Thiếu thông tin", ok: "Nhập lại" });
-    if (!validEmail(email)) return fail("Email chưa đúng định dạng.", { title: "Email chưa đúng", hint: "Ví dụ: ban@gmail.com", ok: "Sửa lại" });
-    const account = login(email, password);
-    if (!account) return fail("Email hoặc mật khẩu không đúng.", { title: "Đăng nhập chưa đúng", hint: "Bạn kiểm tra lại nhé.", ok: "Thử lại", more: { label: "Quên mật khẩu?", onPress: () => toggleForgot(true) } });
+    const missing = { email: emailError(email), password: password ? undefined : t("Vui lòng nhập mật khẩu.") };
+    if (missing.email || missing.password) return fail(missing);
+    const account = login(email, password, remember);
+    // which of the two is wrong is not said (that would tell strangers which emails have an account): both turn red
+    if (!account) return fail({ email: true, password: t("Email hoặc mật khẩu không đúng.") });
     setLeaving(true);
     setSplash(true);
     setTimeout(() => {
@@ -725,10 +748,9 @@ function LoginForm({ active }) {
     );
 
   const textBtn = (label, onPress) => (
-    <Pressable onPress={onPress} style={{ alignSelf: "center" }}>
-      {/* uppercased in JS like ChunkyBtn: iOS textTransform leaves some Vietnamese letters (ẩ in "Quên mật khẩu") lowercase */}
-      <T f="sansB" style={{ fontSize: 14, color: C.terra, letterSpacing: 0.4 }}>
-        {t(label).toUpperCase()}
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={10} style={{ alignSelf: "center" }}>
+      <T f="sansB" style={{ fontSize: 14, color: C.terra }}>
+        {t(label)}
       </T>
     </Pressable>
   );
@@ -742,12 +764,12 @@ function LoginForm({ active }) {
             <Field
               label="Email"
               icon={<MailIcon size={20} />}
-              bad={!!error}
+              error={errors.reset}
               shakeKey={forgot ? shake : 0}
               value={resetEmail}
               onChangeText={(v) => {
                 setResetEmail(v);
-                setError("");
+                setErrors({});
               }}
               autoCapitalize="none"
               keyboardType="email-address"
@@ -755,7 +777,7 @@ function LoginForm({ active }) {
               onSubmitEditing={sendReset}
             />
             <View style={{ gap: compact ? 8 : 12, paddingTop: compact ? 4 : 8 }}>
-              <Cta disabled={!validEmail(resetEmail)} onPress={sendReset}>
+              <Cta onPress={sendReset}>
                 {t("Gửi liên kết")}
               </Cta>
               {textBtn("Quay lại đăng nhập", () => toggleForgot(false))}
@@ -770,12 +792,12 @@ function LoginForm({ active }) {
               <Field
                 label="Email"
                 icon={<MailIcon size={20} />}
-                bad={!!error}
-                shakeKey={forgot ? 0 : shake}
+                error={errors.email}
+                shakeKey={forgot || !errors.email ? 0 : shake}
                 value={email}
                 onChangeText={(v) => {
                   setEmail(v);
-                  setError("");
+                  setErrors((e) => (e.email === true ? {} : { ...e, email: undefined }));
                 }}
                 autoCapitalize="none"
                 keyboardType="email-address"
@@ -786,12 +808,12 @@ function LoginForm({ active }) {
               <Field
                 label="Mật khẩu"
                 icon={<LockIcon size={20} />}
-                bad={!!error}
-                shakeKey={forgot ? 0 : shake}
+                error={errors.password}
+                shakeKey={forgot || !errors.password ? 0 : shake}
                 value={password}
                 onChangeText={(v) => {
                   setPassword(v);
-                  setError("");
+                  setErrors((e) => (e.email === true ? {} : { ...e, password: undefined }));
                 }}
                 secureTextEntry={!show}
                 autoCapitalize="none"
@@ -801,10 +823,18 @@ function LoginForm({ active }) {
                 onSubmitEditing={submit}
                 right={<EyeBtn show={show} onPress={() => setShow((x) => !x)} />}
               />
-              {textBtn("Quên mật khẩu", () => toggleForgot(true))}
+              <View style={{ minHeight: 28, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+                <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: remember }} onPress={() => setRemember((v) => !v)} hitSlop={10} style={{ flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <Tick on={remember} />
+                  <T f="sansM" style={{ flexShrink: 1, fontSize: 14, color: C.plum }}>
+                    {t("Ghi nhớ đăng nhập")}
+                  </T>
+                </Pressable>
+                {textBtn("Quên mật khẩu?", () => toggleForgot(true))}
+              </View>
             </View>
             <View style={{ gap: compact ? 8 : 12, paddingTop: compact ? 4 : 8 }}>
-              <Cta disabled={!validEmail(email) || !password} onPress={submit}>
+              <Cta onPress={submit}>
                 {t("Đăng nhập")}
               </Cta>
               <SocialLogin />
@@ -825,11 +855,9 @@ const REGISTER_ERRORS = {
   "Mật khẩu cần ít nhất 8 ký tự.": "password",
 };
 
-const REGISTER_TITLES = { name: "Thiếu tên", email: "Email chưa dùng được", password: "Mật khẩu hơi ngắn", confirm: "Mật khẩu chưa khớp" };
-
 function RegisterForm({ active }) {
   const nav = useGo();
-  const { compact, vh, setSplash, notify, go, setRegH } = useContext(AuthCtx);
+  const { compact, vh, setSplash, setRegH } = useContext(AuthCtx);
   const { register, pendingSave, showToast } = useStore();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -837,32 +865,33 @@ function RegisterForm({ active }) {
   const [confirm, setConfirm] = useState("");
   const [show, setShow] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [error, setError] = useState(null);
+  const [errors, setErrors] = useState({}); // field → message, shown under that field
   const [shake, setShake] = useState(0);
   const [leaving, setLeaving] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [terms, setTerms] = useState(false);
 
-  const fail = (msg, field = REGISTER_ERRORS[msg]) => {
-    setError({ field, msg });
+  const fail = (next) => {
+    setErrors(next);
     setShake((n) => n + 1);
-    const taken = msg === "Email này đã được đăng ký.";
-    notify(msg, "error", {
-      title: REGISTER_TITLES[field] ?? "Chưa đăng ký được",
-      ok: "Sửa lại",
-      ...(taken && { hint: "Bạn có thể đăng nhập luôn.", more: { label: "Đăng nhập", onPress: () => go("login") } }),
-    });
   };
-  /** Only the field at fault turns red and shakes. */
-  const fieldErr = (field) => ({ bad: error?.field === field, shakeKey: error?.field === field ? shake : 0 });
-  const clear = () => setError(null);
+  /** Only the fields at fault turn red and shake, each with its own message underneath. */
+  const fieldErr = (field) => ({ required: true, error: errors[field], shakeKey: errors[field] ? shake : 0 });
+  const clear = (field) => setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
 
   const submit = () => {
     Keyboard.dismiss();
-    if (!agreed) return setTerms(true); // "go" on the keyboard before agreeing: show the terms first
-    if (password !== confirm) return fail("Mật khẩu nhập lại không khớp.", "confirm");
+    // all missing or wrong fields at once, so nobody fixes them one press at a time
+    const bad = {
+      name: name.trim() ? undefined : t("Vui lòng nhập tên của bạn."),
+      email: !email.trim() ? t("Vui lòng nhập email.") : validEmail(email) ? undefined : `${t("Email chưa đúng định dạng.")} ${t("Ví dụ: ban@gmail.com")}`,
+      password: !password ? t("Vui lòng nhập mật khẩu.") : password.length < 8 ? t("Mật khẩu cần ít nhất 8 ký tự.") : undefined,
+      confirm: !confirm ? t("Vui lòng nhập lại mật khẩu.") : password !== confirm ? t("Mật khẩu nhập lại không khớp.") : undefined,
+      terms: agreed ? undefined : t("Bạn cần đồng ý với điều khoản để tạo tài khoản."),
+    };
+    if (Object.values(bad).some(Boolean)) return fail(bad);
     const err = register(name, email, password);
-    if (err) return fail(err);
+    if (err) return fail({ [REGISTER_ERRORS[err] ?? "email"]: err === "Email này đã được đăng ký." ? `${t(err)} ${t("Bạn có thể đăng nhập luôn.")}` : t(err) });
     setLeaving(true);
     setSplash(true);
     setTimeout(() => {
@@ -876,13 +905,13 @@ function RegisterForm({ active }) {
       {/* tighter than the login form on phones: five fields plus the terms row have to fit above the button */}
       <View onLayout={(e) => setRegH(e.nativeEvent.layout.height)}>
       <Stagger active={active} style={{ gap: compact ? clamp(6, vh * 0.05 - 30, 14) : formGap(compact, vh) }}>
-        <Field label="Tên của bạn" icon={<UserIcon size={20} />} {...fieldErr("name")} value={name} onChangeText={(v) => (setName(v), clear())} autoComplete="name" placeholder="Bobine" />
+        <Field label="Tên của bạn" icon={<UserIcon size={20} />} {...fieldErr("name")} value={name} onChangeText={(v) => (setName(v), clear("name"))} autoComplete="name" placeholder="Bobine" />
         <Field
           label="Email"
           icon={<MailIcon size={20} />}
           {...fieldErr("email")}
           value={email}
-          onChangeText={(v) => (setEmail(v), clear())}
+          onChangeText={(v) => (setEmail(v), clear("email"))}
           autoCapitalize="none"
           keyboardType="email-address"
           autoComplete="off"
@@ -894,7 +923,7 @@ function RegisterForm({ active }) {
           icon={<LockIcon size={20} />}
           {...fieldErr("password")}
           value={password}
-          onChangeText={(v) => (setPassword(v), clear())}
+          onChangeText={(v) => (setPassword(v), clear("password"))}
           secureTextEntry={!show}
           autoCapitalize="none"
           autoComplete="off"
@@ -907,7 +936,7 @@ function RegisterForm({ active }) {
           icon={<LockIcon size={20} />}
           {...fieldErr("confirm")}
           value={confirm}
-          onChangeText={(v) => (setConfirm(v), clear())}
+          onChangeText={(v) => (setConfirm(v), clear("confirm"))}
           secureTextEntry={!showConfirm}
           autoCapitalize="none"
           autoComplete="off"
@@ -917,23 +946,27 @@ function RegisterForm({ active }) {
           right={<EyeBtn show={showConfirm} onPress={() => setShowConfirm((x) => !x)} />}
         />
         {/* ticking opens the terms, so they are on screen before anyone agrees; tapping a ticked box clears it */}
+        <View>
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: agreed }} onPress={() => (agreed ? setAgreed(false) : (Keyboard.dismiss(), setTerms(true)))} hitSlop={8} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <View style={[s.tick, agreed && { backgroundColor: C.terra, borderColor: C.terra }]}>{agreed && <Check size={14} color={C.cream} strokeWidth={3} />}</View>
+          <Tick on={agreed} bad={!!errors.terms} />
           <T style={{ flex: 1, fontSize: 13.5, color: C.plum2 }}>
             {t("Tôi đồng ý với")}{" "}
             <T f="sansB" style={{ fontSize: 13.5, color: C.terra, textDecorationLine: "underline" }} onPress={() => setTerms(true)}>
               {t("Điều khoản sử dụng")}
             </T>
+            <T f="sansB" style={{ fontSize: 13.5, color: C.bad }}> *</T>
           </T>
         </Pressable>
+        {errors.terms && <FieldError>{errors.terms}</FieldError>}
+        </View>
         <View style={{ paddingTop: compact ? 4 : 8 }}>
-          <Cta disabled={!name.trim() || !validEmail(email) || !password || !confirm || !agreed} onPress={submit}>
+          <Cta onPress={submit}>
             {t("Tạo tài khoản")}
           </Cta>
         </View>
       </Stagger>
       </View>
-      <TermsModal visible={terms} onClose={() => setTerms(false)} onAgree={() => (setAgreed(true), setTerms(false))} />
+      <TermsModal visible={terms} onClose={() => setTerms(false)} onAgree={() => (setAgreed(true), clear("terms"), setTerms(false))} />
     </>
   );
 }

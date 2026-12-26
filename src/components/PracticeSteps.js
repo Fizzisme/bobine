@@ -252,7 +252,7 @@ export function ShadowStep({ card, onAnswer, onSkip }) {
         </View>
 
         <View style={s.recCard}>
-          <View style={{ alignItems: "center", justifyContent: "center", width: 96, height: 96 }}>
+          <View style={{ alignItems: "center", justifyContent: "center", width: 84, height: 84 }}>
             {recording && (
               <Animated.View
                 pointerEvents="none"
@@ -318,11 +318,11 @@ export function ShadowStep({ card, onAnswer, onSkip }) {
 }
 
 const s = StyleSheet.create({
-  input: { borderRadius: 12, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14, paddingVertical: 12 },
+  input: { borderRadius: 12, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14, paddingVertical: 8 },
   result: { borderRadius: 14, borderWidth: 2, backgroundColor: C.paper, paddingHorizontal: 16, paddingVertical: 12 },
   section: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line, gap: 4 },
   label: { fontSize: 11.5, color: C.plumMute, textTransform: "uppercase" },
-  recCard: { alignItems: "center", gap: 6, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14, paddingVertical: 12 },
+  recCard: { alignItems: "center", gap: 4, borderRadius: 14, borderWidth: 1.5, borderColor: C.plum, backgroundColor: C.paper, paddingHorizontal: 14, paddingVertical: 8 },
   mic: { width: 76, height: 76, borderRadius: 38, alignItems: "center", justifyContent: "center", backgroundColor: C.terra, borderWidth: 3, borderColor: C.cream },
   ring: { position: "absolute", width: 76, height: 76, borderRadius: 38, backgroundColor: C.bad },
   mine: { marginTop: 4, alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 10, borderRadius: 12, backgroundColor: C.peach2, paddingHorizontal: 10, paddingVertical: 8 },

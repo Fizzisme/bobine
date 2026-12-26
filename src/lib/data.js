@@ -1,4 +1,5 @@
 import { VIDEOS, getVideo, thumb } from "./videos";
+import { IPA } from "./ipa";
 export { VIDEOS, TOPICS, getVideo, thumb } from "./videos";
 const D = [
     ["good", "ɡʊd", "Tính từ", "tốt", "That's a good idea."],
@@ -202,9 +203,14 @@ export function lookup(raw) {
     if (DICT[key])
         return { ...DICT[key], word: stripWord(raw) };
     if (FN[key])
-        return { word: stripWord(raw), pos: "Từ chức năng", vi: FN[key] };
+        return { word: stripWord(raw), pos: "Từ chức năng", vi: FN[key], ipa: IPA[key] };
     return null;
 }
+/** Phonetics of a word, or of a phrase word by word; undefined when any of its words is unknown. */
+export const ipaOf = (text) => {
+    const list = text.split(/\s+/).map(normalize).filter(Boolean).map((k) => DICT[k]?.ipa ?? IPA[k]);
+    return list.length && list.every(Boolean) ? list.join(" ") : undefined;
+};
 const H = 3600000;
 const seed = (text, kind, vi, sentence, sentenceVi, videoId, time, thumb, hoursAgo, extra = {}) => ({
     id: `${kind}:${text.toLowerCase()}`,
@@ -225,19 +231,20 @@ const fromLine = (videoId, en, text, kind, vi, hoursAgo, extra = {}) => {
     const line = getVideo(videoId)?.lines.find((l) => l.en === en);
     return seed(text, kind, vi, en, line?.vi ?? "", videoId, line?.t ?? 0, thumb(videoId), hoursAgo, extra);
 };
+// hours ago: neighbours in the notebook (newest first) come from different videos
 export const seedSaved = () => [
     fromLine("ki2m6Sr3UAU", "Yes. I'd like an eight-ounce steak, please.", "steak", "word", "bít tết", 2, { ipa: "steɪk", pos: "Danh từ" }),
-    fromLine("ki2m6Sr3UAU", "Yes. I'd like an eight-ounce steak, please.", "I'd like", "phrase", "tôi muốn (lịch sự)", 20),
-    fromLine("ki2m6Sr3UAU", "Would you like potatoes or rice with your steak?", "Would you like", "phrase", "quý khách có muốn… không?", 44),
-    fromLine("DDpSdC9KSCY", "We'd like a table for four, please.", "We'd like a table for four, please.", "sentence", "Chúng tôi muốn một bàn cho bốn người.", 50),
-    fromLine("DDpSdC9KSCY", "Do you have a reservation?", "reservation", "word", "việc đặt chỗ trước", 55, { ipa: "ˌrezəˈveɪʃn", pos: "Danh từ" }),
-    fromLine("GfDGp9GhPaw", "I'm afraid we're all sold out.", "sold out", "phrase", "bán hết", 60),
-    fromLine("GfDGp9GhPaw", "Do you have your receipt?", "receipt", "word", "hóa đơn", 61, { ipa: "rɪˈsiːt", pos: "Danh từ" }),
-    fromLine("xEtBnHqbGU4", "Can I try this sweater on, please?", "try on", "phrase", "mặc thử", 70),
-    fromLine("feGNKChaK8s", "I'm going to give you a prescription for an antibiotic.", "prescription", "word", "đơn thuốc", 75, { ipa: "prɪˈskrɪpʃn", pos: "Danh từ" }),
-    fromLine("feGNKChaK8s", "Do you have any other symptoms?", "symptoms", "word", "triệu chứng", 80, { ipa: "ˈsɪmptəmz", pos: "Danh từ" }),
-    fromLine("xBdDM_Ii8sU", "How about going to a hockey game on Saturday night?", "How about", "phrase", "…thì sao? (gợi ý)", 90),
-    fromLine("Iq12ovSq5dg", "Charlie, I'd like you to meet my roommate, Richard.", "roommate", "word", "bạn cùng phòng", 100, { ipa: "ˈruːmmeɪt", pos: "Danh từ" }),
+    fromLine("ki2m6Sr3UAU", "Yes. I'd like an eight-ounce steak, please.", "I'd like", "phrase", "tôi muốn (lịch sự)", 90),
+    fromLine("ki2m6Sr3UAU", "Would you like potatoes or rice with your steak?", "Would you like", "phrase", "quý khách có muốn… không?", 110),
+    fromLine("DDpSdC9KSCY", "We'd like a table for four, please.", "We'd like a table for four, please.", "sentence", "Chúng tôi muốn một bàn cho bốn người.", 70),
+    fromLine("DDpSdC9KSCY", "Do you have a reservation?", "reservation", "word", "việc đặt chỗ trước", 9, { ipa: "ˌrezəˈveɪʃn", pos: "Danh từ" }),
+    fromLine("GfDGp9GhPaw", "I'm afraid we're all sold out.", "sold out", "phrase", "bán hết", 44),
+    fromLine("GfDGp9GhPaw", "Do you have your receipt?", "receipt", "word", "hóa đơn", 80, { ipa: "rɪˈsiːt", pos: "Danh từ" }),
+    fromLine("xEtBnHqbGU4", "Can I try this sweater on, please?", "try on", "phrase", "mặc thử", 20),
+    fromLine("feGNKChaK8s", "I'm going to give you a prescription for an antibiotic.", "prescription", "word", "đơn thuốc", 30, { ipa: "prɪˈskrɪpʃn", pos: "Danh từ" }),
+    fromLine("feGNKChaK8s", "Do you have any other symptoms?", "symptoms", "word", "triệu chứng", 100, { ipa: "ˈsɪmptəmz", pos: "Danh từ" }),
+    fromLine("xBdDM_Ii8sU", "How about going to a hockey game on Saturday night?", "How about", "phrase", "…thì sao? (gợi ý)", 5),
+    fromLine("Iq12ovSq5dg", "Charlie, I'd like you to meet my roommate, Richard.", "roommate", "word", "bạn cùng phòng", 50, { ipa: "ˈruːmmeɪt", pos: "Danh từ" }),
 ];
 /** Baseline of words the demo learner "already saved" before this session (Cá nhân screen shows 128). */
 export const BASE_SAVED = 116;
@@ -294,8 +301,11 @@ export function contextsOf(x) {
             if (m || mineAt(video, line) >= 0)
                 hits.push(hit(video, line, m));
         }
+    // the same sentence said twice (in one video or in two) is shown once, and never the main line again
+    const said = new Set([normalize(x.sentence ?? "")]);
+    const uniq = hits.filter((h) => h.mine || !said.has(normalize(h.line.en)) && said.add(normalize(h.line.en)));
     // spread over videos: rank = how many earlier hits share the video
     const seen = {};
-    hits.forEach((h) => (h.rank = (seen[h.video.id] = (seen[h.video.id] ?? -1) + 1)));
-    return hits.sort((a, b) => b.mine - a.mine || (a.mine && b.mine ? a.mi - b.mi : 0) || b.other - a.other || a.rank - b.rank);
+    uniq.forEach((h) => (h.rank = (seen[h.video.id] = (seen[h.video.id] ?? -1) + 1)));
+    return uniq.sort((a, b) => b.mine - a.mine || (a.mine && b.mine ? a.mi - b.mi : 0) || b.other - a.other || a.rank - b.rank);
 }

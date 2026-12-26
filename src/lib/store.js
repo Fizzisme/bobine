@@ -8,6 +8,7 @@ import { DAY, isDue, schedule, withSrs } from "./srs";
 const KEY = "bobine:v2";
 /** App language is a device preference (not per account), so it lives under its own key. */
 const LANG_KEY = "bobine:lang";
+const REMEMBER_KEY = "bobine:remember"; // email of the last login with "Ghi nhớ đăng nhập" on
 /** one-time tips already shown on this device (ids), kept apart from the account state so logging in does not replay them */
 const TIPS_KEY = "bobine:tips";
 
@@ -162,9 +163,9 @@ export function StoreProvider({ children }) {
     initStorage().then(() => {
       let next = defaults();
       try {
-        const raw = storage.getItem(KEY);
-        if (raw) {
-          const stored = JSON.parse(raw);
+        const stored = JSON.parse(storage.getItem(KEY) || "null");
+        // logged in without "Ghi nhớ đăng nhập": the login only lasts until the app closes, so start as a new visitor
+        if (stored && !(stored.user && stored.remember === false)) {
           next = { ...next, ...stored };
           next.saved = prepSaved(next.saved ?? [], nowOf(next));
           // states saved before streaks existed: take the account's streak from its profile
@@ -256,6 +257,8 @@ export function StoreProvider({ children }) {
     () => ({
       ...state,
       ready,
+      /** email of the last login with "Ghi nhớ đăng nhập" on: already filled in on the login form */
+      rememberedEmail: storage.getItem(REMEMBER_KEY) || "",
       lang,
       setLanguage: changeLang,
       /** one-time tips: tipSeen("watch-tap") → already shown on this device; markTip(id) once it is dismissed */
@@ -296,10 +299,12 @@ export function StoreProvider({ children }) {
       save,
       unsave,
       showToast,
-      login: (email, password) => {
+      /** `remember` ("Ghi nhớ đăng nhập"): off = the account is signed out the next time the app starts */
+      login: (email, password, remember = true) => {
         const user = authenticate(email, password);
         if (!user) return null;
-        const next = withPending(accountState(user), stateRef.current.pendingSave);
+        const next = { ...withPending(accountState(user), stateRef.current.pendingSave), remember };
+        storage.setItem(REMEMBER_KEY, remember ? user.email : "");
         setState(next);
         return { onboarded: next.onboarded };
       },
